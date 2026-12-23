@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev]
+  push:
+    # dev: checks the merged result and refreshes the Library cache PRs start from.
+    # test: also builds the Windows development player.
+    branches: [dev, test]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  integrity:
+    name: Project integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      unity: ${{ steps.changes.outputs.unity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check project files
+        run: python3 tools/check_project.py
+
+      # Decided here and not with paths-ignore: a skipped job counts as passed,
+      # a skipped workflow would leave a required check pending forever.
+      - name: Decide whether Unity has to run
+        id: changes
+        env:
+          # A PR checkout is a merge commit; its first parent is the target branch.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          docs='^(docs/|Assets/Documentation/|\.vscode/|\.github/CODEOWNERS$)|\.md(\.meta)?$'
+          unity=true
+          if [ "$GITHUB_REF" != refs/heads/test ] &&
+             files=$(git diff --name-only --no-renames "$BASE" HEAD) &&
+             ! grep -qvE "$docs" <<< "$files"; then
+            unity=false
+            echo "::notice::Only documentation changed, skipping Unity."
+          fi
+          echo "unity=$unity" >> "$GITHUB_OUTPUT"
+
+  unity:
+    name: Unity
+    needs: integrity
+    if: needs.integrity.outputs.unity == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # All Unity jobs share one Unity account, so they wait for each other.
+    concurrency:
+      group: unity-license
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/unity
+        with:
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+          build: ${{ github.ref == 'refs/heads/test' && 'development' || '' }}
+
+      # The container outlives a cancelled step. Stopping only the editor lets the
+      # container's own script return the Unity seat before the runner goes away.
+      - name: Return the Unity seat after a cancel
+        if: cancelled()
+        run: |
+          for _ in $(seq 24); do
+            [ -n "$(docker ps -q)" ] || exit 0
+            sudo pkill -f '[-]runTests|[-]customBuildPath' || true
+            sleep 5
+          done
+          echo "::warning::The Unity seat may still be held. See docs/CI.md."

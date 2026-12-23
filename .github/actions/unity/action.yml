@@ -1,0 +1,132 @@
+name: Unity tests and Windows build
+description: >
+  Compiles the project, runs EditMode and PlayMode tests and, on request, builds
+  the Windows 64-bit player. Needs a full-history checkout (the version counts commits).
+
+inputs:
+  unity-email:
+    description: Unity ID e-mail (secret UNITY_EMAIL)
+    required: true
+  unity-password:
+    description: Unity ID password (secret UNITY_PASSWORD)
+    required: true
+  build:
+    description: Player to build after the tests, "development" or "release". Empty means tests only.
+    default: ''
+
+outputs:
+  version:
+    description: MAJOR.MINOR of bundleVersion plus the commit count, e.g. 0.1.42
+    value: ${{ steps.project.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check Unity secrets
+      shell: bash
+      env:
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+      run: |
+        missing=()
+        [ -n "$UNITY_EMAIL" ] || missing+=(UNITY_EMAIL)
+        [ -n "$UNITY_PASSWORD" ] || missing+=(UNITY_PASSWORD)
+        if [ ${#missing[@]} -gt 0 ]; then
+          echo "::error title=Missing Unity secrets::Add these repository secrets: ${missing[*]}. See docs/CI.md."
+          exit 1
+        fi
+        # Unity's licensing client reads "@..." as a file name and prints it unmasked
+        # (game-ci/unity-builder#874).
+        if [[ "$UNITY_PASSWORD" == @* ]]; then
+          echo "::error title=Unsafe Unity password::UNITY_PASSWORD must not start with '@', it would leak into the log. See docs/CI.md."
+          exit 1
+        fi
+
+    - name: Read Unity and game version
+      id: project
+      shell: bash
+      run: |
+        unity=$(sed -n 's/^m_EditorVersion: *\([^[:space:]]*\).*/\1/p' ProjectSettings/ProjectVersion.txt)
+        base=$(sed -n 's/^  bundleVersion: *\([0-9]*\.[0-9]*\).*/\1/p' ProjectSettings/ProjectSettings.asset)
+        if [ -z "$unity" ] || [ -z "$base" ]; then
+          echo "::error::Could not read m_EditorVersion or a MAJOR.MINOR bundleVersion from ProjectSettings."
+          exit 1
+        fi
+        version="$base.$(git rev-list --count HEAD)"
+        echo "Unity $unity, game version $version"
+        {
+          echo "unity=$unity"
+          # One image for tests and build: one download, one shared Library.
+          echo "image=unityci/editor:ubuntu-$unity-windows-mono-4"
+          echo "version=$version"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore Library cache
+      id: library
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: Library
+        key: Library-${{ steps.project.outputs.unity }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+        restore-keys: Library-${{ steps.project.outputs.unity }}-
+
+    - name: Compile and run EditMode and PlayMode tests
+      uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+      env:
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+        # The coverageEnabled input is broken in v4.4.1 (game-ci/unity-test-runner#347).
+        GAME_CI_COVERAGE_ENABLED: 'false'
+      with:
+        cliVersion: v0.1.85
+        customImage: ${{ steps.project.outputs.image }}
+        testMode: all
+        # Compile with the same defines as the Windows player.
+        customParameters: -buildTarget StandaloneWindows64
+        # Without a token the exit code decides and no checks:write permission is needed.
+        githubToken: ''
+
+    - name: Upload test results
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: test-results-${{ github.run_attempt }}
+        path: artifacts
+        if-no-files-found: ignore
+        retention-days: 3
+
+    # Only dev saves: its caches are readable from every branch and PR.
+    - name: Save Library cache
+      if: github.ref == 'refs/heads/dev' && steps.library.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: Library
+        key: ${{ steps.library.outputs.cache-primary-key }}
+
+    - name: Build Windows player
+      if: inputs.build != ''
+      uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+      env:
+        UNITY_EMAIL: ${{ inputs.unity-email }}
+        UNITY_PASSWORD: ${{ inputs.unity-password }}
+      with:
+        cliVersion: v0.1.85
+        customImage: ${{ steps.project.outputs.image }}
+        targetPlatform: StandaloneWindows64
+        buildName: RistoranteRumble
+        versioning: Custom
+        version: ${{ steps.project.outputs.version }}
+        customParameters: ${{ inputs.build == 'development' && '-Development' || '' }}
+
+    - name: Upload Windows player
+      if: inputs.build != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: RistoranteRumble-${{ steps.project.outputs.version }}-windows-${{ inputs.build }}
+        path: |
+          build/StandaloneWindows64
+          !build/StandaloneWindows64/*DoNotShip*/**
+          !build/StandaloneWindows64/*BackUpThisFolder*/**
+        if-no-files-found: error
+        overwrite: true
+        # Artifacts share a 500 MB quota. A release build is only handed to the next job.
+        retention-days: ${{ inputs.build == 'release' && 1 || 3 }}
