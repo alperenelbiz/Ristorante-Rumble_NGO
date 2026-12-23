@@ -17,6 +17,7 @@ public class CreateLobbyUI : MonoBehaviour
     [SerializeField] private GameObject createLobbyPanel;
     [SerializeField] private GameObject lobbyBrowserPanel;
     [SerializeField] private GameObject lobbyRoomPanel;
+    [SerializeField] private MainMenuUI mainMenu;
 
     private void OnEnable()
     {
@@ -49,8 +50,9 @@ public class CreateLobbyUI : MonoBehaviour
 
         int maxPlayers = (int)maxPlayersSlider.value;
 
-        bool success = await LobbyManager.Instance.CreateLobby(lobbyName, maxPlayers);
-        if (success)
+        bool success = await mainMenu.RunRequest(
+            LobbyManager.Instance.CreateLobby(lobbyName, maxPlayers), "Could not create the lobby.");
+        if (success && this != null)
         {
             createLobbyPanel.SetActive(false);
             if (lobbyRoomPanel != null)

@@ -9,6 +9,7 @@ public class LobbyRoomUI : MonoBehaviour
     [Header("Panels")]
     [SerializeField] private GameObject lobbyRoomPanel;
     [SerializeField] private GameObject lobbyBrowserPanel;
+    [SerializeField] private MainMenuUI mainMenu;
 
     [Header("Info")]
     [SerializeField] private TMP_Text lobbyNameText;
@@ -27,13 +28,10 @@ public class LobbyRoomUI : MonoBehaviour
     [Header("Ready State")]
     [SerializeField] private TMP_Text readyButtonText;
 
-    private bool isReady = false;
-
     private void OnEnable()
     {
-        LobbyManager.Instance.OnLobbyCreated += OnLobbyJoined;
-        LobbyManager.Instance.OnLobbyJoined += OnLobbyJoined;
         LobbyManager.Instance.OnLobbyUpdated += OnLobbyUpdated;
+        LobbyManager.Instance.OnLobbyLeft += OnLobbyLeft;
         LobbyManager.Instance.OnGameStarting += OnGameStarting;
 
         readyButton.onClick.AddListener(ToggleReady);
@@ -41,22 +39,15 @@ public class LobbyRoomUI : MonoBehaviour
         leaveButton.onClick.AddListener(LeaveLobby);
         copyCodeButton.onClick.AddListener(CopyLobbyCode);
 
-        if (LobbyManager.Instance.IsInLobby)
-        {
-            isReady = false;
-            if (readyButtonText != null)
-                readyButtonText.text = "Ready";
-            UpdateUI();
-        }
+        UpdateUI();
     }
 
     private void OnDisable()
     {
         if (LobbyManager.Instance != null)
         {
-            LobbyManager.Instance.OnLobbyCreated -= OnLobbyJoined;
-            LobbyManager.Instance.OnLobbyJoined -= OnLobbyJoined;
             LobbyManager.Instance.OnLobbyUpdated -= OnLobbyUpdated;
+            LobbyManager.Instance.OnLobbyLeft -= OnLobbyLeft;
             LobbyManager.Instance.OnGameStarting -= OnGameStarting;
         }
 
@@ -64,20 +55,6 @@ public class LobbyRoomUI : MonoBehaviour
         startGameButton.onClick.RemoveListener(StartGame);
         leaveButton.onClick.RemoveListener(LeaveLobby);
         copyCodeButton.onClick.RemoveListener(CopyLobbyCode);
-    }
-
-    public void Show()
-    {
-        lobbyRoomPanel.SetActive(true);
-        isReady = false;
-        if (readyButtonText != null)
-            readyButtonText.text = "Ready";
-        UpdateUI();
-    }
-
-    private void OnLobbyJoined(Lobby lobby)
-    {
-        Show();
     }
 
     private void OnLobbyUpdated(Lobby lobby)
@@ -98,6 +75,9 @@ public class LobbyRoomUI : MonoBehaviour
 
         if (isHost)
             startGameButton.interactable = LobbyManager.Instance.AreAllPlayersReady();
+
+        if (readyButtonText != null)
+            readyButtonText.text = LobbyManager.Instance.IsPlayerReady(LobbyManager.Instance.PlayerId) ? "Not Ready" : "Ready";
 
         UpdatePlayerList(lobby.Players);
     }
@@ -129,30 +109,28 @@ public class LobbyRoomUI : MonoBehaviour
 
     private async void ToggleReady()
     {
-        isReady = !isReady;
-        if (readyButtonText != null)
-            readyButtonText.text = isReady ? "Not Ready" : "Ready";
-
-        await LobbyManager.Instance.SetPlayerReady(isReady);
+        bool isReady = LobbyManager.Instance.IsPlayerReady(LobbyManager.Instance.PlayerId);
+        await mainMenu.RunRequest(
+            LobbyManager.Instance.SetPlayerReady(!isReady), "Could not change your ready state.");
     }
 
     private async void StartGame()
     {
-        if (!LobbyManager.Instance.IsHost) return;
-        startGameButton.interactable = false;
-        await LobbyManager.Instance.StartGame();
-        startGameButton.interactable = true;
+        await mainMenu.RunRequest(LobbyManager.Instance.StartGame(), "Could not start the game.");
     }
 
     private async void LeaveLobby()
     {
-        leaveButton.interactable = false;
         await LobbyManager.Instance.LeaveLobby();
-        leaveButton.interactable = true;
-        
+    }
+
+    // The only way from the room back to the browser: leaving, a closed lobby or a failed join
+    private void OnLobbyLeft(string reason)
+    {
         lobbyRoomPanel.SetActive(false);
         if (lobbyBrowserPanel != null)
             lobbyBrowserPanel.SetActive(true);
+        mainMenu.ShowStatus(reason);
     }
 
     private void CopyLobbyCode()

@@ -10,6 +10,7 @@ public class LobbyBrowserUI : MonoBehaviour
     [SerializeField] private GameObject lobbyBrowserPanel;
     [SerializeField] private GameObject createLobbyPanel;
     [SerializeField] private GameObject lobbyRoomPanel;
+    [SerializeField] private MainMenuUI mainMenu;
     
     [Header("Lobby List")]
     [SerializeField] private Transform lobbyListContent;
@@ -63,7 +64,14 @@ public class LobbyBrowserUI : MonoBehaviour
 
     private async void RefreshLobbies()
     {
-        await LobbyManager.Instance.ListLobbies();
+        // Only this button is blocked: the list also loads when the panel opens
+        refreshButton.interactable = false;
+        bool success = await LobbyManager.Instance.ListLobbies();
+        if (this == null) return;
+
+        refreshButton.interactable = true;
+        if (!success)
+            mainMenu.ShowStatus("Could not load the lobby list.");
     }
 
     private void UpdateLobbyList(List<Lobby> lobbies)
@@ -76,7 +84,7 @@ public class LobbyBrowserUI : MonoBehaviour
         foreach (var lobby in lobbies)
         {
             GameObject item = Instantiate(lobbyItemPrefab, lobbyListContent);
-            item.GetComponent<LobbyItemUI>().Setup(lobby);
+            item.GetComponent<LobbyItemUI>().Setup(lobby, JoinById);
         }
     }
 
@@ -86,9 +94,14 @@ public class LobbyBrowserUI : MonoBehaviour
         createLobbyPanel.SetActive(true);
     }
 
+    private async void JoinById(string lobbyId)
+    {
+        await mainMenu.RunRequest(LobbyManager.Instance.JoinLobbyById(lobbyId), "Could not join the lobby.");
+    }
+
     private async void QuickJoin()
     {
-        await LobbyManager.Instance.QuickJoin();
+        await mainMenu.RunRequest(LobbyManager.Instance.QuickJoin(), "No open lobby found.");
     }
 
     private async void JoinByCode()
@@ -96,13 +109,15 @@ public class LobbyBrowserUI : MonoBehaviour
         string code = joinCodeInput.text.Trim().ToUpper();
         if (!string.IsNullOrEmpty(code))
         {
-            await LobbyManager.Instance.JoinLobbyByCode(code);
+            await mainMenu.RunRequest(
+                LobbyManager.Instance.JoinLobbyByCode(code), "Could not join. Check the code.");
         }
     }
 
     private void GoBack()
     {
-        FindFirstObjectByType<MainMenuUI>().ShowMainMenu();
+        mainMenu.ShowStatus(null);
+        mainMenu.ShowMainMenu();
     }
 }
 

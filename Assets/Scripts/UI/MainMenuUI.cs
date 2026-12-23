@@ -1,5 +1,7 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class MainMenuUI : MonoBehaviour
 {
@@ -9,6 +11,10 @@ public class MainMenuUI : MonoBehaviour
     
     [SerializeField] private GameObject mainMenuPanel;
     [SerializeField] private GameObject lobbyBrowserPanel;
+
+    [Header("Shared by all menu panels")]
+    [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private TMP_Text statusText;
     
     private void Start()
     {
@@ -17,10 +23,36 @@ public class MainMenuUI : MonoBehaviour
         quitButton.onClick.AddListener(OnQuitClicked);
         
         ShowMainMenu();
+        ShowStatus(SceneController.Instance.TakeMenuMessage());
+    }
+
+    public void ShowStatus(string message)
+    {
+        statusText.text = message ?? "";
+    }
+
+    /// <summary>
+    /// Blocks every menu control while a lobby request runs and shows the message if it fails.
+    /// </summary>
+    public async Task<bool> RunRequest(Task<bool> request, string failureMessage)
+    {
+        ShowStatus(null);
+        canvasGroup.interactable = false;
+
+        bool success = await request;
+
+        // The menu scene may be gone by now
+        if (this == null) return success;
+
+        canvasGroup.interactable = true;
+        if (!success)
+            ShowStatus(failureMessage);
+        return success;
     }
     
     private void OnPlayClicked()
     {
+        ShowStatus(null);
         mainMenuPanel.SetActive(false);
         lobbyBrowserPanel.SetActive(true);
     }

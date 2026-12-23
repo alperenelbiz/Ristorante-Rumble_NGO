@@ -16,8 +16,6 @@ public static class GameEvents
     public static event Action<GameState, GameState> OnGameStateChanged;
     public static event Action<float> OnPhaseTimerUpdated;
     public static event Action<ulong, int> OnPlayerTeamAssigned;
-    public static event Action OnAllPlayersReady;
-    public static event Action<string> OnSceneLoaded;
 
     // Day Phase events
     public static event Action<int, int> OnCookingStarted;
@@ -28,8 +26,6 @@ public static class GameEvents
     public static void GameStateChanged(GameState prev, GameState cur) => OnGameStateChanged?.Invoke(prev, cur);
     public static void PhaseTimerUpdated(float t) => OnPhaseTimerUpdated?.Invoke(t);
     public static void PlayerTeamAssigned(ulong id, int team) => OnPlayerTeamAssigned?.Invoke(id, team);
-    public static void AllPlayersReady() => OnAllPlayersReady?.Invoke();
-    public static void SceneLoaded(string name) => OnSceneLoaded?.Invoke(name);
 
     // Day Phase fire methods
     public static void CookingStarted(int teamId, int stationId) => OnCookingStarted?.Invoke(teamId, stationId);
@@ -43,8 +39,6 @@ public static class GameEvents
         OnGameStateChanged = null;
         OnPhaseTimerUpdated = null;
         OnPlayerTeamAssigned = null;
-        OnAllPlayersReady = null;
-        OnSceneLoaded = null;
         OnCookingStarted = null;
         OnCookingCompleted = null;
         OnMoneyChanged = null;
