@@ -1,12 +1,17 @@
 # Ristorante Rumble - Proje Mimarisi
 
-> Son Güncelleme: 23 Şubat 2026
+> Son Güncelleme: 23 Aralık 2026
+
+**İşaretler:** ✅ kodda var · 🔶 kısmen var · ⬜ hedef tasarım, henüz yazılmadı · **Demodan sonra** ilk demoda yer almaz. ⬜ satırlarındaki sınıf, dosya ve prefab adları öneridir. İşaretsiz oyun kuralları tasarımı anlatır, kodda olduklarını göstermez. Aşama numaraları [yol haritasındaki](Documentation/DEVELOPMENT_ROADMAP.md) aşamalardır.
 
 ## 1. Oyun Genel Bakış
 
 **Ristorante Rumble**, gündüz restoran yönetimi ve gece soygun/PvP savaşı içeren **5v5 rekabetçi multiplayer** bir oyundur.
 
 ### Temel Döngü
+
+Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece ise kamera ve ışık değişir. Alışveriş, upgrade, PvP ve soygun hedef tasarımdır.
+
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                    OYUN DÖNGÜSÜ                         │
@@ -27,6 +32,8 @@
 ```
 
 ### Kazanma Koşulu
+⬜ Hedef tasarım (Aşama 4).
+
 - Başlangıç: Her takım **%50 itibar** ile başlar
 - Hedef: İtibar oranını **%70-%30** seviyesine getirmek
 - %70'e ulaşan takım için son zamanlayıcı başlar
@@ -40,103 +47,110 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│                       CORE SYSTEMS                               │
+│                           CORE SYSTEMS                           │
 ├──────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  ┌──────────────┐  ┌────────────────┐  ┌──────────────┐          │
-│  │ GameManager  │  │ SceneController│  │ NetworkManager│         │
-│  │ ✅ implemente│  │ ✅ implemente  │  │ ✅ implemente│          │
-│  │ • Oyun state │  │ • Sahne geçişi │  │ • NGO        │          │
-│  │ • Faz timer  │  │ • DDOL         │  │ • Lobby      │          │
-│  │ • PhaseManager│ │ • NGO scene mgr│  │ • Sync       │          │
-│  │   merged     │  │                │  │              │          │
-│  └──────────────┘  └────────────────┘  └──────────────┘          │
+│  ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐  │
+│  │ GameManager      │ │ SceneController  │ │ NetworkManager   │  │
+│  │ ✅ implemente    │ │ ✅ implemente    │ │ ✅ implemente    │  │
+│  │ • Oyun state     │ │ • Sahne geçişi   │ │ • NGO            │  │
+│  │ • Faz timer      │ │ • DDOL           │ │ • Unity Transport│  │
+│  │ • Round sayacı   │ │ • Menüye dönüş   │ │ • Relay          │  │
+│  └──────────────────┘ └──────────────────┘ └──────────────────┘  │
 │                                                                  │
-│  ┌──────────────┐  ┌──────────────┐  ┌────────────────┐          │
-│  │ TeamManager  │  │ CameraManager│  │LightingManager │          │
-│  │ ✅ implemente│  │ ✅ implemente│  │ ✅ implemente  │          │
-│  │ • Takım      │  │ • Cinemachine│  │ • Day/night    │          │
-│  │   ataması    │  │ • Priority   │  │   light lerp   │          │
-│  │ • 5v5        │  │   swap       │  │                │          │
-│  └──────────────┘  └──────────────┘  └────────────────┘          │
+│  ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐  │
+│  │ TeamManager      │ │ CameraManager    │ │ LightingManager  │  │
+│  │ ✅ implemente    │ │ ✅ implemente    │ │ ✅ implemente    │  │
+│  │ • Takım ataması  │ │ • Cinemachine    │ │ • Day/night      │  │
+│  │ • 5v5            │ │ • Priority swap  │ │   light lerp     │  │
+│  └──────────────────┘ └──────────────────┘ └──────────────────┘  │
 │                                                                  │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐            │
-│  │ GameEvents   │  │ ReputationMgr│  │ EconomyManager│           │
-│  │ ✅ implemente│  │ ⬜ planlanıyor│  │ ⬜ planlanıyor│           │
-│  │ • Static     │  │ • İtibar     │  │ • Para       │            │
-│  │   event bus  │  │   hesaplama  │  │   yönetimi   │            │
-│  │ • GameState  │  │ • Kazanma    │  │ • Kasa       │            │
-│  └──────────────┘  └──────────────┘  └──────────────┘            │
+│  ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐  │
+│  │ GameEvents       │ │ ReputationMgr    │ │ EconomyManager   │  │
+│  │ ✅ implemente    │ │ ⬜ Aşama 4       │ │ 🔶 kısmen        │  │
+│  │ • Static         │ │ • İtibar         │ │ • Takım parası ✅│  │
+│  │   event bus      │ │   hesaplama      │ │ • Kazanç ⬜      │  │
+│  │ • GameState      │ │ • Kazanma        │ │ • Kasa ⬜        │  │
+│  └──────────────────┘ └──────────────────┘ └──────────────────┘  │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
 ```
+
+- `EconomyManager` takım parasını tutar ve senkronlar, ama oyunda henüz hiçbir şey para kazandırmaz veya harcatmaz.
+- Lobi `LobbyManager`, Relay bağlantısı `RelayManager` içindedir. İkisi de ✅.
 
 ### 2.2 Day Phase Systems (Gündüz Fazı Sistemleri)
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│                    DAY PHASE SYSTEMS                             │
+│                        DAY PHASE SYSTEMS                         │
 ├──────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  ┌─────────────────┐    ┌─────────────────┐                      │
-│  │ KitchenManager  │    │ CustomerManager │                      │
-│  │                 │    │                 │                      │
-│  │ • Pişirme       │    │ • Müşteri spawn │                      │
-│  │ • Malzeme       │    │ • Sipariş       │                      │
-│  │ • İstasyonlar   │    │ • Sabır süresi  │                      │
-│  │ • Tarifler      │    │ • Sahte müşteri │                      │
-│  └─────────────────┘    └─────────────────┘                      │
+│  ┌─────────────────────────┐  ┌─────────────────────────┐        │
+│  │ Mutfak                  │  │ Müşteriler              │        │
+│  │ 🔶 kısmen               │  │ 🔶 prototip             │        │
+│  │ • Pişirme ✅            │  │ • Müşteri spawn ✅      │        │
+│  │ • Malzeme alma ✅       │  │ • Koltuk ✅             │        │
+│  │ • İstasyonlar ✅        │  │ • Sipariş ⬜            │        │
+│  │ • Tarifler ✅           │  │ • Sabır süresi ⬜       │        │
+│  │ • Malzeme tüketimi ⬜   │  │ • Sahte müşteri: sonra  │        │
+│  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
-│  ┌─────────────────┐    ┌─────────────────┐                      │
-│  │ ShopManager     │    │ UpgradeManager  │                      │
-│  │                 │    │                 │                      │
-│  │ • Malzeme dükkanı│   │ • Mutfak upgrade│                      │
-│  │ • Silah dükkanı │    │ • Lounge upgrade│                      │
-│  │ • Upgrade dükkanı│   │ • Sandalye ekleme│                     │
-│  └─────────────────┘    └─────────────────┘                      │
+│  ┌─────────────────────────┐  ┌─────────────────────────┐        │
+│  │ ShopManager             │  │ UpgradeManager          │        │
+│  │ ⬜ Aşama 4              │  │ ⬜ Demodan sonra        │        │
+│  │ • Malzeme dükkanı       │  │ • Mutfak upgrade        │        │
+│  │ • Silah dükkanı: sonra  │  │ • Lounge upgrade        │        │
+│  │ • Upgrade dükkanı: sonra│  │ • Sandalye ekleme       │        │
+│  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
-│  ┌─────────────────┐                                             │
-│  │ InventorySystem │                                             │
-│  │                 │                                             │
-│  │ • Buzdolabı     │                                             │
-│  │ • Malzeme stok  │                                             │
-│  │ • Silah envanter│                                             │
-│  └─────────────────┘                                             │
+│  ┌─────────────────────────┐                                     │
+│  │ InventorySystem         │                                     │
+│  │ ⬜ Aşama 4              │                                     │
+│  │ • Buzdolabı             │                                     │
+│  │ • Malzeme stok          │                                     │
+│  │ • Silah envanteri: sonra│                                     │
+│  └─────────────────────────┘                                     │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
+"Sonra" yazan parçalar demodan sonradır.
+
+- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek henüz malzeme harcamaz.
+- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gelir, oturur ve gider. Sadece `CustomerScene.unity` prototipinde çalışır, `Game.unity`'ye bağlı değildir (Aşama 1).
+
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
+
+⬜ Tamamı hedef tasarımdır. Bugün gecede sadece kamera, ışık ve cursor kilidi değişir. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│                    NIGHT PHASE SYSTEMS                           │
+│                       NIGHT PHASE SYSTEMS                        │
 ├──────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  ┌─────────────────┐    ┌─────────────────┐                      │
-│  │ CombatManager   │    │ WeaponSystem    │                      │
-│  │                 │    │                 │                      │
-│  │ • Hasar hesap   │    │ • Silah türleri │                      │
-│  │ • Ölüm/Respawn  │    │ • Varsayılan    │                      │
-│  │ • Friendly fire │    │   tabanca       │                      │
-│  │   (yok)         │    │ • Tek gecelik   │                      │
-│  └─────────────────┘    └─────────────────┘                      │
+│  ┌─────────────────────────┐  ┌─────────────────────────┐        │
+│  │ CombatManager           │  │ WeaponSystem            │        │
+│  │ ⬜ Aşama 2-3            │  │ ⬜ Aşama 2-3            │        │
+│  │ • Hasar hesap           │  │ • Varsayılan tabanca    │        │
+│  │ • Ölüm/Respawn          │  │ • Tek gecelik           │        │
+│  │ • Friendly fire (yok)   │  │ • Silah türleri: sonra  │        │
+│  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
-│  ┌─────────────────┐    ┌─────────────────┐                      │
-│  │ HeistManager    │    │ SafeSystem      │                      │
-│  │                 │    │                 │                      │
-│  │ • Para çalma    │    │ • Kasa içeriği  │                      │
-│  │ • Para taşıma   │    │ • Çalınabilir   │                      │
-│  │ • Para düşürme  │    │   miktar        │                      │
-│  └─────────────────┘    └─────────────────┘                      │
+│  ┌─────────────────────────┐  ┌─────────────────────────┐        │
+│  │ HeistManager            │  │ SafeSystem              │        │
+│  │ ⬜ Aşama 2-3            │  │ ⬜ Aşama 2-3            │        │
+│  │ • Para çalma            │  │ • Kasa içeriği          │        │
+│  │ • Para taşıma           │  │ • Çalınabilir miktar    │        │
+│  │ • Para düşürme          │  │                         │        │
+│  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
-│  ┌─────────────────┐                                             │
-│  │ SpectatorSystem │                                             │
-│  │                 │                                             │
-│  │ • Ölüm sonrası  │                                             │
-│  │   izleme        │                                             │
-│  │ • Respawn timer │                                             │
-│  └─────────────────┘                                             │
+│  ┌─────────────────────────┐                                     │
+│  │ SpectatorSystem         │                                     │
+│  │ ⬜ Demodan sonra        │                                     │
+│  │ • Ölüm sonrası izleme   │                                     │
+│  │ • Respawn timer: Aşama 2│                                     │
+│  └─────────────────────────┘                                     │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -144,6 +158,8 @@
 ---
 
 ## 3. Oyuncu Sınıfları (Player Classes)
+
+⬜ **Demodan sonra.**
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -178,22 +194,27 @@
 
 ## 4. Ekonomi Sistemi
 
+Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettings.asset`). Aşağıdaki kaynaklar, harcamalar ve kasa ⬜ hedef tasarımdır.
+
 ### 4.1 Para Kaynakları
-| Kaynak | Açıklama |
-|--------|----------|
-| Müşteri siparişi | Başarılı teslimat = para + itibar |
-| Çalınan para | Gece fazında düşman kasasından |
-| Düşman ölümü | Direkt para yok, sadece itibar etkisi |
+| Kaynak | Açıklama | Durum |
+|--------|----------|-------|
+| Müşteri siparişi | Başarılı teslimat = para + itibar | ⬜ Para Aşama 1, itibar Aşama 4 |
+| Çalınan para | Gece fazında düşman kasasından | ⬜ Aşama 3 |
+| Düşman ölümü | Direkt para yok, sadece itibar etkisi | ⬜ Aşama 4 |
 
 ### 4.2 Harcama Alanları
-| Alan | Açıklama |
-|------|----------|
-| Malzeme Dükkanı | Yemek yapmak için malzeme |
-| Upgrade Dükkanı | Mutfak ve lounge geliştirmeleri |
-| Silah Dükkanı | Gece savaşı için silahlar |
-| Sahte Müşteri | Düşmana sabotaj |
+| Alan | Açıklama | Durum |
+|------|----------|-------|
+| Malzeme Dükkanı | Yemek yapmak için malzeme | ⬜ Aşama 4 |
+| Upgrade Dükkanı | Mutfak ve lounge geliştirmeleri | ⬜ Demodan sonra |
+| Silah Dükkanı | Gece savaşı için silahlar | ⬜ Demodan sonra (demoda tek silah var) |
+| Sahte Müşteri | Düşmana sabotaj | ⬜ Demodan sonra |
 
 ### 4.3 Kasa Sistemi
+
+⬜ Hedef tasarım (Aşama 3).
+
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                    KASA SİSTEMİ                         │
@@ -215,6 +236,8 @@
 
 ## 5. İtibar (Reputation) Sistemi
 
+⬜ Hedef tasarım (Aşama 4). Tariflerde `reputationGain` alanı var, ama henüz hiçbir kod kullanmıyor.
+
 ### 5.1 İtibar Değişimleri
 | Eylem | Etki |
 |-------|------|
@@ -222,8 +245,8 @@
 | Başarısız/gecikmeli sipariş | - İtibar |
 | Gece fazında öldürme | + İtibar (küçük) |
 | Gece fazında ölme | - İtibar (küçük) |
-| Sahte müşteri (başarılı servis) | - İtibar (küçük) |
-| Sahte müşteri (başarısız servis) | - İtibar (büyük) |
+| Sahte müşteri (başarılı servis), demodan sonra | - İtibar (küçük) |
+| Sahte müşteri (başarısız servis), demodan sonra | - İtibar (büyük) |
 
 ### 5.2 İtibar Etkileri
 ```
@@ -243,6 +266,8 @@
 ---
 
 ## 6. Sahte Müşteri Mekaniği
+
+⬜ **Demodan sonra.**
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -278,15 +303,15 @@
 
 ### 7.1 Senkronizasyon Gereksinimleri
 
-| Sistem | Sync Tipi | Öncelik |
-|--------|-----------|---------|
-| Oyuncu pozisyonu | Real-time | Yüksek |
-| Sağlık/Hasar | Real-time | Yüksek |
-| Para/İtibar | Server-authoritative | Yüksek |
-| Faz geçişleri | Server-authoritative | Yüksek |
-| Sipariş durumu | Server-authoritative | Orta |
-| Envanter | Server-authoritative | Orta |
-| Müşteri spawn | Server-authoritative | Orta |
+| Sistem | Sync Tipi | Öncelik | Durum |
+|--------|-----------|---------|-------|
+| Oyuncu pozisyonu | Real-time | Yüksek | ✅ |
+| Sağlık/Hasar | Real-time | Yüksek | ⬜ |
+| Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
+| Faz geçişleri | Server-authoritative | Yüksek | ✅ |
+| Sipariş durumu | Server-authoritative | Orta | ⬜ `OrderData` tanımlı, kullanılmıyor |
+| Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
+| Müşteri spawn | Server-authoritative | Orta | 🔶 Sadece `CustomerScene` prototipinde |
 
 ### 7.2 Network Objeler
 ```
@@ -296,25 +321,41 @@ NetworkObjects:
 
 ├── Player (Player Animated.prefab)
 │   ├── NetworkObject
-│   ├── NetworkTransform (owner-authoritative)
+│   ├── ClientNetworkTransform (owner-authoritative)
+│   ├── NetworkRigidbody
 │   ├── OwnerNetworkAnimator (client-auth anim sync)
-│   └── PlayerMovement (NetworkBehaviour)
+│   ├── PlayerMovement (NetworkBehaviour)
+│   └── PlayerInteraction (NetworkVariable - eldeki eşya)
 │
-── ⬜ PLANLANYOR ───────────────────────────────
+├── GameManager (NetworkVariable - state, timer, round)
+├── TeamManager (NetworkList - takım oyuncuları)
+├── EconomyManager (NetworkVariable - takım parası)
+├── PlayerSpawnManager
+│
+├── Restaurant (teamId sahnede atanır)
+│   ├── CookingStation (NetworkVariable - pişirme durumu)
+│   └── ServingCounter (NetworkList - hazır yemekler)
+│
+── 🔶 PROTOTİP (sadece CustomerScene) ─────────
+
+├── CustomerSpawner
+├── Customer (Customer.prefab - CustomerAgent)
+├── Seat (Seat.prefab - SeatAnchor, NetworkVariable - oturan)
+│
+── ⬜ PLANLANIYOR ──────────────────────────────
 
 ├── Restaurant
 │   ├── Safe (NetworkVariable - money)
 │   ├── Freezer (NetworkVariable - ingredients)
-│   └── Upgrades (NetworkVariable - list)
+│   └── Upgrades (NetworkVariable - list) — demodan sonra
 │
 ├── Kitchen
-│   ├── CookingStations (NetworkBehaviour)
 │   └── Orders (NetworkList)
 │
 ├── Customer
 │   ├── Order (NetworkVariable)
 │   ├── PatienceTimer (NetworkVariable)
-│   └── IsFake (NetworkVariable)
+│   └── IsFake (NetworkVariable) — demodan sonra
 │
 └── DroppedMoney
     ├── Amount (NetworkVariable)
@@ -325,40 +366,48 @@ NetworkObjects:
 
 ## 8. Sahne Yapısı
 
-> 2 sahne, additive yok. NGO SceneManager ile geçiş.
+> Build'de 2 sahne var, additive yok. NGO SceneManager ile geçiş. İşaretsiz satırlar sahnede mevcuttur.
 
 ```
 Scenes/
 ├── MainMenu.unity               # Menü + Lobi UI
 │   ├── NetworkManager (DontDestroyOnLoad)
-│   ├── LobbyManager (DontDestroyOnLoad)
-│   ├── RelayManager (DontDestroyOnLoad)
-│   ├── LoadingScreen Canvas (DontDestroyOnLoad)
+│   ├── NetworkServices (DontDestroyOnLoad — LobbyManager + RelayManager)
+│   ├── SceneController (DontDestroyOnLoad)
+│   ├── LoadingScreen (DontDestroyOnLoad)
 │   ├── EventSystem
 │   └── Canvas (MainMenu + Lobby UI panels)
 │
-└── Game.unity                   # Ana oyun sahnesi (NetworkManager.SceneManager ile yüklenir)
-    ├── GameManager
-    ├── TeamManager
-    ├── PlayerSpawnManager
-    ├── CameraManager
-    │   ├── DayCamera (CinemachineCamera — top down)
-    │   └── NightCamera (CinemachineCamera — 3rd person, başlangıçta deaktif)
-    ├── LightingManager
-    │   ├── DayLighting (warm, bright)
-    │   └── NightLighting (cool, dark)
-    ├── Environment
-    │   ├── Restaurant_TeamA (planlanıyor)
-    │   ├── Restaurant_TeamB (planlanıyor)
-    │   ├── Shops (planlanıyor)
-    │   └── NightArena (planlanıyor)
-    ├── SpawnPoints
-    │   ├── TeamA_Day_Spawns[]
-    │   ├── TeamB_Day_Spawns[]
-    │   ├── TeamA_Night_Spawns[]
-    │   └── TeamB_Night_Spawns[]
-    └── Canvas (Game HUD — planlanıyor)
+├── Game.unity                   # Ana oyun sahnesi (NetworkManager.SceneManager ile yüklenir)
+│   ├── Managers
+│   │   ├── GameManager
+│   │   ├── TeamManager
+│   │   ├── PlayerSpawnManager
+│   │   ├── EconomyManager
+│   │   ├── LightingManager
+│   │   └── CameraManager
+│   │       ├── DayCamera (CinemachineCamera — top down, oyuncuyu takip eder)
+│   │       └── NightCamera (CinemachineCamera — 3rd person, gündüz düşük priority)
+│   ├── RecipeDatabase
+│   ├── Directional Light        # Gündüz/gece rengi ve şiddeti LightingManager ile değişir
+│   ├── Environment
+│   │   ├── Ground
+│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, 2 masa
+│   │   ├── Restaurant_TeamB     # Aynı yapı
+│   │   ├── ⬜ Shops
+│   │   └── ⬜ NightArena
+│   ├── SpawnPoints
+│   │   ├── TeamA (TeamA_Spawn0-4)
+│   │   ├── TeamB (TeamB_Spawn0-4)
+│   │   └── ⬜ Geceye özel spawn noktaları
+│   ├── EventSystem
+│   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+│
+├── CustomerScene.unity          # Müşteri prototipi, build'de yok
+└── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
+
+Masalar şimdilik sadece görseldir. Üzerlerinde `SeatAnchor` yoktur.
 
 ---
 
@@ -368,28 +417,36 @@ Scenes/
 ```
 Prefabs/
 ├── Player/
-│   ├── Player.prefab              # Orijinal player (eski)
-│   ├── Player Animated.prefab     # Aktif player — NetworkObject + NetworkTransform + OwnerNetworkAnimator
-│   └── Armature.prefab            # Model/armature
+│   ├── Player Animated.prefab     # Aktif player — NetworkObject + ClientNetworkTransform + OwnerNetworkAnimator
+│   └── Armature.prefab            # Model/armature, sahnelerde kullanılmıyor
+│
+├── Customer/
+│   ├── Customer.prefab            # Müşteri (NavMesh) — sadece CustomerScene
+│   └── DestroyCustomer.prefab     # Müşteri çıkış noktası — sadece CustomerScene
+│
+├── Restaurants/
+│   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor) — sadece CustomerScene
 │
 └── UI/
     ├── LobbyItem.prefab           # Lobi listesi item
-    └── PlayerItem.prefab          # Lobi oda player item
+    ├── PlayerItem.prefab          # Lobi oda player item
+    └── RecipeButton.prefab        # Tarif seçim butonu
 ```
 
 ### ⬜ Planlanıyor
+
+Pişirme istasyonu ve servis tezgahı bugün prefab değildir, doğrudan sahnede durur.
+
 ```
 Prefabs/
-├── Restaurant/
+├── Restaurants/
 │   ├── CookingStation.prefab      # Pişirme istasyonu
 │   ├── ServingCounter.prefab      # Servis tezgahı
 │   ├── Freezer.prefab             # Buzdolabı
-│   ├── Safe.prefab                # Kasa
-│   └── Chair.prefab               # Müşteri sandalyesi
+│   └── Safe.prefab                # Kasa
 │
-├── Characters/
-│   ├── Customer.prefab            # Normal müşteri (NavMesh)
-│   └── FakeCustomer.prefab        # Sahte müşteri
+├── Customer/
+│   └── FakeCustomer.prefab        # Sahte müşteri — demodan sonra
 │
 ├── Combat/
 │   ├── Projectile.prefab          # NetworkObject — mermi
@@ -404,140 +461,60 @@ Prefabs/
 
 ## 10. ScriptableObject Yapısı
 
+SO sınıfları `Assets/Scripts/Data/`, asset'leri `Assets/Data/` altındadır.
+
 ### ✅ Mevcut
 ```
+Assets/Scripts/Data/
+├── RecipeSO.cs                    # Tarif: malzemeler, süre, istasyon, fiyat
+├── IngredientSO.cs                # Malzeme: ad, ikon, alış fiyatı
+├── PhaseSettingsSO.cs             # Faz süreleri, min player
+└── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi
+
 Assets/Data/
+├── Recipes/
+│   ├── Burger.asset
+│   └── Pizza.asset
+├── Ingredients/
+│   ├── Cheese.asset
+│   ├── Dough.asset
+│   ├── Meat.asset
+│   └── Tomato.asset
 └── Settings/
-    ├── PhaseSettingsSO.cs         # SO tanımı — faz süreleri, min player
-    └── PhaseSettings.asset        # Instance
+    ├── PhaseSettings.asset
+    └── DayPhaseSettings.asset
 ```
 
 ### ⬜ Planlanıyor
 ```
+Assets/Scripts/Data/
+├── WeaponSO.cs                    # Silah
+├── EconomySettingsSO.cs           # Fiyatlar, kazanç çarpanları
+├── ReputationSettingsSO.cs        # İtibar formülleri
+├── CombatSettingsSO.cs            # Hasar çarpanları, respawn süresi
+├── RestaurantLayoutSO.cs          # Başlangıç layout tanımı — demodan sonra
+├── PlaceableItemSO.cs             # Yerleştirilebilir obje — demodan sonra
+└── UpgradeSO.cs                   # Upgrade — demodan sonra
+
 Assets/Data/
-├── Recipes/
-│   ├── RecipeSO.cs                # Tarif base class
-│   └── [TarifAdı].asset
-│
-├── Ingredients/
-│   ├── IngredientSO.cs            # Malzeme base class
-│   └── [MalzemeAdı].asset
-│
 ├── Weapons/
-│   ├── WeaponSO.cs                # Silah base class
 │   └── [SilahAdı].asset
 │
-├── Restaurant/
-│   ├── RestaurantLayoutSO.cs      # Başlangıç layout tanımı
-│   ├── PlaceableItemSO.cs         # Yerleştirilebilir obje base class
+├── Restaurant/                    # Demodan sonra
 │   ├── KitchenItems/              # Fırın, ızgara, kesme tahtası...
 │   ├── LoungeItems/               # Masa varyantları
 │   └── StorageItems/              # Buzdolabı varyantları
 │
-├── Upgrades/
-│   ├── UpgradeSO.cs               # Upgrade base class
-│   ├── Permanent/                 # Kalıcı upgrade'ler
-│   └── RoundBased/                # Round bazlı upgrade'ler
-│
-└── Settings/
-    ├── EconomySettingsSO.cs       # Fiyatlar, kazanç çarpanları
-    ├── ReputationSettingsSO.cs    # İtibar formülleri
-    └── CombatSettingsSO.cs        # Hasar çarpanları, respawn süresi
+└── Upgrades/                      # Demodan sonra
+    ├── Permanent/                 # Kalıcı upgrade'ler
+    └── RoundBased/                # Round bazlı upgrade'ler
 ```
 
 ---
 
-## 11. Özellik Yol Haritası
+## 11. Yol Haritası
 
-> TECH_ARCHITECTURE.md §9 ile hizalı 10 fazlı plan. Detaylı açıklamalar orada.
-
-### Faz 0: Network & Lobby Altyapısı ✅ TAMAMLANDI
-- [x] NetworkManager + UnityTransport
-- [x] RelayManager (allocation/join)
-- [x] LobbyManager (create/join/list/leave/poll)
-- [x] Anonim authentication
-- [x] ParRelSync test ortamı
-
-### Faz 1: UI Sistemi ✅ TAMAMLANDI
-- [x] MainMenuUI, LobbyBrowserUI, CreateLobbyUI, LobbyRoomUI
-- [x] LobbyItemUI, NetworkManagerUI (debug)
-
-### Faz 1.5: Player Movement ✅ TAMAMLANDI
-- [x] PlayerMovement.cs (Rigidbody, Input System, sprint, jump)
-- [x] OwnerNetworkAnimator (client-auth animasyon)
-- [x] Player Animated prefab
-- [ ] Movement → faz bazlı ayrıştırma (DayMovement + NightMovement) — Faz 5'e ertelendi
-
-### Faz 2: Game Flow ✅ TAMAMLANDI
-- [x] GameEvents.cs (static event bus + GameState enum)
-- [x] SceneController (sahne geçişi, DDOL)
-- [x] Game.unity sahnesi
-- [x] PlayerSpawnManager (takım bazlı spawn)
-- [x] GameManager (state machine + phase timer, PhaseManager merged)
-- [x] TeamManager (5v5 atama, NetworkList)
-- [x] Ready system (Lobby API player data ile)
-- [x] LoadingScreenUI (DDOL)
-- [x] CameraManager (Cinemachine 3.x priority swap)
-- [x] LightingManager (day/night lerp)
-- [x] PhaseSettingsSO (data-driven faz ayarları)
-- [ ] ConnectionManager (state machine) — Faz 8'e ertelendi
-- [ ] Input Action Map swap (Day ↔ Night) — Faz 5'e ertelendi
-
-### Faz 3: Day Phase — Core Loop 🔶 DEVAM EDİYOR
-- [x] SO veri yapıları (RecipeSO, IngredientSO, DayPhaseSettingsSO, NetworkStructs)
-- [x] RestaurantManager + Restaurant (static layout)
-- [x] CookingStation (state machine, burn timer, throttled sync)
-- [x] ServingCounter (NetworkList plated dishes)
-- [x] IngredientSource (infinite MVP)
-- [x] EconomyManager (server-auth team money)
-- [x] PlayerInteraction (E/Q, carry system, RPCs)
-- [x] RecipeSelectUI (recipe popup)
-- [x] CookingProgressUI (world-space progress bar)
-- [x] DayPhaseHUD (money, timer, carried item)
-- [ ] CustomerManager + Customer NPC — başka developer yapıyor
-- [ ] OrderSystem (sipariş, timer) — customer system'e bağlı
-
-### Faz 4: Economy & Shops & Restaurant Upgrade ⬜
-- [ ] EconomyManager (takım para yönetimi)
-- [ ] ShopManager (malzeme, silah, upgrade, ekipman)
-- [ ] PlayerInventory (NetworkVariable)
-- [ ] UpgradeSO + UpgradeManager (kademeli reset)
-- [ ] Restoran yerleştirme modu (slot highlight, server validation)
-- [ ] SafeSystem (kasa)
-- [ ] Buzdolabı sistemi
-
-### Faz 5: Night Phase — Combat ⬜
-- [ ] WeaponSO veri yapıları
-- [ ] WeaponSystem (equip, ateş, reload)
-- [ ] CombatManager (server-side hit detection, hasar)
-- [ ] HealthSystem (HP, ölüm, respawn timer)
-- [ ] NightMovement (3rd person shooter)
-- [ ] NightCameraController
-- [ ] CrosshairUI, HealthBarUI
-
-### Faz 6: Night Phase — Heist/Soygun ⬜
-- [ ] HeistManager (kasa etkileşim, para çalma)
-- [ ] DroppedMoney (ölünce para düşürme)
-- [ ] SpectatorSystem
-- [ ] Respawn sistemi
-
-### Faz 7: Advanced Mechanics ⬜
-- [ ] FakeCustomerSystem
-- [ ] Player sınıfları (Chef, Runner, Fighter)
-- [ ] ReputationManager (itibar, kazanma koşulu)
-- [ ] Game Over ekranı
-
-### Faz 8: Connection Reliability & Polish ⬜
-- [ ] ConnectionManager hata yönetimi
-- [ ] Graceful disconnect
-- [ ] Reconnection desteği
-
-### Faz 9: Audio, VFX, Juice ⬜
-- [ ] Ses, müzik, VFX, UI animasyonları
-
-### Faz 10: Playtest & Balance ⬜
-- [ ] SO değerleriyle balance tuning
-- [ ] Playtest feedback döngüsü
+Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Documentation/DEVELOPMENT_ROADMAP.md).
 
 ---
 
@@ -551,11 +528,11 @@ Assets/Data/
 
 ### Teknik Kısıtlamalar
 - Maksimum 10 oyuncu (5v5)
-- Server-authoritative ekonomi
-- Client-side prediction hareket için
-- Server reconciliation combat için
+- Server-authoritative ekonomi ✅
+- ⬜ Client-side prediction hareket için (bugün hareket owner-authoritative)
+- ⬜ Server reconciliation combat için
 
 ---
 
-*Bu döküman Ristorante Rumble oyun tasarım dökümanıdır (GDD). Teknik detaylar için bkz. TECH_ARCHITECTURE.md.*
+*Bu döküman Ristorante Rumble oyun tasarım dökümanıdır (GDD). Teknik detaylar için bkz. [TECH_ARCHITECTURE.md](TECH_ARCHITECTURE.md).*
 
