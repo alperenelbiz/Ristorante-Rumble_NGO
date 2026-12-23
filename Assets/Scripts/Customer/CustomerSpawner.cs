@@ -10,9 +10,7 @@ namespace RistoranteRumble
     {
         [Header("Spawning")]
         [SerializeField] private NetworkObject customerPrefab;
-        [SerializeField] private float spawnIntervalSeconds = 2.0f;
-        [SerializeField] private int burstPerInterval = 2;
-        [SerializeField] private int maxAliveCustomers = 50;
+        [SerializeField] private DayPhaseSettingsSO settings;
 
         [Header("Placement")]
         [SerializeField] private Transform[] spawnPoints;
@@ -44,22 +42,22 @@ namespace RistoranteRumble
             }
         }
 
+        private static bool IsOpen =>
+            GameManager.Instance == null || GameManager.Instance.CurrentState.Value == GameState.DayPhase;
+
         private IEnumerator SpawnLoop()
         {
-            var wait = new WaitForSeconds(spawnIntervalSeconds);
+            var wait = new WaitForSeconds(settings.customerSpawnInterval);
+            var untilOpen = new WaitUntil(() => IsOpen);
             while (true)
             {
+                yield return untilOpen;
+
                 // Cull null/despawned references
                 _alive.RemoveAll(_isDespawned);
 
-                if (_alive.Count < maxAliveCustomers && customerPrefab != null)
-                {
-                    int canSpawn = Mathf.Min(burstPerInterval, maxAliveCustomers - _alive.Count);
-                    for (int i = 0; i < canSpawn; i++)
-                    {
-                        SpawnOne();
-                    }
-                }
+                if (_alive.Count < settings.maxCustomers)
+                    SpawnOne();
 
                 yield return wait;
             }

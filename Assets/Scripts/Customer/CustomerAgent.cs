@@ -62,6 +62,7 @@ namespace RistoranteRumble
 
             if (IsServer)
             {
+                GameEvents.OnDayPhaseCleanup += OnDayPhaseCleanup;
                 StartServerBehavior();
             }
         }
@@ -70,6 +71,8 @@ namespace RistoranteRumble
         {
             if (IsServer)
             {
+                GameEvents.OnDayPhaseCleanup -= OnDayPhaseCleanup;
+
                 if (_mainRoutine != null)
                 {
                     StopCoroutine(_mainRoutine);
@@ -316,27 +319,10 @@ namespace RistoranteRumble
                 _animator.SetBool("IsSitting", isSitting);
         }
 
-        // Cancel main coroutine before starting despawn to prevent two
-        // coroutines fighting over the same NavMeshAgent.
-        public void ForceLeaveServer()
+        private void OnDayPhaseCleanup()
         {
-            if (!IsServer) return;
-
-            // Stop the main lifecycle coroutine first
-            if (_mainRoutine != null)
-            {
-                StopCoroutine(_mainRoutine);
-                _mainRoutine = null;
-            }
-
-            // Release and despawn now
-            if (_reservedSeat != null)
-            {
-                _reservedSeat.ReleaseServer(_netObjectId);
-                _reservedSeat = null;
-            }
-
-            StartCoroutine(ServerDespawnNextFrame());
+            if (_mainRoutine != null) StopCoroutine(_mainRoutine);
+            _mainRoutine = StartCoroutine(LeaveAndDespawnRoutine());
         }
 
         // Guard against accessing IsServer after network teardown.

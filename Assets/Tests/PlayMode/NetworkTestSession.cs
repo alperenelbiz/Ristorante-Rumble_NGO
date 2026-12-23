@@ -17,7 +17,7 @@ namespace RistoranteRumble.Tests
     /// </summary>
     public static class NetworkTestSession
     {
-        private const string PLAYER_PREFAB = "Assets/Prefabs/Player/Player Animated.prefab";
+        private const string NETWORK_PREFABS = "Assets/DefaultNetworkPrefabs.asset";
         private const ushort PORT = 17777;
         private const float TIMEOUT = 20f;
 
@@ -32,8 +32,8 @@ namespace RistoranteRumble.Tests
             transport.SetConnectionData("127.0.0.1", PORT);
             var manager = go.AddComponent<NetworkManager>();
             manager.NetworkConfig = new NetworkConfig { NetworkTransport = transport };
+            manager.NetworkConfig.Prefabs.NetworkPrefabsLists.Add(AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(NETWORK_PREFABS));
             go.SetActive(true);
-            manager.AddNetworkPrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB));
 
             Assert.That(manager.StartHost(), "Host did not start");
             string sceneName = System.IO.Path.GetFileNameWithoutExtension(scenePath);

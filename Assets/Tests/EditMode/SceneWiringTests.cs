@@ -4,6 +4,7 @@ using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace RistoranteRumble.Tests
 {
@@ -100,6 +101,56 @@ namespace RistoranteRumble.Tests
                 Assert.That(ingredient, Is.Not.Null, $"{source.name} has no ingredient");
                 Assert.That(database.GetIngredientIndex(ingredient), Is.GreaterThanOrEqualTo(0), $"{ingredient.name} is not in the database");
             }
+        }
+
+        private static Transform[] References(Object target, string field)
+        {
+            var property = new SerializedObject(target).FindProperty(field);
+            return Enumerable.Range(0, property.arraySize)
+                .Select(i => (Transform)property.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+        }
+
+        private static void AssertWalkable(Transform from, Transform to)
+        {
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path);
+            Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete), $"{from.name} to {to.name}");
+            Assert.That(Vector3.Distance(path.corners.Last(), to.position), Is.LessThan(0.2f), $"{to.name} is off the walkable area");
+        }
+
+        [Test]
+        public void Game_CustomersCanWalkToEverySeatAndOut()
+        {
+            EditorSceneManager.OpenScene(GAME);
+            var spawner = FindAll<CustomerSpawner>().Single();
+            var spawnPoints = References(spawner, "spawnPoints");
+            var exit = (Transform)Reference(spawner, "exitPoint");
+            Assert.That(spawnPoints, Is.Not.Empty.And.All.Not.Null);
+            Assert.That(exit, Is.Not.Null);
+
+            foreach (var restaurant in FindAll<Restaurant>())
+            {
+                var entries = References(restaurant, "entryPoints");
+                var seats = restaurant.GetComponentsInChildren<SeatAnchor>();
+                Assert.That(entries, Is.Not.Empty.And.All.Not.Null, restaurant.name);
+                Assert.That(seats, Is.Not.Empty, restaurant.name);
+
+                foreach (var entry in entries)
+                {
+                    foreach (var spawn in spawnPoints) AssertWalkable(spawn, entry);
+                    foreach (var seat in seats) AssertWalkable(entry, seat.SitPoint);
+                }
+                foreach (var seat in seats) AssertWalkable(seat.SitPoint, exit);
+            }
+        }
+
+        [Test]
+        public void CustomerPrefab_CanBeInteractedWith()
+        {
+            var customer = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Customer/Customer.prefab");
+
+            Assert.That(customer.GetComponent<Collider>(), Is.Not.Null);
+            Assert.That(customer.layer, Is.EqualTo(LayerMask.NameToLayer("Interactable")));
         }
 
         [Test]

@@ -10,5 +10,9 @@ namespace RistoranteRumble
 
         [Header("Kitchen")]
         public float burnTimeAfterDone = 15f;
+
+        [Header("Customers")]
+        public float customerSpawnInterval = 4f;
+        public int maxCustomers = 8;
     }
 }
