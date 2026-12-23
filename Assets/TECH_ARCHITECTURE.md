@@ -600,7 +600,6 @@ Assets/
 ├── Scenes/
 │   ├── ✅ MainMenu.unity              # Menü + Lobi UI
 │   ├── ✅ Game.unity                  # Ana oyun sahnesi (tek sahne)
-│   ├── ✅ CustomerScene.unity         # Müşteri prototipi, build'de yok
 │   └── ✅ Tests/                      # Tek kişilik test sahneleri, build'de yok
 │
 ├── Scripts/                           # RistoranteRumble assembly'si
@@ -791,7 +790,7 @@ Cursor.lockState = CursorLockMode.Locked; // Gece: mouse look. ✅ Bugün Camera
 
 ## 7. Sahne Mimarisi
 
-İşaretsiz satırlar sahnede mevcuttur, ⬜ satırlar hedeftir. `CustomerScene.unity` ve `Tests/` sahneleri build'e girmez.
+İşaretsiz satırlar sahnede mevcuttur, ⬜ satırlar hedeftir. `Tests/` sahneleri build'e girmez.
 
 ```
 KARAR: 2 sahne (basit)

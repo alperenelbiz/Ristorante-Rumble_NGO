@@ -398,7 +398,6 @@ Scenes/
 │   ├── EventSystem
 │   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
 │
-├── CustomerScene.unity          # Müşteri prototipi, build'de yok
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
 
@@ -417,7 +416,7 @@ Prefabs/
 │
 ├── Customer/
 │   ├── Customer.prefab            # Müşteri (NavMesh), Interactable layer'ında
-│   └── DestroyCustomer.prefab     # Müşteri çıkış noktası — sadece CustomerScene
+│   └── DestroyCustomer.prefab     # Eski müşteri çıkış noktası, kullanılmıyor
 │
 ├── Restaurants/
 │   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
