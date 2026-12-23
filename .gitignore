@@ -35,6 +35,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -80,3 +81,12 @@ crashlytics-build.properties
 
 # Get Shit Done
 .planning/
+
+# OS, IDE and local tool files
+.DS_Store
+.idea/
+.cursor/
+
+# Local secrets and MCP config
+.env
+.mcp.json
