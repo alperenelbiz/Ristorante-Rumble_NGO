@@ -20,20 +20,20 @@ public class DayPhaseHUD : MonoBehaviour
     [SerializeField] private TMP_Text timerText;
 
     private PlayerInteraction localPlayer;
+    private int shownTeam = -1;
+    private int shownSeconds = -1;
+
+    // Hidden until GameManager reports the day phase
+    private void Awake()
+    {
+        if (hudPanel != null) hudPanel.SetActive(false);
+    }
 
     private void OnEnable()
     {
         GameEvents.OnMoneyChanged += OnMoneyChanged;
         GameEvents.OnPhaseTimerUpdated += OnTimerUpdated;
         GameEvents.OnGameStateChanged += OnGameStateChanged;
-
-        // I2 — late-joiner: check current state so HUD isn't stuck hidden
-        if (GameManager.Instance != null)
-        {
-            var state = GameManager.Instance.CurrentState.Value;
-            bool show = state == GameState.DayPhase;
-            if (hudPanel != null) hudPanel.SetActive(show);
-        }
     }
 
     private void OnDisable()
@@ -53,7 +53,22 @@ public class DayPhaseHUD : MonoBehaviour
                 localPlayer = nm.LocalClient.PlayerObject.GetComponent<PlayerInteraction>();
         }
 
+        UpdateTeam();
         UpdateCarriedItem();
+    }
+
+    // The team is assigned after the first money event, so show the balance once it is known
+    private void UpdateTeam()
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null || !nm.IsListening) return;
+        if (TeamManager.Instance == null || EconomyManager.Instance == null) return;
+
+        int team = TeamManager.Instance.GetPlayerTeam(nm.LocalClientId);
+        if (team == -1 || team == shownTeam) return;
+
+        shownTeam = team;
+        ShowMoney(EconomyManager.Instance.GetMoney(team));
     }
 
     private void UpdateCarriedItem()
@@ -95,18 +110,23 @@ public class DayPhaseHUD : MonoBehaviour
 
     private void OnMoneyChanged(int teamId, int newAmount)
     {
-        var nm = NetworkManager.Singleton;
-        if (nm == null || nm.LocalClient == null) return;
+        if (teamId == shownTeam)
+            ShowMoney(newAmount);
+    }
 
-        int myTeam = TeamManager.Instance.GetPlayerTeam(nm.LocalClientId);
-        if (teamId == myTeam && moneyText != null)
-            moneyText.text = $"{newAmount}₺";
+    private void ShowMoney(int amount)
+    {
+        if (moneyText != null)
+            moneyText.text = $"${amount}";
     }
 
     private void OnTimerUpdated(float time)
     {
         if (timerText == null) return;
         int seconds = Mathf.CeilToInt(Mathf.Max(0f, time));
+        if (seconds == shownSeconds) return;
+
+        shownSeconds = seconds;
         timerText.text = $"{seconds / 60}:{seconds % 60:D2}";
     }
 

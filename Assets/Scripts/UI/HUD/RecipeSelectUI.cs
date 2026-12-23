@@ -29,6 +29,22 @@ public class RecipeSelectUI : MonoBehaviour
         cancelAction = InputSystem.actions.FindAction("Cancel");
     }
 
+    private void OnEnable()
+    {
+        GameEvents.OnGameStateChanged += OnGameStateChanged;
+    }
+
+    private void OnDisable()
+    {
+        GameEvents.OnGameStateChanged -= OnGameStateChanged;
+    }
+
+    private void OnGameStateChanged(GameState prev, GameState cur)
+    {
+        if (cur != GameState.DayPhase)
+            Close();
+    }
+
     public void Open(CookingStation station)
     {
         currentStation = station;
@@ -56,7 +72,7 @@ public class RecipeSelectUI : MonoBehaviour
 
             var label = btnGO.GetComponentInChildren<TMP_Text>();
             if (label != null)
-                label.text = $"{recipe.recipeName} ({recipe.cookingTime}s) - {recipe.sellPrice}₺";
+                label.text = $"{recipe.recipeName} ({recipe.cookingTime}s) - ${recipe.sellPrice}";
 
             var btn = btnGO.GetComponent<Button>();
             if (btn != null)
@@ -82,8 +98,11 @@ public class RecipeSelectUI : MonoBehaviour
 
     private void Update()
     {
-        // Close on Escape
-        if (panel.activeSelf && cancelAction != null && cancelAction.WasPressedThisFrame())
+        if (!panel.activeSelf) return;
+
+        // Close on Escape, or when the station is gone or already in use
+        bool cancelled = cancelAction != null && cancelAction.WasPressedThisFrame();
+        if (cancelled || currentStation == null || !currentStation.IsIdle)
             Close();
     }
 }
