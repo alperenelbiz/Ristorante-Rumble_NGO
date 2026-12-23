@@ -14,7 +14,7 @@ public static class TestSceneBuilder
     private const string SCENE_PATH = "Assets/Scenes/Tests/Test_Core.unity";
     private const string PHASE_SETTINGS_PATH = "Assets/Data/Settings/PhaseSettings.asset";
     private const string DAY_SETTINGS_PATH = "Assets/Data/Settings/DayPhaseSettings.asset";
-    private const string PLAYER_PREFAB_PATH = "Assets/Prefabs/Player/Player.prefab";
+    private const string PLAYER_PREFAB_PATH = "Assets/Prefabs/Player/Player Animated.prefab";
 
     [MenuItem("Tools/Testing/Create Test_Core Scene")]
     public static void CreateTestCoreScene()
