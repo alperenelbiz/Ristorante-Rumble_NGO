@@ -204,7 +204,7 @@ Assets/Scripts/Data/
 ├── ✅ RecipeSO.cs
 ├── ✅ IngredientSO.cs
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
-├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı ve aralığı
+├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ⬜ ReputationSettingsSO.cs           # İtibar formülleri
@@ -287,8 +287,8 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 
 **Manager'ı olmayan sistemler:**
 - ✅ Mutfak: `CookingStation` ve `ServingCounter` kendi durumlarını tutar
-- ✅ Restoranlar: her `Restaurant` (NetworkBehaviour) kendini statik `RestaurantRegistry` sınıfına kaydeder, kayıt sadece server'dadır
-- 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece gündüz gelirler, henüz sipariş vermezler
+- ✅ Restoranlar: her `Restaurant` (NetworkBehaviour) kendini statik `RestaurantRegistry` sınıfına kaydeder, kayıt her peer'da vardır
+- 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece gündüz gelir, sipariş verir ve sabırları bitince kalkarlar. Oyuncu servisi henüz yok
 
 ---
 
@@ -736,7 +736,7 @@ Her sistemin network authority modeli:
 | Hit Detection | **Server** | Server-side raycast/collision | Anti-cheat | ⬜ |
 | Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ⬜ |
 | Müşteri spawn | **Server** | Server spawn | NPC yönetimi | ✅ |
-| Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | 🔶 Müşteri henüz sipariş vermiyor |
+| Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | ✅ |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
 | Kasa (safe) | **Server** | NetworkVariable<int> | Soygun miktarını server hesaplar | ⬜ |

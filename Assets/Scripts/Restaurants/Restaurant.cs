@@ -98,6 +98,7 @@ namespace RistoranteRumble
         public bool TryCompleteOrder(ulong customerId, int recipeIndex)
         {
             if (!IsServer || !TryGetOrder(customerId, out var order) || order.RecipeIndex != recipeIndex) return false;
+            if (order.SecondsLeft(NetworkManager.ServerTime.Time) <= 0f) return false;
 
             _openOrders.Remove(order);
             GameEvents.OrderCompleted(teamId, order);

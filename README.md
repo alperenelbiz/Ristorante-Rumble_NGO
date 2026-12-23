@@ -23,7 +23,7 @@ A multiplayer cooking and combat game inspired by Italian mafia films. Two teams
 
 ## In progress
 
-- **Customers:** arrive during the day, take a seat at either restaurant and leave. They do not order yet.
+- **Customers:** arrive during the day, take a seat at either restaurant, order a random recipe and leave when their patience runs out. Players cannot serve them yet.
 - **Economy:** each team has a synced balance, but nothing in the game earns or spends money yet
 - **Recipe costs:** cooking does not use up the ingredients players carry
 

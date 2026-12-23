@@ -168,7 +168,7 @@ MonoBehaviour:
   repathInterval: 0.5
   arriveThreshold: 0.6
   giveUpIfNoSeatAfterSeconds: 10
-  seatedDurationSeconds: 12
+  settings: {fileID: 11400000, guid: bbb06bdfacf27c34093dfd6180817f1a, type: 2}
   maxExitTravelSeconds: 20
   maxWaitUntilReachedSeconds: 30
 --- !u!1 &6475684561781775185

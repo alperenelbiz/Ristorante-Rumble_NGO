@@ -91,8 +91,8 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ 🔶 kısmen               │  │ 🔶 prototip             │        │
 │  │ • Pişirme ✅            │  │ • Müşteri spawn ✅      │        │
 │  │ • Malzeme alma ✅       │  │ • Koltuk ✅             │        │
-│  │ • İstasyonlar ✅        │  │ • Sipariş ⬜            │        │
-│  │ • Tarifler ✅           │  │ • Sabır süresi ⬜       │        │
+│  │ • İstasyonlar ✅        │  │ • Sipariş ✅            │        │
+│  │ • Tarifler ✅           │  │ • Sabır süresi ✅       │        │
 │  │ • Malzeme tüketimi ⬜   │  │ • Sahte müşteri: sonra  │        │
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
@@ -118,7 +118,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 "Sonra" yazan parçalar demodan sonradır.
 
 - **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek henüz malzeme harcamaz.
-- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Henüz sipariş vermez (Aşama 1).
+- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular henüz servis yapamaz (Aşama 1).
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
@@ -309,7 +309,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 | Sağlık/Hasar | Real-time | Yüksek | ⬜ |
 | Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
-| Sipariş durumu | Server-authoritative | Orta | 🔶 `Restaurant` açık siparişleri tutar, müşteri henüz sipariş vermiyor |
+| Sipariş durumu | Server-authoritative | Orta | ✅ `Restaurant` açık siparişleri tutar. Oyuncu servisi Aşama 1 |
 | Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
 | Müşteri spawn | Server-authoritative | Orta | ✅ |
 
@@ -336,7 +336,7 @@ NetworkObjects:
 │   ├── CookingStation (NetworkVariable - pişirme durumu)
 │   └── ServingCounter (NetworkList - hazır yemekler)
 │
-── 🔶 SİPARİŞ VERMİYOR ─────────────────────────
+── 🔶 SİPARİŞ VERİYOR, SERVİS YOK ─────────────
 
 ├── CustomerSpawner
 ├── Customer (Customer.prefab - CustomerAgent)
@@ -464,7 +464,7 @@ Assets/Scripts/Data/
 ├── RecipeSO.cs                    # Tarif: malzemeler, süre, istasyon, fiyat
 ├── IngredientSO.cs                # Malzeme: ad, ikon, alış fiyatı
 ├── PhaseSettingsSO.cs             # Faz süreleri, min player
-└── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı ve aralığı
+└── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 
 Assets/Data/
 ├── Recipes/
@@ -523,7 +523,8 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
 - **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır)
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
-- **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ⬜ Aşama 1
+- **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
+- **Sabır** - Yemeği 45 saniyede gelmeyen müşteri ödemeden kalkar. Süre bütün müşterilerde aynıdır ✅ (Aşama 1'de ayarlanır)
 - **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ⬜ Aşama 4 (tarif miktarları ve taşıma sayısı o zaman ayarlanır)
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
