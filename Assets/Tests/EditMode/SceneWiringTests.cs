@@ -1,0 +1,112 @@
+using System.Linq;
+using NUnit.Framework;
+using RistoranteRumble;
+using Unity.Netcode;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// Catches broken inspector wiring that compiles fine but breaks the game at runtime.
+/// </summary>
+public class SceneWiringTests
+{
+    private const string MAIN_MENU = "Assets/Scenes/MainMenu.unity";
+    private const string GAME = "Assets/Scenes/Game.unity";
+
+    private static T[] FindAll<T>() where T : Component =>
+        Resources.FindObjectsOfTypeAll<T>().Where(c => c.gameObject.scene.IsValid()).ToArray();
+
+    private static Object Reference(Object target, string field) =>
+        new SerializedObject(target).FindProperty(field).objectReferenceValue;
+
+    [TearDown]
+    public void TearDown() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+
+    [TestCase(MAIN_MENU)]
+    [TestCase(GAME)]
+    [TestCase("Assets/Scenes/CustomerScene.unity")]
+    [TestCase("Assets/Scenes/Tests/Test_Core.unity")]
+    [TestCase("Assets/Scenes/Tests/Test_DayPhase.unity")]
+    [TestCase("Assets/Scenes/Tests/Test_Economy.unity")]
+    [TestCase("Assets/Scenes/Tests/Test_UI.unity")]
+    public void Scene_HasNoMissingScripts(string path)
+    {
+        EditorSceneManager.OpenScene(path);
+
+        var broken = FindAll<Transform>()
+            .Where(t => GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) > 0)
+            .Select(t => t.name);
+
+        Assert.That(broken, Is.Empty);
+    }
+
+    [Test]
+    public void MainMenu_NetworkManagerHasTransport()
+    {
+        EditorSceneManager.OpenScene(MAIN_MENU);
+
+        Assert.That(FindAll<NetworkManager>().Single().NetworkConfig.NetworkTransport, Is.Not.Null);
+    }
+
+    [Test]
+    public void Game_HasOneNetworkedRestaurantPerTeam()
+    {
+        EditorSceneManager.OpenScene(GAME);
+        var restaurants = FindAll<Restaurant>();
+
+        Assert.That(restaurants.Select(r => r.TeamId), Is.EquivalentTo(new[] { TeamManager.TEAM_A, TeamManager.TEAM_B }));
+        Assert.That(restaurants.All(r => r.GetComponent<NetworkObject>() != null), "Restaurant without NetworkObject");
+    }
+
+    [Test]
+    public void Game_KitchenIsReachableAndConfigured()
+    {
+        EditorSceneManager.OpenScene(GAME);
+        int interactable = LayerMask.NameToLayer("Interactable");
+
+        foreach (var restaurant in FindAll<Restaurant>())
+        {
+            Assert.That(restaurant.CookingStations, Is.Not.Empty.And.All.Not.Null, restaurant.name);
+            Assert.That(restaurant.IngredientSources, Is.Not.Empty.And.All.Not.Null, restaurant.name);
+            Assert.That(restaurant.ServingCounter, Is.Not.Null, restaurant.name);
+
+            var equipment = restaurant.CookingStations.Cast<Component>()
+                .Concat(restaurant.IngredientSources)
+                .Append(restaurant.ServingCounter);
+            foreach (var item in equipment)
+            {
+                string label = $"{restaurant.name}/{item.name}";
+                Assert.That(item.GetComponentInParent<Restaurant>(true), Is.EqualTo(restaurant), $"{label} belongs to another restaurant");
+                Assert.That(item.GetComponent<Collider>(), Is.Not.Null, $"{label} has no collider");
+                Assert.That(item.gameObject.layer, Is.EqualTo(interactable), $"{label} is on the wrong layer");
+            }
+
+            foreach (var station in restaurant.CookingStations)
+                Assert.That(Reference(station, "settings"), Is.Not.Null, $"{restaurant.name}/{station.name} has no settings");
+        }
+    }
+
+    [Test]
+    public void Game_IngredientSourcesAreInTheDatabase()
+    {
+        EditorSceneManager.OpenScene(GAME);
+        var database = FindAll<RecipeDatabase>().Single();
+
+        foreach (var source in FindAll<IngredientSource>())
+        {
+            var ingredient = Reference(source, "ingredient") as IngredientSO;
+            Assert.That(ingredient, Is.Not.Null, $"{source.name} has no ingredient");
+            Assert.That(database.GetIngredientIndex(ingredient), Is.GreaterThanOrEqualTo(0), $"{ingredient.name} is not in the database");
+        }
+    }
+
+    [Test]
+    public void Game_RecipePanelScriptIsActive()
+    {
+        EditorSceneManager.OpenScene(GAME);
+
+        // On an inactive object Awake never runs and the panel can not open
+        Assert.That(FindAll<RecipeSelectUI>().Single().isActiveAndEnabled);
+    }
+}

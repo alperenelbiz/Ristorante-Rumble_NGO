@@ -36,7 +36,7 @@ Fixes come down:  hotfix/* PR -> prod -> Back-sync -> test -> Back-sync -> dev
 
 ### Branch rules
 
-Every PR into `dev`, `test` or `prod` must come from a branch cut from its own target. The check fails when the branch brings commits that are on another long-lived branch but not on the target, when the name does not fit the target, or when the head is `dev`, `test` or `prod` (merged head branches are deleted here). `sync/*` branches may carry `prod` into `test`, and `test` and `prod` into `dev`.
+Every PR into `dev`, `test` or `prod` must come from a branch cut from its own target. The check fails when the branch brings commits that are on another long-lived branch but not on the target, when the name does not fit the target, or when the head is `dev`, `test` or `prod` (merged head branches are deleted here). Names like `test/something` or `dev/something` are impossible: Git cannot hold them next to the branches `test` and `dev`. `sync/*` branches may carry `prod` into `test`, and `test` and `prod` into `dev`.
 
 ### Promote
 
