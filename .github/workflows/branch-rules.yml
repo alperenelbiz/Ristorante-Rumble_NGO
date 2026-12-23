@@ -1,0 +1,36 @@
+name: Branch rules
+
+# pull_request_target runs the version on dev, so a PR cannot change its own check. It
+# also works for PRs with merge conflicts and for branches that have no workflows yet.
+# It never checks out or runs code from the PR.
+on:
+  pull_request_target:
+    branches: [dev, test, prod]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-rules-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Branch rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The default branch, with every branch's history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check where the branch was cut from
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 tools/branch_flow.py check-pr
