@@ -19,17 +19,8 @@ public class LightingManager : MonoBehaviour
     private Color targetColor;
     private float targetIntensity;
 
-    private void OnEnable()
-    {
-        GameEvents.OnGameStateChanged += OnGameStateChanged;
-    }
-
-    private void OnDisable()
-    {
-        GameEvents.OnGameStateChanged -= OnGameStateChanged;
-    }
-
-    private void Start()
+    // Awake, not Start: Start could overwrite the state GameManager announces on spawn
+    private void Awake()
     {
         targetColor = dayColor;
         targetIntensity = dayIntensity;
@@ -39,6 +30,16 @@ public class LightingManager : MonoBehaviour
             directionalLight.color = dayColor;
             directionalLight.intensity = dayIntensity;
         }
+    }
+
+    private void OnEnable()
+    {
+        GameEvents.OnGameStateChanged += OnGameStateChanged;
+    }
+
+    private void OnDisable()
+    {
+        GameEvents.OnGameStateChanged -= OnGameStateChanged;
     }
 
     private void OnGameStateChanged(GameState prev, GameState current)
