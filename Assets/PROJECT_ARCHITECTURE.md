@@ -309,7 +309,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 | Sağlık/Hasar | Real-time | Yüksek | ⬜ |
 | Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
-| Sipariş durumu | Server-authoritative | Orta | ⬜ `OrderData` tanımlı, kullanılmıyor |
+| Sipariş durumu | Server-authoritative | Orta | 🔶 `Restaurant` açık siparişleri tutar, müşteri henüz sipariş vermiyor |
 | Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
 | Müşteri spawn | Server-authoritative | Orta | 🔶 Sadece `CustomerScene` prototipinde |
 
@@ -332,7 +332,7 @@ NetworkObjects:
 ├── EconomyManager (NetworkVariable - takım parası)
 ├── PlayerSpawnManager
 │
-├── Restaurant (teamId sahnede atanır)
+├── Restaurant (teamId sahnede atanır, NetworkList - açık siparişler)
 │   ├── CookingStation (NetworkVariable - pişirme durumu)
 │   └── ServingCounter (NetworkList - hazır yemekler)
 │
@@ -349,12 +349,7 @@ NetworkObjects:
 │   ├── Freezer (NetworkVariable - ingredients)
 │   └── Upgrades (NetworkVariable - list) — demodan sonra
 │
-├── Kitchen
-│   └── Orders (NetworkList)
-│
 ├── Customer
-│   ├── Order (NetworkVariable)
-│   ├── PatienceTimer (NetworkVariable)
 │   └── IsFake (NetworkVariable) — demodan sonra
 │
 └── DroppedMoney
@@ -527,6 +522,9 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
 - **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır)
+- **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
+- **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ⬜ Aşama 1
+- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ⬜ Aşama 4 (tarif miktarları ve taşıma sayısı o zaman ayarlanır)
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
 - **Friendly fire YOK** - Takım arkadaşına hasar verilemez

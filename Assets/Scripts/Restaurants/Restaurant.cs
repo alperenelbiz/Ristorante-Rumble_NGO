@@ -24,20 +24,79 @@ namespace RistoranteRumble
         public IngredientSource[] IngredientSources => ingredientSources;
         public ServingCounter ServingCounter => servingCounter;
 
+        private NetworkList<OrderData> _openOrders;
+
+        public event System.Action OnOrdersChanged;
+        public int OrderCount => _openOrders.Count;
+        public OrderData GetOrder(int index) => _openOrders[index];
+
+        private void Awake()
+        {
+            _openOrders = new NetworkList<OrderData>();
+        }
+
         public override void OnNetworkSpawn()
         {
-            if (IsServer)
-            {
-                RestaurantRegistry.Register(this);
-            }
+            _openOrders.OnListChanged += OnOpenOrdersChanged;
+
+            RestaurantRegistry.Register(this);
         }
 
         public override void OnNetworkDespawn()
         {
-            if (IsServer)
+            _openOrders.OnListChanged -= OnOpenOrdersChanged;
+
+            RestaurantRegistry.Unregister(this);
+        }
+
+        private void OnOpenOrdersChanged(NetworkListEvent<OrderData> change) => OnOrdersChanged?.Invoke();
+
+        public bool TryGetOrder(ulong customerId, out OrderData order)
+        {
+            int index = FindOrder(customerId);
+            order = index >= 0 ? _openOrders[index] : default;
+            return index >= 0;
+        }
+
+        public bool TryCreateOrder(ulong customerId, int recipeIndex, float patienceSeconds)
+        {
+            if (!IsServer || FindOrder(customerId) >= 0) return false;
+            if (RecipeDatabase.Instance == null || RecipeDatabase.Instance.GetRecipe(recipeIndex) == null) return false;
+
+            var order = new OrderData
             {
-                RestaurantRegistry.Unregister(this);
-            }
+                CustomerId = customerId,
+                RecipeIndex = recipeIndex,
+                ExpiresAtServerTime = NetworkManager.ServerTime.Time + patienceSeconds
+            };
+            _openOrders.Add(order);
+            GameEvents.OrderCreated(teamId, order);
+            return true;
+        }
+
+        public bool TryCompleteOrder(ulong customerId, int recipeIndex)
+        {
+            if (!IsServer || !TryGetOrder(customerId, out var order) || order.RecipeIndex != recipeIndex) return false;
+
+            _openOrders.RemoveAt(FindOrder(customerId));
+            GameEvents.OrderCompleted(teamId, order);
+            return true;
+        }
+
+        public bool TryCancelOrder(ulong customerId)
+        {
+            if (!IsServer || !TryGetOrder(customerId, out var order)) return false;
+
+            _openOrders.RemoveAt(FindOrder(customerId));
+            GameEvents.OrderCancelled(teamId, order);
+            return true;
+        }
+
+        private int FindOrder(ulong customerId)
+        {
+            for (int i = 0; i < _openOrders.Count; i++)
+                if (_openOrders[i].CustomerId == customerId) return i;
+            return -1;
         }
 
         internal void RegisterSeat(SeatAnchor seat)
