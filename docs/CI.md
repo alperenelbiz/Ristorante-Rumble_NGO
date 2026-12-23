@@ -2,39 +2,98 @@
 
 ## Branch flow
 
-| Branch | How it moves | What CI does |
-| --- | --- | --- |
-| `dev` (default) | Pull requests only, hotfixes included | On the PR and again after the merge: integrity check, compile, EditMode and PlayMode tests |
-| `test` | Fast-forward push from `dev` | The same, plus a Windows 64-bit development build kept as an artifact for 3 days |
-| `prod` | Fast-forward push from `test` | Fast-forward check, tests, Windows 64-bit release build, GitHub Release |
-
-There are no promotion PRs and no back-merges. Never open a PR from `test` or `prod`: head branches are deleted on merge.
-
-- A new push to a PR cancels its older run. Unity jobs run one at a time because they share one Unity account.
-- Changes that touch only documentation skip Unity.
-- The run after a merge into `dev` also saves the `Library` cache. PRs start from it, so a new PR does not need a full import.
-- Do not count on GitHub to block a merge on a red check. Look at the checks before merging or promoting.
-
-## Promote
-
-Check that the last run on the source branch is green, then:
-
-```bash
-git fetch origin
-git push origin origin/dev:test    # test build
-git push origin origin/test:prod   # release
+```text
+Changes go up:    feature PR -> dev -> Promote -> test -> Promote -> prod
+Fixes come down:  hotfix/* PR -> prod -> Back-sync -> test -> Back-sync -> dev
+                                    fix/* PR -> test -> Back-sync -> dev
 ```
 
-Never use `--force`. If Git rejects the push, the branches have diverged. Find out why first.
+| Branch | How it moves | What CI does |
+| --- | --- | --- |
+| `dev` (default) | PRs from any branch cut from `dev` | On the PR and after the merge: integrity check, compile, EditMode and PlayMode tests |
+| `test` | Promote from `dev`, or a `fix/*` PR | The same, plus a Windows 64-bit development build kept as an artifact for 3 days |
+| `prod` | Promote from `test`, or a `hotfix/*` PR | On the PR the same checks. After the move: tests, Windows 64-bit release build, GitHub Release |
 
-The version is `MAJOR.MINOR` from `bundleVersion` (Project Settings > Player) plus the commit count, for example `0.1.70`. The same commit has the same version on `test` and `prod`. Change `bundleVersion` in a PR only to raise the major or minor number.
+**These rules warn, they do not block.** GitHub Free has no branch protection or rulesets for private repositories, so a PR with a red check can still be merged and anyone with write access can still push to any branch. Look at the checks before merging. See [Enforcing the rules](#enforcing-the-rules).
+
+### How do I...
+
+| I want to | Do this |
+| --- | --- |
+| Add a feature | `git fetch origin && git switch --no-track -c feature/name origin/dev`, then a PR into `dev` |
+| Fix something found on `test` | `git fetch origin && git switch --no-track -c fix/name origin/test`, then a PR into `test`. Back-sync takes it to `dev` |
+| Fix something players have now | `git fetch origin && git switch --no-track -c hotfix/name origin/prod`, then a PR into `prod`. It is released on merge, and Back-sync takes it to `test` and `dev` |
+| Make a test build | Actions > Promote > `dev-to-test`, or `gh workflow run promote.yml -f route=dev-to-test` |
+| Release | Actions > Promote > `test-to-prod`, or `gh workflow run promote.yml -f route=test-to-prod` |
+| Repair a red Branch rules check | Run the commands in the error message |
+| Resolve a back-sync conflict | Run the commands in the issue it opened. Merge that PR with **Create a merge commit** |
+| Run Back-sync again | `gh workflow run back-sync.yml`. It is always safe |
+| Run CI again on a branch | `gh workflow run ci.yml --ref dev` |
+
+- A new push to a PR cancels its older run. Unity jobs run one at a time because they share one Unity account.
+- Changes that touch only documentation skip Unity on PRs and on `dev`.
+- The run after a merge into `dev` also saves the `Library` cache. PRs start from it, so a new PR does not need a full import.
+
+### Branch rules
+
+Every PR into `dev`, `test` or `prod` must come from a branch cut from its own target. The check fails when the branch brings commits that are on another long-lived branch but not on the target, when the name does not fit the target, or when the head is `dev`, `test` or `prod` (merged head branches are deleted here). `sync/*` branches may carry `prod` into `test`, and `test` and `prod` into `dev`.
+
+### Promote
+
+Promote only fast-forwards, so the target ends on exactly the commit that was tested. It refuses when a back-sync is missing, or when the last CI run on the source branch for that commit is not green. There is no override. If a run moved the branch but failed to start the next workflow, run it again.
+
+A documentation-only commit on `dev` is green without Unity, even if the commit before it was red. The run on `test` always includes Unity, so this cannot reach `prod`.
+
+### Back-sync
+
+Back-sync runs after a PR is merged into `prod` or `test`, and after a `sync/*` PR is merged into `dev`. It merges `prod` into `test` and `test` into `dev` as merge commits, pushes both at once and starts CI on them. If either merge conflicts, or GitHub refuses the push, it changes neither branch. It creates a `sync/*` branch and an issue with the commands, and the run is red. A clean Git merge can still be wrong for Unity scenes, so check the CI runs it started.
+
+A direct push does not start it. Run it by hand in that case.
+
+### First promotion
+
+`test` and `prod` have no workflow files until the first promotion brings them. Until then a PR into them gets the Branch rules check but not CI, and a merged hotfix is not released.
+
+1. Add the [Unity secrets](#unity-secrets). Without them CI is red and Promote refuses.
+2. Run `gh workflow run ci.yml --ref dev` and wait until it is green.
+3. Promote `dev-to-test`, wait for a green run on `test`, then promote `test-to-prod`.
+
+`GITHUB_TOKEN` may not write new versions of workflow files. GitHub [documents an exception](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps) for files that already exist on another branch, but only for OAuth tokens, so whether it covers Promote is unproven until the first run. If GitHub refuses the push, run the `git push` that the error prints. A push made by a person starts the next workflow by itself.
+
+## Versions
+
+The version is `MAJOR.MINOR` from `bundleVersion` (Project Settings > Player) plus the commit count, for example `0.1.70`. The same commit has the same version on `test` and `prod`. `prod` only ever gains commits, so every release has a new, higher version, hotfixes included. A development build from `test` can have the same number as a later hotfix release with different content, so tell them apart by `-development` in the artifact name. Change `bundleVersion` in a PR only to raise the major or minor number.
 
 ## Rollback
 
 1. Give players the previous build now: download it from the repository's Releases page.
-2. Revert the bad change with a PR into `dev`, then promote `dev` to `test` to `prod`. This makes a new, higher version.
+2. Revert the bad change with a `hotfix/*` PR into `prod`. This makes a new, higher version. Back-sync takes the revert to `test` and `dev`, so to bring the change back later, revert the revert.
 
-Do not move `prod` backwards. The release workflow rejects it.
+Do not move `prod` backwards. The release workflow accepts only a commit that passed CI on `test`, or a merged `hotfix/*` PR.
+
+## Enforcing the rules
+
+Rulesets and branch protection [need GitHub Pro](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) for a private repository on a personal account. Only the repository owner has to upgrade. Third-party price lists say $4 a month; GitHub's own page did not show the Pro price when this was written, so check it under Settings > Billing.
+
+After upgrading, create two rulesets under Settings > Rules > Rulesets, both with enforcement **Active**:
+
+| Setting | `test` and `prod` | `dev` |
+| --- | --- | --- |
+| Restrict deletions | On | On |
+| Block force pushes | On | On |
+| Require a pull request before merging | On, 0 or 1 approvals | On, 0 or 1 approvals |
+| Allowed merge methods | Merge | Merge, Squash |
+| Require status checks to pass | `Branch rules`, `Project integrity`, `Unity` | The same |
+| Require branches to be up to date | Off | Off |
+| Require linear history, Restrict updates | Off | Off |
+| Bypass list, mode "Always allow" | GitHub Actions, Repository admin | GitHub Actions, Repository admin |
+
+Merge must stay allowed on `dev` and `test`, because a back-sync resolution needs a merge commit. Turn the rulesets on after the first promotion, when CI exists on all three branches.
+
+Promote and Back-sync push without a PR, so they need **GitHub Actions** (app ID 15368) in the bypass list. This also lets any other workflow with `contents: write` push. Whether GitHub offers that app on a personal repository is not confirmed. If it does not:
+
+- Back-sync still works, through PRs: it opens the issue with the `sync/*` commands for every hotfix.
+- Promote stops with the exact `git push` command, and an admin on the bypass list runs it.
 
 ## Unity secrets
 
@@ -63,8 +122,10 @@ GitHub Free includes $12 of runner time a month for private repositories, which 
 | Documentation-only PR | 1 |
 | PR push or merge into `dev`, warm cache | 9 to 13 |
 | The same with an empty cache | 16 to 26 |
-| Push to `test` | 15 to 25 |
-| Push to `prod` | 15 to 25 |
+| Promotion to `test` | 16 to 26 |
+| Promotion to `prod` | 16 to 26 |
+| Hotfix, after the merge: release, then CI on `test` and `dev` | 40 to 64 |
+| Fix, after the merge: CI on `test` and `dev` | 25 to 39 |
 
 20 PRs a month with two pushes each, 4 promotions to `test` and 2 to `prod` come to roughly 630 to 930 minutes with a warm cache.
 
