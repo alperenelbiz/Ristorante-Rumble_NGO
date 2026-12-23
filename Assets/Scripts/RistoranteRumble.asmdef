@@ -1,6 +1,6 @@
 {
     "name": "RistoranteRumble",
-    "rootNamespace": "",
+    "rootNamespace": "RistoranteRumble",
     "references": [
         "Unity.Netcode.Runtime",
         "Unity.Networking.Transport",

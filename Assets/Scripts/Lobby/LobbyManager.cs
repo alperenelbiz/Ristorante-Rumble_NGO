@@ -8,507 +8,510 @@ using Unity.Services.Lobbies;
 using Unity.Services.Lobbies.Models;
 using UnityEngine;
 
-public class LobbyManager : MonoBehaviour
+namespace RistoranteRumble
 {
-    public static LobbyManager Instance { get; private set; }
-
-    public event Action<Lobby> OnLobbyJoined;
-    public event Action<Lobby> OnLobbyUpdated;
-    public event Action<string> OnLobbyLeft; // reason to show, null when the player chose to leave
-    public event Action<List<Lobby>> OnLobbyListUpdated;
-    public event Action OnGameStarting;
-
-    private Lobby joinedLobby;
-    private float heartbeatTimer = HEARTBEAT_INTERVAL;
-    private float pollTimer;
-    private bool gameStarted;
-    private bool isHeartbeating;
-    private bool isPolling;
-    private string pendingRelayCode;
-    private Task<bool> initTask;
-
-    private const string KEY_RELAY_CODE = "RelayJoinCode";
-    private const float HEARTBEAT_INTERVAL = 15f;
-    private const float POLL_INTERVAL = 1.5f;
-    private const int JOIN_ATTEMPTS = 3;
-    private const int JOIN_RETRY_DELAY_MS = 3000;
-
-    public Lobby JoinedLobby => joinedLobby;
-    // The Lobby service promotes another member when the host leaves, so never cache this
-    public bool IsHost => joinedLobby != null && joinedLobby.HostId == PlayerId;
-    public bool IsInLobby => joinedLobby != null;
-    public string PlayerId => AuthenticationService.Instance?.PlayerId;
-    /// <summary>Lobby members when the match started; 0 when no match was started from a lobby.</summary>
-    public int MatchPlayerCount => gameStarted && joinedLobby != null ? joinedLobby.Players.Count : 0;
-
-    private void Awake()
+    public class LobbyManager : MonoBehaviour
     {
-        if (Instance == null)
+        public static LobbyManager Instance { get; private set; }
+
+        public event Action<Lobby> OnLobbyJoined;
+        public event Action<Lobby> OnLobbyUpdated;
+        public event Action<string> OnLobbyLeft; // reason to show, null when the player chose to leave
+        public event Action<List<Lobby>> OnLobbyListUpdated;
+        public event Action OnGameStarting;
+
+        private Lobby joinedLobby;
+        private float heartbeatTimer = HEARTBEAT_INTERVAL;
+        private float pollTimer;
+        private bool gameStarted;
+        private bool isHeartbeating;
+        private bool isPolling;
+        private string pendingRelayCode;
+        private Task<bool> initTask;
+
+        private const string KEY_RELAY_CODE = "RelayJoinCode";
+        private const float HEARTBEAT_INTERVAL = 15f;
+        private const float POLL_INTERVAL = 1.5f;
+        private const int JOIN_ATTEMPTS = 3;
+        private const int JOIN_RETRY_DELAY_MS = 3000;
+
+        public Lobby JoinedLobby => joinedLobby;
+        // The Lobby service promotes another member when the host leaves, so never cache this
+        public bool IsHost => joinedLobby != null && joinedLobby.HostId == PlayerId;
+        public bool IsInLobby => joinedLobby != null;
+        public string PlayerId => AuthenticationService.Instance?.PlayerId;
+        /// <summary>Lobby members when the match started; 0 when no match was started from a lobby.</summary>
+        public int MatchPlayerCount => gameStarted && joinedLobby != null ? joinedLobby.Players.Count : 0;
+
+        private void Awake()
         {
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
-    }
-
-    private async void Start()
-    {
-        await EnsureInitialized();
-    }
-
-    private void Update()
-    {
-        HandleHeartbeat();
-        HandleLobbyPoll();
-    }
-
-    #region Initialization
-
-    // Shares one running attempt between callers and allows a new one after a failure
-    private async Task<bool> EnsureInitialized()
-    {
-        Task<bool> attempt = initTask ??= InitializeServices();
-        bool initialized = await attempt;
-        if (!initialized && initTask == attempt)
-            initTask = null;
-        return initialized;
-    }
-
-    private async Task<bool> InitializeServices()
-    {
-        try
-        {
-            if (UnityServices.State != ServicesInitializationState.Initialized)
+            if (Instance == null)
             {
-                var options = new InitializationOptions();
-            
-                // for unity editor, use different profile for each clone
-                #if UNITY_EDITOR
-                if (ParrelSync.ClonesManager.IsClone())
-                {
-                    string customArgument = ParrelSync.ClonesManager.GetArgument();
-                    options.SetProfile($"Clone_{customArgument}");
-                }
-                #endif
-                // can be deleted later, only for testing
-            
-                await UnityServices.InitializeAsync(options);
+                Instance = this;
+                DontDestroyOnLoad(gameObject);
             }
-
-            if (!AuthenticationService.Instance.IsSignedIn)
+            else
             {
-                await AuthenticationService.Instance.SignInAnonymouslyAsync();
+                Destroy(gameObject);
             }
-
-            Debug.Log($"[LobbyManager] Signed in as: {AuthenticationService.Instance.PlayerId}");
-            return true;
         }
-        catch (Exception e)
+
+        private async void Start()
         {
-            Debug.LogError($"[LobbyManager] Init failed: {e.Message}");
-            return false;
+            await EnsureInitialized();
         }
-    }
 
-    #endregion
-
-    #region Heartbeat & Polling
-
-    private async void HandleHeartbeat()
-    {
-        if (!IsHost || gameStarted || isHeartbeating) return;
-
-        heartbeatTimer -= Time.deltaTime;
-        if (heartbeatTimer <= 0f)
+        private void Update()
         {
-            heartbeatTimer = HEARTBEAT_INTERVAL;
-            isHeartbeating = true;
+            HandleHeartbeat();
+            HandleLobbyPoll();
+        }
+
+        #region Initialization
+
+        // Shares one running attempt between callers and allows a new one after a failure
+        private async Task<bool> EnsureInitialized()
+        {
+            Task<bool> attempt = initTask ??= InitializeServices();
+            bool initialized = await attempt;
+            if (!initialized && initTask == attempt)
+                initTask = null;
+            return initialized;
+        }
+
+        private async Task<bool> InitializeServices()
+        {
             try
             {
-                await LobbyService.Instance.SendHeartbeatPingAsync(joinedLobby.Id);
-            }
-            catch (LobbyServiceException e)
-            {
-                Debug.LogError($"[LobbyManager] Heartbeat failed: {e.Message}");
-            }
-            finally
-            {
-                isHeartbeating = false;
-            }
-        }
-    }
-
-    private async void HandleLobbyPoll()
-    {
-        if (joinedLobby == null || gameStarted || isPolling) return;
-
-        pollTimer -= Time.deltaTime;
-        if (pollTimer <= 0f)
-        {
-            pollTimer = POLL_INTERVAL;
-            isPolling = true;
-            string lobbyId = joinedLobby.Id;
-            try
-            {
-                Lobby lobby = await LobbyService.Instance.GetLobbyAsync(lobbyId);
-
-                // The player left, changed lobby or started the game while the request was running
-                if (gameStarted || !IsCurrentLobby(lobbyId)) return;
-
-                joinedLobby = lobby;
-                OnLobbyUpdated?.Invoke(joinedLobby);
-
-                if (joinedLobby.Data != null &&
-                    joinedLobby.Data.TryGetValue(KEY_RELAY_CODE, out var relayData) &&
-                    !string.IsNullOrEmpty(relayData.Value))
+                if (UnityServices.State != ServicesInitializationState.Initialized)
                 {
-                    gameStarted = true;
-                    await JoinGame(relayData.Value);
-                }
-            }
-            catch (LobbyServiceException e)
-            {
-                Debug.LogError($"[LobbyManager] Poll failed: {e.Message}");
-
-                if (IsLobbyGone(e.Reason) && IsCurrentLobby(lobbyId))
-                    ClearLobby("The lobby was closed.");
-            }
-            finally
-            {
-                isPolling = false;
-            }
-        }
-    }
-
-    #endregion
-
-    #region Lobby Operations
-
-    private bool IsCurrentLobby(string lobbyId) => joinedLobby != null && joinedLobby.Id == lobbyId;
-
-    private static bool IsLobbyGone(LobbyExceptionReason reason) =>
-        reason is LobbyExceptionReason.LobbyNotFound
-            or LobbyExceptionReason.EntityNotFound
-            or LobbyExceptionReason.Forbidden;
-
-    public async Task<bool> CreateLobby(string lobbyName, int maxPlayers = 10)
-    {
-        if (!await EnsureInitialized()) return false;
-
-        try
-        {
-            CreateLobbyOptions options = new CreateLobbyOptions
-            {
-                IsPrivate = false,
-                Data = new Dictionary<string, DataObject>
-                {
-                    { KEY_RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, "") }
-                }
-            };
-
-            joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, maxPlayers, options);
-            Debug.Log($"[LobbyManager] Lobby created: {joinedLobby.Name} | Code: {joinedLobby.LobbyCode}");
-
-            return true;
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[LobbyManager] Create lobby failed: {e.Message}");
-            return false;
-        }
-    }
-
-    public async Task<bool> ListLobbies()
-    {
-        if (!await EnsureInitialized()) return false;
-
-        try
-        {
-            QueryLobbiesOptions options = new QueryLobbiesOptions
-            {
-                Filters = new List<QueryFilter>
-                {
-                    new QueryFilter(QueryFilter.FieldOptions.AvailableSlots, "0", QueryFilter.OpOptions.GT)
-                },
-                Order = new List<QueryOrder>
-                {
-                    new QueryOrder(false, QueryOrder.FieldOptions.Created)
-                }
-            };
-
-            QueryResponse response = await LobbyService.Instance.QueryLobbiesAsync(options);
-
-            // A locked lobby is a running match, nobody can join it
-            List<Lobby> openLobbies = response.Results.FindAll(lobby => !lobby.IsLocked);
-            OnLobbyListUpdated?.Invoke(openLobbies);
-
-            Debug.Log($"[LobbyManager] Found {openLobbies.Count} lobbies");
-            return true;
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[LobbyManager] List lobbies failed: {e.Message}");
-            return false;
-        }
-    }
-
-    public Task<bool> JoinLobbyById(string lobbyId) =>
-        JoinLobby(() => LobbyService.Instance.JoinLobbyByIdAsync(lobbyId));
-
-    public Task<bool> JoinLobbyByCode(string lobbyCode) =>
-        JoinLobby(() => LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode));
-
-    public Task<bool> QuickJoin() =>
-        JoinLobby(() => LobbyService.Instance.QuickJoinLobbyAsync());
-
-    private async Task<bool> JoinLobby(Func<Task<Lobby>> request)
-    {
-        if (!await EnsureInitialized()) return false;
-
-        try
-        {
-            joinedLobby = await request();
-            Debug.Log($"[LobbyManager] Joined lobby: {joinedLobby.Name}");
-            OnLobbyJoined?.Invoke(joinedLobby);
-            return true;
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[LobbyManager] Join lobby failed: {e.Message}");
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Leaves locally right away, then tells the service. Leaving can not fail for the player.
-    /// </summary>
-    public async Task LeaveLobby(string reason = null)
-    {
-        if (joinedLobby == null) return;
-
-        string lobbyId = joinedLobby.Id;
-        ClearLobby(reason);
-
-        try
-        {
-            await LobbyService.Instance.RemovePlayerAsync(lobbyId, PlayerId);
-            Debug.Log("[LobbyManager] Left lobby");
-        }
-        catch (Exception e)
-        {
-            Debug.LogWarning($"[LobbyManager] Leave request failed: {e.Message}");
-        }
-    }
-
-    private void ClearLobby(string reason)
-    {
-        joinedLobby = null;
-        pendingRelayCode = null;
-        gameStarted = false;
-        OnLobbyLeft?.Invoke(reason);
-    }
-
-    #endregion
-
-    #region Game Start
-
-    public async Task<bool> StartGame()
-    {
-        if (!IsHost)
-        {
-            Debug.LogError("[LobbyManager] Only host can start the game!");
-            return false;
-        }
-        if (gameStarted) return false;
-
-        gameStarted = true;
-        LoadingScreenUI.Instance?.Show("Preparing the game...");
-
-        try
-        {
-            string relayCode = await RelayManager.Instance.CreateRelay(joinedLobby.MaxPlayers - 1);
-
-            if (!string.IsNullOrEmpty(relayCode) && NetworkManager.Singleton.StartHost())
-            {
-                pendingRelayCode = relayCode;
-                SceneController.Instance.SubscribeToSessionEvents();
-
-                if (!SceneController.Instance.LoadGameScene())
-                {
-                    SceneController.Instance.ReturnToMenu("Could not load the game.");
-                    return false;
+                    var options = new InitializationOptions();
+            
+                    // for unity editor, use different profile for each clone
+                    #if UNITY_EDITOR
+                    if (ParrelSync.ClonesManager.IsClone())
+                    {
+                        string customArgument = ParrelSync.ClonesManager.GetArgument();
+                        options.SetProfile($"Clone_{customArgument}");
+                    }
+                    #endif
+                    // can be deleted later, only for testing
+            
+                    await UnityServices.InitializeAsync(options);
                 }
 
-                OnGameStarting?.Invoke();
-                Debug.Log("[LobbyManager] Game started as HOST!");
+                if (!AuthenticationService.Instance.IsSignedIn)
+                {
+                    await AuthenticationService.Instance.SignInAnonymouslyAsync();
+                }
+
+                Debug.Log($"[LobbyManager] Signed in as: {AuthenticationService.Instance.PlayerId}");
                 return true;
             }
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-        }
-
-        // Nothing is running yet, so the host stays in the lobby and can try again
-        Debug.LogError("[LobbyManager] Start game failed");
-        gameStarted = false;
-        LoadingScreenUI.Instance?.Hide();
-        return false;
-    }
-
-    /// <summary>
-    /// Lets the lobby members in and locks the lobby. SceneController calls it when the host has loaded the
-    /// Game scene: a client that connects earlier would never get a team or a player.
-    /// </summary>
-    public async void PublishRelayCode()
-    {
-        if (joinedLobby == null || string.IsNullOrEmpty(pendingRelayCode)) return;
-
-        string lobbyId = joinedLobby.Id;
-        string relayCode = pendingRelayCode;
-        pendingRelayCode = null;
-
-        try
-        {
-            Lobby lobby = await LobbyService.Instance.UpdateLobbyAsync(lobbyId, new UpdateLobbyOptions
+            catch (Exception e)
             {
-                IsLocked = true,
-                Data = new Dictionary<string, DataObject>
-                {
-                    { KEY_RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, relayCode) }
-                }
-            });
-
-            // Final member list of the match, see MatchPlayerCount
-            if (IsCurrentLobby(lobbyId))
-                joinedLobby = lobby;
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[LobbyManager] Publishing the relay code failed: {e.Message}");
-            if (IsCurrentLobby(lobbyId))
-                SceneController.Instance.ReturnToMenu("Could not open the game to the lobby.");
-        }
-    }
-
-    private async Task JoinGame(string relayCode)
-    {
-        LoadingScreenUI.Instance?.Show("Joining the game...");
-
-        try
-        {
-            // The lobby is locked by now, so leaving after one relay error would end the match for this player
-            bool joined = await RelayManager.Instance.JoinRelay(relayCode);
-            for (int attempt = 1; attempt < JOIN_ATTEMPTS && !joined; attempt++)
-            {
-                await Task.Delay(JOIN_RETRY_DELAY_MS);
-                joined = await RelayManager.Instance.JoinRelay(relayCode);
-            }
-
-            // True only means the transport started. A failed connection ends in SceneController.OnSessionStopped.
-            if (joined && NetworkManager.Singleton.StartClient())
-            {
-                SceneController.Instance.SubscribeToSessionEvents();
-                OnGameStarting?.Invoke();
-                Debug.Log("[LobbyManager] Joined game as CLIENT!");
-                return;
-            }
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-        }
-
-        Debug.LogError("[LobbyManager] Join game failed");
-        LoadingScreenUI.Instance?.Hide();
-        await LeaveLobby("Could not join the game.");
-    }
-
-    #endregion
-
-    #region Ready System
-
-    public async Task<bool> SetPlayerReady(bool isReady)
-    {
-        if (joinedLobby == null) return false;
-
-        string lobbyId = joinedLobby.Id;
-        try
-        {
-            var options = new UpdatePlayerOptions
-            {
-                Data = new Dictionary<string, PlayerDataObject>
-                {
-                    { "ready", new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, isReady ? "1" : "0") }
-                }
-            };
-
-            Lobby lobby = await LobbyService.Instance.UpdatePlayerAsync(lobbyId, PlayerId, options);
-            if (IsCurrentLobby(lobbyId))
-            {
-                joinedLobby = lobby;
-                OnLobbyUpdated?.Invoke(joinedLobby);
-            }
-
-            Debug.Log($"[LobbyManager] Player ready: {isReady}");
-            return true;
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[LobbyManager] Set ready failed: {e.Message}");
-            return false;
-        }
-    }
-
-    public bool AreAllPlayersReady()
-    {
-        if (joinedLobby == null) return false;
-        if (joinedLobby.Players.Count < 2) return false;
-
-        foreach (var player in joinedLobby.Players)
-        {
-            if (player.Data == null ||
-                !player.Data.TryGetValue("ready", out var readyData) ||
-                readyData.Value != "1")
-            {
+                Debug.LogError($"[LobbyManager] Init failed: {e.Message}");
                 return false;
             }
         }
 
-        return true;
-    }
+        #endregion
 
-    public bool IsPlayerReady(string playerId)
-    {
-        if (joinedLobby == null) return false;
+        #region Heartbeat & Polling
 
-        foreach (var player in joinedLobby.Players)
+        private async void HandleHeartbeat()
         {
-            if (player.Id == playerId)
+            if (!IsHost || gameStarted || isHeartbeating) return;
+
+            heartbeatTimer -= Time.deltaTime;
+            if (heartbeatTimer <= 0f)
             {
-                return player.Data != null &&
-                       player.Data.TryGetValue("ready", out var readyData) &&
-                       readyData.Value == "1";
+                heartbeatTimer = HEARTBEAT_INTERVAL;
+                isHeartbeating = true;
+                try
+                {
+                    await LobbyService.Instance.SendHeartbeatPingAsync(joinedLobby.Id);
+                }
+                catch (LobbyServiceException e)
+                {
+                    Debug.LogError($"[LobbyManager] Heartbeat failed: {e.Message}");
+                }
+                finally
+                {
+                    isHeartbeating = false;
+                }
             }
         }
 
-        return false;
-    }
-
-    #endregion
-
-    #region Cleanup
-
-    private void OnApplicationQuit()
-    {
-        if (joinedLobby != null)
+        private async void HandleLobbyPoll()
         {
-            _ = LeaveLobby();
-        }
-    }
+            if (joinedLobby == null || gameStarted || isPolling) return;
 
-    #endregion
+            pollTimer -= Time.deltaTime;
+            if (pollTimer <= 0f)
+            {
+                pollTimer = POLL_INTERVAL;
+                isPolling = true;
+                string lobbyId = joinedLobby.Id;
+                try
+                {
+                    Lobby lobby = await LobbyService.Instance.GetLobbyAsync(lobbyId);
+
+                    // The player left, changed lobby or started the game while the request was running
+                    if (gameStarted || !IsCurrentLobby(lobbyId)) return;
+
+                    joinedLobby = lobby;
+                    OnLobbyUpdated?.Invoke(joinedLobby);
+
+                    if (joinedLobby.Data != null &&
+                        joinedLobby.Data.TryGetValue(KEY_RELAY_CODE, out var relayData) &&
+                        !string.IsNullOrEmpty(relayData.Value))
+                    {
+                        gameStarted = true;
+                        await JoinGame(relayData.Value);
+                    }
+                }
+                catch (LobbyServiceException e)
+                {
+                    Debug.LogError($"[LobbyManager] Poll failed: {e.Message}");
+
+                    if (IsLobbyGone(e.Reason) && IsCurrentLobby(lobbyId))
+                        ClearLobby("The lobby was closed.");
+                }
+                finally
+                {
+                    isPolling = false;
+                }
+            }
+        }
+
+        #endregion
+
+        #region Lobby Operations
+
+        private bool IsCurrentLobby(string lobbyId) => joinedLobby != null && joinedLobby.Id == lobbyId;
+
+        private static bool IsLobbyGone(LobbyExceptionReason reason) =>
+            reason is LobbyExceptionReason.LobbyNotFound
+                or LobbyExceptionReason.EntityNotFound
+                or LobbyExceptionReason.Forbidden;
+
+        public async Task<bool> CreateLobby(string lobbyName, int maxPlayers = 10)
+        {
+            if (!await EnsureInitialized()) return false;
+
+            try
+            {
+                CreateLobbyOptions options = new CreateLobbyOptions
+                {
+                    IsPrivate = false,
+                    Data = new Dictionary<string, DataObject>
+                    {
+                        { KEY_RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, "") }
+                    }
+                };
+
+                joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, maxPlayers, options);
+                Debug.Log($"[LobbyManager] Lobby created: {joinedLobby.Name} | Code: {joinedLobby.LobbyCode}");
+
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[LobbyManager] Create lobby failed: {e.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> ListLobbies()
+        {
+            if (!await EnsureInitialized()) return false;
+
+            try
+            {
+                QueryLobbiesOptions options = new QueryLobbiesOptions
+                {
+                    Filters = new List<QueryFilter>
+                    {
+                        new QueryFilter(QueryFilter.FieldOptions.AvailableSlots, "0", QueryFilter.OpOptions.GT)
+                    },
+                    Order = new List<QueryOrder>
+                    {
+                        new QueryOrder(false, QueryOrder.FieldOptions.Created)
+                    }
+                };
+
+                QueryResponse response = await LobbyService.Instance.QueryLobbiesAsync(options);
+
+                // A locked lobby is a running match, nobody can join it
+                List<Lobby> openLobbies = response.Results.FindAll(lobby => !lobby.IsLocked);
+                OnLobbyListUpdated?.Invoke(openLobbies);
+
+                Debug.Log($"[LobbyManager] Found {openLobbies.Count} lobbies");
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[LobbyManager] List lobbies failed: {e.Message}");
+                return false;
+            }
+        }
+
+        public Task<bool> JoinLobbyById(string lobbyId) =>
+            JoinLobby(() => LobbyService.Instance.JoinLobbyByIdAsync(lobbyId));
+
+        public Task<bool> JoinLobbyByCode(string lobbyCode) =>
+            JoinLobby(() => LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode));
+
+        public Task<bool> QuickJoin() =>
+            JoinLobby(() => LobbyService.Instance.QuickJoinLobbyAsync());
+
+        private async Task<bool> JoinLobby(Func<Task<Lobby>> request)
+        {
+            if (!await EnsureInitialized()) return false;
+
+            try
+            {
+                joinedLobby = await request();
+                Debug.Log($"[LobbyManager] Joined lobby: {joinedLobby.Name}");
+                OnLobbyJoined?.Invoke(joinedLobby);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[LobbyManager] Join lobby failed: {e.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Leaves locally right away, then tells the service. Leaving can not fail for the player.
+        /// </summary>
+        public async Task LeaveLobby(string reason = null)
+        {
+            if (joinedLobby == null) return;
+
+            string lobbyId = joinedLobby.Id;
+            ClearLobby(reason);
+
+            try
+            {
+                await LobbyService.Instance.RemovePlayerAsync(lobbyId, PlayerId);
+                Debug.Log("[LobbyManager] Left lobby");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[LobbyManager] Leave request failed: {e.Message}");
+            }
+        }
+
+        private void ClearLobby(string reason)
+        {
+            joinedLobby = null;
+            pendingRelayCode = null;
+            gameStarted = false;
+            OnLobbyLeft?.Invoke(reason);
+        }
+
+        #endregion
+
+        #region Game Start
+
+        public async Task<bool> StartGame()
+        {
+            if (!IsHost)
+            {
+                Debug.LogError("[LobbyManager] Only host can start the game!");
+                return false;
+            }
+            if (gameStarted) return false;
+
+            gameStarted = true;
+            LoadingScreenUI.Instance?.Show("Preparing the game...");
+
+            try
+            {
+                string relayCode = await RelayManager.Instance.CreateRelay(joinedLobby.MaxPlayers - 1);
+
+                if (!string.IsNullOrEmpty(relayCode) && NetworkManager.Singleton.StartHost())
+                {
+                    pendingRelayCode = relayCode;
+                    SceneController.Instance.SubscribeToSessionEvents();
+
+                    if (!SceneController.Instance.LoadGameScene())
+                    {
+                        SceneController.Instance.ReturnToMenu("Could not load the game.");
+                        return false;
+                    }
+
+                    OnGameStarting?.Invoke();
+                    Debug.Log("[LobbyManager] Game started as HOST!");
+                    return true;
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+
+            // Nothing is running yet, so the host stays in the lobby and can try again
+            Debug.LogError("[LobbyManager] Start game failed");
+            gameStarted = false;
+            LoadingScreenUI.Instance?.Hide();
+            return false;
+        }
+
+        /// <summary>
+        /// Lets the lobby members in and locks the lobby. SceneController calls it when the host has loaded the
+        /// Game scene: a client that connects earlier would never get a team or a player.
+        /// </summary>
+        public async void PublishRelayCode()
+        {
+            if (joinedLobby == null || string.IsNullOrEmpty(pendingRelayCode)) return;
+
+            string lobbyId = joinedLobby.Id;
+            string relayCode = pendingRelayCode;
+            pendingRelayCode = null;
+
+            try
+            {
+                Lobby lobby = await LobbyService.Instance.UpdateLobbyAsync(lobbyId, new UpdateLobbyOptions
+                {
+                    IsLocked = true,
+                    Data = new Dictionary<string, DataObject>
+                    {
+                        { KEY_RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, relayCode) }
+                    }
+                });
+
+                // Final member list of the match, see MatchPlayerCount
+                if (IsCurrentLobby(lobbyId))
+                    joinedLobby = lobby;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[LobbyManager] Publishing the relay code failed: {e.Message}");
+                if (IsCurrentLobby(lobbyId))
+                    SceneController.Instance.ReturnToMenu("Could not open the game to the lobby.");
+            }
+        }
+
+        private async Task JoinGame(string relayCode)
+        {
+            LoadingScreenUI.Instance?.Show("Joining the game...");
+
+            try
+            {
+                // The lobby is locked by now, so leaving after one relay error would end the match for this player
+                bool joined = await RelayManager.Instance.JoinRelay(relayCode);
+                for (int attempt = 1; attempt < JOIN_ATTEMPTS && !joined; attempt++)
+                {
+                    await Task.Delay(JOIN_RETRY_DELAY_MS);
+                    joined = await RelayManager.Instance.JoinRelay(relayCode);
+                }
+
+                // True only means the transport started. A failed connection ends in SceneController.OnSessionStopped.
+                if (joined && NetworkManager.Singleton.StartClient())
+                {
+                    SceneController.Instance.SubscribeToSessionEvents();
+                    OnGameStarting?.Invoke();
+                    Debug.Log("[LobbyManager] Joined game as CLIENT!");
+                    return;
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+
+            Debug.LogError("[LobbyManager] Join game failed");
+            LoadingScreenUI.Instance?.Hide();
+            await LeaveLobby("Could not join the game.");
+        }
+
+        #endregion
+
+        #region Ready System
+
+        public async Task<bool> SetPlayerReady(bool isReady)
+        {
+            if (joinedLobby == null) return false;
+
+            string lobbyId = joinedLobby.Id;
+            try
+            {
+                var options = new UpdatePlayerOptions
+                {
+                    Data = new Dictionary<string, PlayerDataObject>
+                    {
+                        { "ready", new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, isReady ? "1" : "0") }
+                    }
+                };
+
+                Lobby lobby = await LobbyService.Instance.UpdatePlayerAsync(lobbyId, PlayerId, options);
+                if (IsCurrentLobby(lobbyId))
+                {
+                    joinedLobby = lobby;
+                    OnLobbyUpdated?.Invoke(joinedLobby);
+                }
+
+                Debug.Log($"[LobbyManager] Player ready: {isReady}");
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[LobbyManager] Set ready failed: {e.Message}");
+                return false;
+            }
+        }
+
+        public bool AreAllPlayersReady()
+        {
+            if (joinedLobby == null) return false;
+            if (joinedLobby.Players.Count < 2) return false;
+
+            foreach (var player in joinedLobby.Players)
+            {
+                if (player.Data == null ||
+                    !player.Data.TryGetValue("ready", out var readyData) ||
+                    readyData.Value != "1")
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public bool IsPlayerReady(string playerId)
+        {
+            if (joinedLobby == null) return false;
+
+            foreach (var player in joinedLobby.Players)
+            {
+                if (player.Id == playerId)
+                {
+                    return player.Data != null &&
+                           player.Data.TryGetValue("ready", out var readyData) &&
+                           readyData.Value == "1";
+                }
+            }
+
+            return false;
+        }
+
+        #endregion
+
+        #region Cleanup
+
+        private void OnApplicationQuit()
+        {
+            if (joinedLobby != null)
+            {
+                _ = LeaveLobby();
+            }
+        }
+
+        #endregion
+    }
 }

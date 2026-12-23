@@ -1,44 +1,47 @@
 using UnityEngine;
 using TMPro;
 
-public class LoadingScreenUI : MonoBehaviour
+namespace RistoranteRumble
 {
-    public static LoadingScreenUI Instance { get; private set; }
-
-    [SerializeField] private GameObject loadingPanel;
-    [SerializeField] private TMP_Text statusText;
-
-    private void Awake()
+    public class LoadingScreenUI : MonoBehaviour
     {
-        if (Instance == null)
+        public static LoadingScreenUI Instance { get; private set; }
+
+        [SerializeField] private GameObject loadingPanel;
+        [SerializeField] private TMP_Text statusText;
+
+        private void Awake()
         {
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
+            if (Instance == null)
+            {
+                Instance = this;
+                DontDestroyOnLoad(gameObject);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
-        else
+
+        private void Start()
         {
-            Destroy(gameObject);
+            if (loadingPanel != null)
+                loadingPanel.SetActive(false);
         }
-    }
 
-    private void Start()
-    {
-        if (loadingPanel != null)
-            loadingPanel.SetActive(false);
-    }
+        public void Show(string status)
+        {
+            if (loadingPanel != null)
+                loadingPanel.SetActive(true);
 
-    public void Show(string status)
-    {
-        if (loadingPanel != null)
-            loadingPanel.SetActive(true);
+            if (statusText != null)
+                statusText.text = status;
+        }
 
-        if (statusText != null)
-            statusText.text = status;
-    }
-
-    public void Hide()
-    {
-        if (loadingPanel != null)
-            loadingPanel.SetActive(false);
+        public void Hide()
+        {
+            if (loadingPanel != null)
+                loadingPanel.SetActive(false);
+        }
     }
 }

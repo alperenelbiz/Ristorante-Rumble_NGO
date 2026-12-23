@@ -1,6 +1,6 @@
 {
     "name": "RistoranteRumble.Editor",
-    "rootNamespace": "",
+    "rootNamespace": "RistoranteRumble.Editor",
     "references": [
         "RistoranteRumble",
         "Unity.Netcode.Runtime"

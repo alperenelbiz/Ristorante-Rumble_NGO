@@ -2,11 +2,14 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 
-public class OwnerNetworkAnimator : NetworkAnimator
+namespace RistoranteRumble
 {
-    protected override bool OnIsServerAuthoritative()
+    public class OwnerNetworkAnimator : NetworkAnimator
     {
-        return false;
+        protected override bool OnIsServerAuthoritative()
+        {
+            return false;
+        }
     }
 }
 
