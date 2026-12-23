@@ -521,6 +521,13 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 ## 12. Notlar ve Kısıtlamalar
 
 ### Oyun Kuralları
+- **Etkileşim tuşu E** - Gündüz ve gece aynı. Space iki fazda da zıplama ✅
+- **Gündüz kamerası sabit** - Her takım kendi restoranının tamamını görür, kamera oyuncuyu takip etmez ⬜ Aşama 1
+- **Başlangıç ekipmanı** - Her restoran bir fırın ve bir ızgarayla başlar ✅
+- **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
+- **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
+- **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır)
+- **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
 - **Friendly fire YOK** - Takım arkadaşına hasar verilemez
 - **Silahlar tek gecelik** - Her gece yeniden alınmalı

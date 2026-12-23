@@ -86,8 +86,8 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 │                                                       │
 │   Kamera: Top-down fixed (Overcooked style)          │
 │   Açı: ~60° yukarıdan                                │
-│   Kontrol: WASD 4-yön hareket, mouse = interact      │
-│   Cinemachine: CinemachineCamera + follow group       │
+│   Kontrol: WASD 4-yön hareket, E = etkileşim         │
+│   Cinemachine: CinemachineCamera, takım başına sabit  │
 │                                                       │
 │   ┌─────────────────────────────┐                    │
 │   │        RESTORAN             │                    │
@@ -124,7 +124,7 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 
 **Hedef:**
 - ⬜ Gece fazında mouse look (Aşama 2)
-- ⬜ Gündüz fazında point-and-click interact
+- ⬜ Gündüz kamerası oyuncuyu takip etmek yerine kendi restoranının tamamını gösterir (Aşama 1)
 
 ### 2.3 Movement Sistemi (Çift Mod)
 
@@ -133,8 +133,9 @@ KARAR: Faz bazlı hareket kontrolü
 
 GÜNDÜZ (Top-Down):
   - WASD = 4/8 yönlü hareket (mevcut gibi)
-  - Mouse = interaksiyon cursor
-  - Space = etkileşim (yemek al, koy, servis et)
+  - E = etkileşim (yemek al, koy, servis et)
+  - Q = eldekini bırak
+  - Space = zıpla
   - Shift = sprint (opsiyonel)
   - Rigidbody, client-authoritative
 
@@ -353,9 +354,9 @@ Restoran belirli sayıda **slot** içerir. Oyuncular gündüz fazında dükkanda
 SLOT TİPLERİ:
 ├── KitchenSlot        → Pişirme ekipmanı yerleştirilebilir
 │   ├── Fırın (başlangıç)
-│   ├── Izgara (upgrade)
+│   ├── Izgara (başlangıç)
 │   ├── Fritöz (upgrade)
-│   └── Kesme Tahtası (başlangıç)
+│   └── Kesme Tahtası (upgrade, henüz hiçbir tarif kullanmıyor)
 │
 ├── LoungeSlot         → Masa + sandalye yerleştirilebilir
 │   ├── Basit Masa (başlangıç, 2 müşteri)
@@ -755,7 +756,7 @@ Input Actions Asset:
 ├── DayPhase (Action Map)
 │   ├── Move          → WASD / Left Stick       (Vector2)
 │   ├── Interact      → E / South Button        (Button)
-│   ├── PickUp        → Mouse Left / West Button (Button)
+│   ├── Jump          → Space / West Button      (Button)
 │   ├── Drop          → Q / East Button          (Button)
 │   ├── Sprint        → Shift / Left Trigger     (Button)
 │   └── Pause         → Escape / Start           (Button)
@@ -881,7 +882,7 @@ ROUND DÖNGÜSÜ:
          │ (timer bitti)
          ▼
 ┌──────────────────┐
-│   GEÇİŞ ANI     │ ← ~5 saniye (bugün 3)
+│   GEÇİŞ ANI     │ ← 3 saniye
 │                  │
 │ • Kamera geçişi   │  (top-down → 3rd person)
 │ • Input map swap  │  (DayPhase → NightPhase) ⬜
