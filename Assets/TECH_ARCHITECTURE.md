@@ -1,7 +1,9 @@
 # Ristorante Rumble — Teknoloji & Mimari Kılavuzu
 
-> Son Güncelleme: 23 Şubat 2026
-> Versiyon: 1.0
+> Son Güncelleme: 23 Aralık 2026
+> Versiyon: 1.1
+
+**İşaretler:** ✅ kodda var · 🔶 kısmen var · ⬜ hedef tasarım, henüz yazılmadı · **Demodan sonra** ilk demoda yer almaz. ⬜ bölümlerdeki sınıf, dosya ve prefab adları öneridir. Aşama numaraları [yol haritasındaki](Documentation/DEVELOPMENT_ROADMAP.md) aşamalardır.
 
 ---
 
@@ -11,24 +13,26 @@
 
 | Katman | Teknoloji | Versiyon | Rol |
 |--------|-----------|----------|-----|
-| Engine | Unity 6 LTS | 6000.3 | Oyun motoru |
+| Engine | Unity 6 LTS | 6000.3.9f1 | Oyun motoru |
 | Rendering | URP | 17.3.0 | Render pipeline |
 | Network | Netcode for GameObjects (NGO) | 2.9.2 | Multiplayer framework |
-| Transport | Unity Transport + Relay | Latest | NAT traversal, P2P bağlantı |
-| Matchmaking | Unity Lobby | Latest | Lobi oluşturma/katılma |
-| Auth | Unity Authentication | Latest | Anonim kimlik doğrulama |
+| Transport | Unity Transport + Relay | 2.6.0 / Multiplayer Services 2.1.2 | NAT traversal, P2P bağlantı |
+| Matchmaking | Unity Lobby | Multiplayer Services 2.1.2 | Lobi oluşturma/katılma |
+| Auth | Unity Authentication | 3.6.0 | Anonim kimlik doğrulama |
 | Input | Input System | 1.18.0 | Yeni input framework |
 | Camera | Cinemachine | 3.1.4 | Çift kamera sistemi |
 | UI | uGUI + TextMeshPro | 2.0.0 | Kullanıcı arayüzü |
-| Testing | ParrelSync | Latest | Lokal multi-instance test |
+| Navigation | AI Navigation (NavMesh) | 2.0.10 | Müşteri pathfinding. Şimdilik sadece `CustomerScene`, `Game.unity` için Aşama 1 |
+| Testing | ParrelSync | 1.5.2 | Lokal multi-instance test |
+| Testing | Unity Test Framework | 1.6.0 | EditMode ve PlayMode testleri (`Assets/Tests`) |
+| CI | GitHub Actions | - | Proje kontrolü, derleme, testler, build ([docs/CI.md](../docs/CI.md)) |
 
 ### 1.2 Eklenecek Teknolojiler
 
 | Teknoloji | Ne Zaman | Neden |
 |-----------|----------|-------|
-| NavMesh / AI Navigation | Faz 3 (Day Phase) | Müşteri NPC pathfinding |
-| DOTween veya LeanTween | Faz 3+ | UI animasyon, VFX juice |
-| NaughtyAttributes | Hemen | Inspector UX (Button, ShowIf, ReadOnly) |
+| DOTween veya LeanTween | Aşama 5 | UI animasyon, VFX juice |
+| NaughtyAttributes | Hemen (henüz eklenmedi) | Inspector UX (Button, ShowIf, ReadOnly) |
 
 ### 1.3 Kullanılmayacaklar (ve Neden)
 
@@ -68,8 +72,8 @@ KARAR: Host-Mode + Unity Relay (kalıcı)
 **Kurallar:**
 - Tüm authoritative logic `IsServer` kontrolü arkasında
 - Client sadece input gönderir (RPC), server state değiştirir
-- Ekonomi, itibar, hasar — hep server-authoritative
-- Hareket — client-authoritative (NetworkTransform, owner authority)
+- Ekonomi ✅, itibar ⬜, hasar ⬜ — hep server-authoritative
+- Hareket ✅ — client-authoritative (`ClientNetworkTransform`, owner authority)
 - Host advantage minimal: bu casual/arkadaş grubu oyunu, ranked değil
 
 ### 2.2 Kamera Sistemi (Çift Mod)
@@ -82,8 +86,8 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 │                                                       │
 │   Kamera: Top-down fixed (Overcooked style)          │
 │   Açı: ~60° yukarıdan                                │
-│   Kontrol: WASD 4-yön hareket, mouse = interact      │
-│   Cinemachine: CinemachineCamera + follow group       │
+│   Kontrol: WASD 4-yön hareket, E = etkileşim         │
+│   Cinemachine: CinemachineCamera, takım başına sabit  │
 │                                                       │
 │   ┌─────────────────────────────┐                    │
 │   │        RESTORAN             │                    │
@@ -111,12 +115,16 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 └──────────────────────────────────────────────────────┘
 ```
 
-**Implementasyon:**
-- `CameraManager.cs` — Faz geçişinde kamera modunu değiştirir
-- İki ayrı Cinemachine Virtual Camera (gündüz + gece)
-- Priority swap ile smooth geçiş
-- Gece fazında cursor lock + mouse look aktif
-- Gündüz fazında cursor free + point-and-click interact
+**Bugün kodda:**
+- ✅ `CameraManager.cs` — Faz geçişinde kamera modunu değiştirir
+- ✅ İki ayrı `CinemachineCamera` (gündüz + gece), priority swap ile smooth geçiş
+- ✅ Geçiş ve gece fazında cursor lock, gündüz cursor free
+- 🔶 Gündüz kamerası sabit değildir, kendi oyuncunu yukarıdan (62°) takip eder
+- 🔶 Gece kamerası oyuncuyu arkadan takip eder, ama fareyle bakış yoktur
+
+**Hedef:**
+- ⬜ Gece fazında mouse look (Aşama 2)
+- ⬜ Gündüz kamerası oyuncuyu takip etmek yerine kendi restoranının tamamını gösterir (Aşama 1)
 
 ### 2.3 Movement Sistemi (Çift Mod)
 
@@ -125,8 +133,9 @@ KARAR: Faz bazlı hareket kontrolü
 
 GÜNDÜZ (Top-Down):
   - WASD = 4/8 yönlü hareket (mevcut gibi)
-  - Mouse = interaksiyon cursor
-  - Space = etkileşim (yemek al, koy, servis et)
+  - E = etkileşim (yemek al, koy, servis et)
+  - Q = eldekini bırak
+  - Space = zıpla
   - Shift = sprint (opsiyonel)
   - Rigidbody, client-authoritative
 
@@ -143,12 +152,16 @@ GECE (3rd Person Shooter):
   - Server-authoritative hit detection + hasar
 ```
 
-**Implementasyon:**
-- `PlayerMovement.cs` → faz bazlı input mapping değişimi
-- Veya iki ayrı script: `DayMovement.cs` + `NightMovement.cs` (tercih edilen — separation of concerns)
-- Input Action Map swap: "DayPhase" map ↔ "NightPhase" map
+**Bugün kodda:** ✅ Tek `PlayerMovement.cs` iki fazda da aynı çalışır: WASD dünya eksenlerine göre hareket, Shift sprint, Space zıplama. Zıplama, `Ground` layer'ındaki zemini raycast ile kontrol eder. Etkileşim `PlayerInteraction.cs` içindedir ve sadece gündüz çalışır: E ile al, pişir ve koy, Q ile bırak. Etkileşilebilir objeler `Interactable` layer'ındadır.
+
+**Hedef (Aşama 2):**
+- ⬜ `PlayerMovement.cs` → faz bazlı input mapping değişimi
+- ⬜ Veya iki ayrı script: `DayMovement.cs` + `NightMovement.cs` (tercih edilen — separation of concerns)
+- ⬜ Input Action Map swap: "DayPhase" map ↔ "NightPhase" map
 
 ### 2.4 Combat Sistemi (Shooter-Lite)
+
+⬜ Hedef tasarım (Aşama 2-3). Demoda sadece varsayılan tabanca var, satın alınabilir silahlar **demodan sonra**.
 
 ```
 KARAR: Tabanca + yakın dövüş karışık shooter-lite
@@ -175,7 +188,7 @@ NETWORK AKIŞI:
   Server: HitEffectRpc() → tüm client'lara VFX/SFX
 ```
 
-**Implementasyon:**
+**Implementasyon (⬜ hedef):**
 - `WeaponSO` — ScriptableObject per silah (hasar, menzil, fire rate, spread, mermi sayısı)
 - `WeaponSystem.cs` — Silah equip/swap/ateş logic (NetworkBehaviour)
 - `CombatManager.cs` — Server-side hit detection, hasar hesaplama
@@ -184,89 +197,117 @@ NETWORK AKIŞI:
 
 ### 2.5 Data Architecture (ScriptableObject-Driven)
 
+SO sınıfları `Assets/Scripts/Data/`, asset'leri `Assets/Data/` altındadır. `RecipeDatabase` tarif ve malzemeleri index'e çevirir.
+
 ```
+Assets/Scripts/Data/
+├── ✅ RecipeSO.cs
+├── ✅ IngredientSO.cs
+├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
+├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi
+├── ⬜ WeaponSO.cs
+├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
+├── ⬜ ReputationSettingsSO.cs           # İtibar formülleri
+├── ⬜ CombatSettingsSO.cs               # Hasar çarpanları, respawn süresi
+└── ⬜ UpgradeSO.cs                      # Demodan sonra
+
 Assets/Data/
 ├── Recipes/
-│   ├── RecipeSO.cs                    # Base class
-│   ├── Recipe_Pasta.asset             # Pasta tarifi
-│   ├── Recipe_Pizza.asset             # Pizza tarifi
+│   ├── ✅ Burger.asset
+│   ├── ✅ Pizza.asset
 │   └── ...
 │
 ├── Ingredients/
-│   ├── IngredientSO.cs
-│   ├── Ingredient_Tomato.asset
-│   ├── Ingredient_Cheese.asset
+│   ├── ✅ Cheese.asset
+│   ├── ✅ Dough.asset
+│   ├── ✅ Meat.asset
+│   ├── ✅ Tomato.asset
 │   └── ...
 │
-├── Weapons/
-│   ├── WeaponSO.cs
-│   ├── Weapon_Pistol.asset            # Varsayılan
-│   ├── Weapon_Shotgun.asset
-│   ├── Weapon_SMG.asset
-│   ├── Weapon_Pan.asset               # Melee
+├── Settings/
+│   ├── ✅ PhaseSettings.asset
+│   └── ✅ DayPhaseSettings.asset
+│
+├── ⬜ Weapons/
+│   ├── ⬜ Weapon_Pistol.asset            # Varsayılan
+│   ├── ⬜ Weapon_Shotgun.asset           # Demodan sonra
+│   ├── ⬜ Weapon_SMG.asset               # Demodan sonra
+│   ├── ⬜ Weapon_Pan.asset               # Melee, demodan sonra
 │   └── ...
 │
-├── Upgrades/
-│   ├── UpgradeSO.cs
-│   ├── Upgrade_BetterOven.asset
-│   ├── Upgrade_ExtraChair.asset
-│   └── ...
-│
-└── Settings/
-    ├── PhaseSettingsSO.cs             # Faz süreleri, geçiş kuralları
-    ├── EconomySettingsSO.cs           # Fiyatlar, kazanç çarpanları
-    ├── ReputationSettingsSO.cs        # İtibar formülleri
-    └── CombatSettingsSO.cs            # Hasar çarpanları, respawn süresi
+└── ⬜ Upgrades/                          # Demodan sonra
+    ├── ⬜ Upgrade_BetterOven.asset
+    ├── ⬜ Upgrade_ExtraChair.asset
+    └── ...
 ```
 
 **Network'te SO Kullanımı:**
 - SO'lar network'te GÖNDERILMEZ
 - Network'te sadece ID/index gönderilir (int veya FixedString)
 - Her client'ta aynı SO referansları mevcut (build'e dahil)
-- Örnek: `ShootRpc(weaponIndex=2)` → server `weaponList[2]` ile hasar hesaplar
+- Örnek: `StartCookingRpc(stationNetId, recipeIndex=1)` → server `RecipeDatabase.GetRecipe(1)` ile tarifi bulur
 
 ### 2.6 State Management
 
 ```
-CONNECTION LIFECYCLE (ConnectionManager — State Machine):
+⬜ CONNECTION LIFECYCLE (ConnectionManager — State Machine, hedef):
 
   Offline → Authenticating → InMenu → InLobby → Connecting → Loading → InGame → Disconnecting
      ▲                                                                              │
      └──────────────────────────────────────────────────────────────────────────────┘
 
-GAME STATE (GameManager — NetworkVariable):
+✅ GAME STATE (GameManager — NetworkVariable):
 
-  WaitingForPlayers → Starting → DayPhase ←→ NightPhase → GameOver
-                                    │              │
-                                    └──────────────┘
-                                    (round döngüsü)
+  WaitingForPlayers ←→ Starting → DayPhase → Transition → NightPhase
+                                     ▲                        │
+                                     └────────────────────────┘
+                                          (round döngüsü)
+
+  RoundEnd ve GameOver enum'da var, oyun akışı henüz girmiyor (⬜ Aşama 4)
 ```
 
+Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür.
+
 **Singleton'lar (DontDestroyOnLoad):**
-- `NetworkManager` (Unity built-in)
-- `LobbyManager`
-- `RelayManager`
-- `ConnectionManager` (yeni — state machine)
-- `LoadingScreenUI`
+- ✅ `NetworkManager` (Unity built-in)
+- ✅ `LobbyManager`
+- ✅ `RelayManager`
+- ✅ `SceneController`
+- ✅ `LoadingScreenUI`
+- ⬜ `ConnectionManager` (state machine)
 
 **Sahne-bağlı Manager'lar (Game sahnesi):**
-- `GameManager` (NetworkBehaviour)
-- `TeamManager` (NetworkBehaviour)
-- `PlayerSpawnManager` (NetworkBehaviour)
-- `CombatManager` (NetworkBehaviour) — gece fazı
-- `KitchenManager` (NetworkBehaviour) — gündüz fazı
-- `CustomerManager` (NetworkBehaviour) — gündüz fazı
-- `EconomyManager` (NetworkBehaviour) — ekonomi
-- `ReputationManager` (NetworkBehaviour) — itibar
-- `RestaurantManager` (NetworkBehaviour) — restoran yerleşim + upgrade
+- ✅ `GameManager` (NetworkBehaviour)
+- ✅ `TeamManager` (NetworkBehaviour)
+- ✅ `PlayerSpawnManager` (NetworkBehaviour)
+- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası var, kazanç ve harcama yok
+- ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
+- ⬜ `CombatManager` (NetworkBehaviour) — gece fazı
+- ⬜ `ReputationManager` (NetworkBehaviour) — itibar
+
+**Manager'ı olmayan sistemler:**
+- ✅ Mutfak: `CookingStation` ve `ServingCounter` kendi durumlarını tutar
+- ✅ Restoranlar: her `Restaurant` (NetworkBehaviour) kendini statik `RestaurantRegistry` sınıfına kaydeder, kayıt sadece server'dadır
+- 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece `CustomerScene` prototipinde
 
 ---
 
 ## 3. Restoran Sistemi
 
+**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı ve servis tezgahı sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır, ama şimdilik sadece `CustomerScene`'dedir.
+
+Bu bölümün geri kalanı ⬜ hedef tasarımdır:
+
+| Parça | Ne zaman |
+|-------|----------|
+| Malzeme stoku ve malzeme dükkanı | Aşama 4 |
+| Kasa | Aşama 3 (prototipi Aşama 2) |
+| Tek gecelik güçlendirme | Aşama 4 |
+| Slot sistemi, serbest yerleştirme, upgrade'ler, sahte müşteri, ek silahlar | Demodan sonra |
+
 ### 3.1 Restoran Yapısı
 
-Her takımın bir restoranı var. Restoran sabit bir alan içinde **slot-based yerleşim** sistemi kullanır.
+⬜ Hedef tasarım. Her takımın bir restoranı var. Restoran sabit bir alan içinde **slot-based yerleşim** sistemi kullanır (yerleştirme demodan sonra).
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -279,7 +320,7 @@ Her takımın bir restoranı var. Restoran sabit bir alan içinde **slot-based y
 │   │   Fırın      Tezgah     (boş)          │            │
 │   │                                         │            │
 │   │  [Slot B1]  [Slot B2]                   │            │
-│   │  Buzdolabı   Kesme Tahtası             │            │
+│   │  Buzdolabı   Izgara                    │            │
 │   │                                         │            │
 │   └─────────────────────────────────────────┘            │
 │                                                          │
@@ -305,15 +346,17 @@ Her takımın bir restoranı var. Restoran sabit bir alan içinde **slot-based y
 
 ### 3.2 Slot Sistemi
 
+⬜ **Demodan sonra.**
+
 Restoran belirli sayıda **slot** içerir. Oyuncular gündüz fazında dükkandan satın aldıkları objeleri boş slotlara yerleştirir.
 
 ```
 SLOT TİPLERİ:
 ├── KitchenSlot        → Pişirme ekipmanı yerleştirilebilir
 │   ├── Fırın (başlangıç)
-│   ├── Izgara (upgrade)
+│   ├── Izgara (başlangıç)
 │   ├── Fritöz (upgrade)
-│   └── Kesme Tahtası (başlangıç)
+│   └── Kesme Tahtası (upgrade, henüz hiçbir tarif kullanmıyor)
 │
 ├── LoungeSlot         → Masa + sandalye yerleştirilebilir
 │   ├── Basit Masa (başlangıç, 2 müşteri)
@@ -331,11 +374,13 @@ SLOT TİPLERİ:
 
 **Yerleştirme Kuralları:**
 - Sadece gündüz fazında yerleştirme yapılabilir
-- Slot tipi uyumlu olmalı (mutfak slotuna masa konamaaz)
+- Slot tipi uyumlu olmalı (mutfak slotuna masa konamaz)
 - Yerleştirme server-authoritative (client istek gönderir, server onaylar)
-- Yerleştirme geri alınabilir (obje kaldırılıp dükana satılabilir, %50 geri ödeme)
+- Yerleştirme geri alınabilir (obje kaldırılıp dükkana satılabilir, %50 geri ödeme)
 
 ### 3.3 Upgrade Sistemi (Kademeli Reset)
+
+⬜ Kalıcı upgrade'ler, tier sistemi ve sahte müşteri **demodan sonra**. Malzeme stoku ve tek gecelik güçlendirme demoda (Aşama 4).
 
 ```
 UPGRADE KATEGORİLERİ:
@@ -368,7 +413,7 @@ UPGRADE KATEGORİLERİ:
 │  ├── Dükkandan satın alınır → buzdolabına gider          │
 │  ├── Yemek yapınca tüketilir (stoktan düşer)            │
 │  ├── Round sonunda sıfırlanMAZ, kalan stok korunur      │
-│  ├── İstediğin zaman dükkanadan tekrar alınabilir        │
+│  ├── İstediğin zaman dükkandan tekrar alınabilir         │
 │  └── Buzdolabı kapasitesi sınırlı (upgrade ile artar)   │
 │                                                          │
 └─────────────────────────────────────────────────────────┘
@@ -377,16 +422,18 @@ UPGRADE KATEGORİLERİ:
 **Upgrade Tier Sistemi:**
 ```
 Tier 1 (Başlangıç)     → Ücretsiz, default ekipman
-Tier 2 (Erken Oyun)    → 100-300₺, temel iyileştirmeler
-Tier 3 (Orta Oyun)     → 500-1000₺, önemli avantajlar
-Tier 4 (Geç Oyun)      → 1500+₺, güçlü ama pahalı
+Tier 2 (Erken Oyun)    → $100-300, temel iyileştirmeler
+Tier 3 (Orta Oyun)     → $500-1000, önemli avantajlar
+Tier 4 (Geç Oyun)      → $1500+, güçlü ama pahalı
 ```
 
 ### 3.4 Restoran Network Mimarisi
 
+⬜ Hedef tasarım. Bugün `Restaurant` bir NetworkBehaviour'dır, `teamId` sahnede atanan sabit bir alandır ve takım parası `EconomyManager`'dadır. Kasa Aşama 3, malzeme stoku Aşama 4, slotlar ve upgrade listesi demodan sonra.
+
 ```csharp
 // Her restoran bir NetworkObject
-// RestaurantManager tüm restoranları yönetir
+// Restoranlar RestaurantRegistry üzerinden bulunur
 
 Restaurant (NetworkObject)
 ├── NetworkVariable<int> TeamId
@@ -410,6 +457,8 @@ UpgradeId (INetworkSerializable):
 
 ### 3.5 Yerleştirme Akışı (Network)
 
+⬜ **Demodan sonra.**
+
 ```
 CLIENT (Owner):                          SERVER:
 
@@ -430,8 +479,9 @@ CLIENT (Owner):                          SERVER:
 
 ### 3.6 İlgili ScriptableObject'ler
 
+⬜ **Demodan sonra.** Sınıflar `Assets/Scripts/Data/`, asset'ler `Assets/Data/` altında olur. Aşağıdaki ağaç ikisini birlikte gösterir.
+
 ```
-Assets/Data/
 ├── Restaurant/
 │   ├── RestaurantLayoutSO.cs          # Başlangıç layout tanımı
 │   │   ├── initialKitchenSlots[]      # Kaç slot, hangileri açık
@@ -488,6 +538,8 @@ Assets/Data/
 
 ### 3.7 Restoran Görsel Sistemi
 
+⬜ **Demodan sonra.**
+
 ```
 YERLEŞTIRME MOD'U (gündüz fazında dükkandan sonra):
 
@@ -510,148 +562,158 @@ GÖRSEL FEEDBACK:
 
 ## 4. Klasör Yapısı (Hedef)
 
-> Not: `Data/Restaurant/` ScriptableObject'leri bölüm 3.6'da detaylı açıklanmıştır.
+> ✅ bugün var, ⬜ henüz yazılmadı. ⬜ bir klasörün altındaki her şey de ⬜'dir. Ağaç hedef yapıyı gösterir, var olan her dosyayı listelemez. `Data/Restaurant/` ScriptableObject'leri bölüm 3.6'da açıklanmıştır.
 
 ```
 Assets/
-├── Data/                              # ScriptableObject tanımları + asset'leri
-│   ├── Recipes/
-│   ├── Ingredients/
-│   ├── Weapons/
-│   ├── Upgrades/
-│   ├── Restaurant/                    # Restoran ekipmanları (bkz. §3.6)
-│   │   ├── KitchenItems/
-│   │   ├── LoungeItems/
-│   │   └── StorageItems/
-│   └── Settings/
+├── Data/                              # ScriptableObject asset'leri (sınıfları Scripts/Data altında)
+│   ├── ✅ Recipes/
+│   ├── ✅ Ingredients/
+│   ├── ✅ Settings/
+│   ├── ⬜ Weapons/
+│   ├── ⬜ Upgrades/                    # Demodan sonra
+│   └── ⬜ Restaurant/                  # Restoran ekipmanları (bkz. §3.6), demodan sonra
 │
 ├── Prefabs/
 │   ├── Player/
-│   │   ├── Player.prefab             # Ana oyuncu (NetworkObject + NetworkTransform)
-│   │   └── [sınıf varyantları]
-│   ├── Restaurant/
-│   │   ├── CookingStation.prefab
-│   │   ├── ServingCounter.prefab
-│   │   ├── Freezer.prefab
-│   │   ├── Safe.prefab
-│   │   └── Chair.prefab
-│   ├── Characters/
-│   │   ├── Customer.prefab           # NPC müşteri (NavMesh)
-│   │   └── FakeCustomer.prefab
-│   ├── Combat/
-│   │   ├── Projectile.prefab         # NetworkObject
-│   │   └── DroppedMoney.prefab       # NetworkObject
+│   │   ├── ✅ Player Animated.prefab  # Ana oyuncu (NetworkObject + ClientNetworkTransform)
+│   │   └── ⬜ [sınıf varyantları]     # Demodan sonra
+│   ├── Restaurants/
+│   │   ├── ✅ Seat.prefab             # Müşteri koltuğu (SeatAnchor)
+│   │   ├── ⬜ CookingStation.prefab
+│   │   ├── ⬜ ServingCounter.prefab
+│   │   ├── ⬜ Freezer.prefab
+│   │   └── ⬜ Safe.prefab
+│   ├── Customer/
+│   │   ├── ✅ Customer.prefab         # NPC müşteri (NavMesh)
+│   │   └── ⬜ FakeCustomer.prefab     # Demodan sonra
+│   ├── ⬜ Combat/
+│   │   ├── ⬜ Projectile.prefab       # NetworkObject
+│   │   └── ⬜ DroppedMoney.prefab     # NetworkObject
 │   └── UI/
-│       ├── LobbyItem.prefab
-│       ├── PlayerItem.prefab
-│       ├── OrderBubble.prefab        # World-space sipariş UI
-│       └── DamageNumber.prefab       # World-space hasar UI
+│       ├── ✅ LobbyItem.prefab
+│       ├── ✅ PlayerItem.prefab
+│       ├── ✅ RecipeButton.prefab
+│       ├── ⬜ OrderBubble.prefab      # World-space sipariş UI
+│       └── ⬜ DamageNumber.prefab     # World-space hasar UI
 │
 ├── Scenes/
-│   ├── MainMenu.unity                # Menü + Lobi UI
-│   └── Game.unity                    # Ana oyun sahnesi (tek sahne)
+│   ├── ✅ MainMenu.unity              # Menü + Lobi UI
+│   ├── ✅ Game.unity                  # Ana oyun sahnesi (tek sahne)
+│   ├── ✅ CustomerScene.unity         # Müşteri prototipi, build'de yok
+│   └── ✅ Tests/                      # Tek kişilik test sahneleri, build'de yok
 │
-├── Scripts/
-│   ├── Core/                          # Sahne-bağımsız, DontDestroyOnLoad
-│   │   ├── ConnectionManager.cs       # Bağlantı state machine
-│   │   ├── SceneController.cs         # Sahne geçişleri
-│   │   └── GameEvents.cs             # Static event channel'lar
+├── Scripts/                           # RistoranteRumble assembly'si
+│   ├── Core/
+│   │   ├── ✅ SceneController.cs      # Sahne geçişleri, menüye dönüş
+│   │   ├── ✅ GameEvents.cs           # Static event channel'lar + GameState
+│   │   └── ⬜ ConnectionManager.cs    # Bağlantı state machine
+│   │
+│   ├── Data/                          # ScriptableObject sınıfları (bkz. §2.5)
 │   │
 │   ├── Network/
-│   │   ├── RelayManager.cs
-│   │   └── NetworkUtils.cs           # Helper'lar
+│   │   └── ✅ RelayManager.cs
 │   │
 │   ├── Lobby/
-│   │   ├── LobbyManager.cs
-│   │   ├── PlayerReadyManager.cs
-│   │   └── LobbyData.cs              # Veri yapıları
+│   │   └── ✅ LobbyManager.cs         # Lobi, ready, oyun başlatma
 │   │
 │   ├── Game/                          # Oyun state yönetimi
-│   │   ├── GameManager.cs            # Ana state machine
-│   │   ├── TeamManager.cs
-│   │   ├── PhaseManager.cs           # Gündüz/gece geçişleri
-│   │   ├── EconomyManager.cs
-│   │   └── ReputationManager.cs
+│   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
+│   │   ├── ✅ TeamManager.cs
+│   │   ├── ✅ LightingManager.cs
+│   │   ├── 🔶 EconomyManager.cs       # Takım parası var, kazanç ve harcama yok
+│   │   └── ⬜ ReputationManager.cs
 │   │
 │   ├── Player/
-│   │   ├── PlayerController.cs        # Ana entry point, faz yönetimi
-│   │   ├── DayMovement.cs            # Top-down hareket
-│   │   ├── NightMovement.cs          # 3rd person shooter hareket
-│   │   ├── PlayerInteraction.cs      # Gündüz etkileşim (al, koy, servis et)
-│   │   ├── PlayerInventory.cs        # Envanter (NetworkVariable)
-│   │   ├── HealthSystem.cs           # HP (NetworkVariable)
-│   │   ├── OwnerNetworkAnimator.cs
-│   │   └── PlayerSpawnManager.cs
+│   │   ├── ✅ PlayerMovement.cs       # Bugünkü tek hareket script'i
+│   │   ├── ✅ PlayerInteraction.cs    # Gündüz etkileşim (al, pişir, tezgaha koy)
+│   │   ├── ✅ OwnerNetworkAnimator.cs
+│   │   ├── ✅ PlayerSpawnManager.cs
+│   │   ├── ⬜ PlayerController.cs     # Ana entry point, faz yönetimi
+│   │   ├── ⬜ DayMovement.cs          # Top-down hareket
+│   │   ├── ⬜ NightMovement.cs        # 3rd person shooter hareket
+│   │   ├── ⬜ PlayerInventory.cs      # Envanter (NetworkVariable)
+│   │   └── ⬜ HealthSystem.cs         # HP (NetworkVariable)
 │   │
 │   ├── Camera/
-│   │   ├── CameraManager.cs          # Faz bazlı kamera swap
-│   │   ├── DayCameraController.cs    # Top-down kamera ayarları
-│   │   └── NightCameraController.cs  # 3rd person kamera ayarları
+│   │   ├── ✅ CameraManager.cs        # Faz bazlı kamera swap
+│   │   ├── ⬜ DayCameraController.cs  # Top-down kamera ayarları
+│   │   └── ⬜ NightCameraController.cs # 3rd person kamera ayarları
 │   │
-│   ├── Restaurant/                    # Restoran yerleşim + upgrade
-│   │   ├── RestaurantManager.cs      # Slot yönetimi, upgrade uygulaması
-│   │   ├── SlotSystem.cs             # Slot logic, yerleştirme/kaldırma
-│   │   └── UpgradeManager.cs         # Upgrade satın alma, kademeli reset
+│   ├── Restaurants/
+│   │   ├── ✅ Restaurant.cs           # Takım restoranı: istasyonlar, tezgah, koltuklar
+│   │   ├── ✅ RestaurantRegistry.cs   # Takıma göre restoran bulma (statik)
+│   │   ├── ✅ SeatAnchor.cs           # Koltuk ve doluluk durumu
+│   │   ├── ⬜ SlotSystem.cs           # Slot logic, yerleştirme/kaldırma — demodan sonra
+│   │   └── ⬜ UpgradeManager.cs       # Upgrade satın alma, kademeli reset — demodan sonra
+│   │
+│   ├── Customer/
+│   │   ├── ✅ CustomerSpawner.cs
+│   │   ├── ✅ CustomerAgent.cs        # NPC AI + NavMesh
+│   │   └── ⬜ FakeCustomerSystem.cs   # Demodan sonra
 │   │
 │   ├── DayPhase/                      # Gündüz fazı sistemleri
-│   │   ├── KitchenManager.cs
-│   │   ├── CookingStation.cs
-│   │   ├── CustomerManager.cs
-│   │   ├── Customer.cs               # NPC AI + NavMesh
-│   │   ├── OrderSystem.cs
-│   │   ├── FakeCustomerSystem.cs
-│   │   └── ShopManager.cs
+│   │   ├── ✅ CookingStation.cs
+│   │   ├── ✅ ServingCounter.cs
+│   │   ├── ✅ IngredientSource.cs
+│   │   ├── ✅ RecipeDatabase.cs
+│   │   ├── ✅ NetworkStructs.cs       # Ağdan giden struct'lar (OrderData henüz kullanılmıyor)
+│   │   ├── ⬜ OrderSystem.cs
+│   │   └── ⬜ ShopManager.cs
 │   │
-│   ├── NightPhase/                    # Gece fazı sistemleri
-│   │   ├── CombatManager.cs
-│   │   ├── WeaponSystem.cs
-│   │   ├── Projectile.cs
-│   │   ├── HeistManager.cs
-│   │   ├── SafeSystem.cs
-│   │   └── SpectatorSystem.cs
+│   ├── ⬜ NightPhase/                 # Gece fazı sistemleri
+│   │   ├── ⬜ CombatManager.cs
+│   │   ├── ⬜ WeaponSystem.cs
+│   │   ├── ⬜ Projectile.cs
+│   │   ├── ⬜ HeistManager.cs
+│   │   ├── ⬜ SafeSystem.cs
+│   │   └── ⬜ SpectatorSystem.cs      # Demodan sonra
 │   │
 │   ├── UI/
-│   │   ├── Menu/
-│   │   │   ├── MainMenuUI.cs
-│   │   │   ├── LobbyBrowserUI.cs
-│   │   │   ├── CreateLobbyUI.cs
-│   │   │   └── LobbyRoomUI.cs
+│   │   ├── ✅ MainMenuUI.cs
+│   │   ├── ✅ LobbyBrowserUI.cs
+│   │   ├── ✅ CreateLobbyUI.cs
+│   │   ├── ✅ LobbyRoomUI.cs
+│   │   ├── ✅ LobbyItemUI.cs
+│   │   ├── ✅ LoadingScreenUI.cs
+│   │   ├── ✅ NetworkManagerUI.cs     # Debug UI
 │   │   ├── HUD/
-│   │   │   ├── GameHUD.cs            # Ana oyun HUD
-│   │   │   ├── PhaseTimerUI.cs
-│   │   │   ├── ReputationBarUI.cs
-│   │   │   ├── MoneyUI.cs
-│   │   │   ├── HealthBarUI.cs        # Gece fazı
-│   │   │   └── CrosshairUI.cs        # Gece fazı
-│   │   ├── World/
-│   │   │   ├── OrderBubbleUI.cs      # Müşteri sipariş baloncuğu
-│   │   │   ├── PlayerNameUI.cs       # Oyuncu isim etiketi
-│   │   │   └── DamageNumberUI.cs
-│   │   └── Common/
-│   │       ├── LoadingScreenUI.cs
-│   │       ├── LobbyItemUI.cs
-│   │       └── NetworkManagerUI.cs    # Debug UI
+│   │   │   ├── ✅ DayPhaseHUD.cs      # Para, süre, eldeki eşya
+│   │   │   ├── ✅ RecipeSelectUI.cs   # Tarif seçim paneli
+│   │   │   ├── ⬜ ReputationBarUI.cs
+│   │   │   ├── ⬜ HealthBarUI.cs      # Gece fazı
+│   │   │   └── ⬜ CrosshairUI.cs      # Gece fazı
+│   │   └── World/
+│   │       ├── ✅ CookingProgressUI.cs
+│   │       ├── ⬜ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
+│   │       ├── ⬜ PlayerNameUI.cs     # Oyuncu isim etiketi
+│   │       └── ⬜ DamageNumberUI.cs
 │   │
-│   └── Testing/
-│       └── RelayTest.cs
+│   └── Testing/                       # Debug paneli ve test sahnesi araçları
+│       ├── ✅ DebugPanel.cs
+│       └── ✅ TestBootstrap.cs
 │
-├── Art/                               # Görsel asset'ler
+├── Tests/                             # Otomatik testler, CI'da çalışır
+│   ├── ✅ EditMode/                   # Sahne bağlantıları
+│   └── ✅ PlayMode/                   # Mutfak kuralları ve pişirme akışı
+│
+├── ⬜ Art/                            # Görsel asset'ler
 │   ├── Models/
 │   ├── Textures/
 │   ├── Materials/
 │   ├── Animations/
 │   └── VFX/
 │
-├── Audio/
+├── ⬜ Audio/
 │   ├── Music/
 │   ├── SFX/
 │   └── UI/
 │
-├── Input/
-│   └── InputSystem_Actions.inputactions  # Tüm input map'ler
+├── ✅ InputSystem_Actions.inputactions # Tüm input map'ler
 │
-└── Packages/
-    └── ParrelSync-master/
+└── Packages/                          # Projeye kopyalanmış üçüncü parti paketler
+    ├── ✅ Character/                  # Oyuncu modeli ve animasyonları
+    └── ✅ ParrelSync-master/
 ```
 
 ---
@@ -660,34 +722,41 @@ Assets/
 
 Her sistemin network authority modeli:
 
-| Sistem | Authority | Sync Yöntemi | Açıklama |
-|--------|-----------|-------------|----------|
-| Player Movement | **Owner (Client)** | NetworkTransform | Responsive hareket, host-mode'da kabul edilebilir |
-| Player Animation | **Owner (Client)** | OwnerNetworkAnimator | Client kontrollü smooth animasyon |
-| Health/HP | **Server** | NetworkVariable<int> | Hile koruması |
-| Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative |
-| İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative |
-| Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server hit detect yapar |
-| Hit Detection | **Server** | Server-side raycast/collision | Anti-cheat |
-| Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller |
-| Müşteri spawn | **Server** | Server spawn | NPC yönetimi |
-| Sipariş oluşturma | **Server** | NetworkVariable/NetworkList | Server belirler |
-| Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer |
-| Envanter | **Server** | NetworkVariable | Server doğrular |
-| Kasa (safe) | **Server** | NetworkVariable<int> | Soygun miktarını server hesaplar |
-| Spawn/Respawn | **Server** | Server spawn | Pozisyon ve zamanlama |
-| Takım atama | **Server** | NetworkList<ulong> | Server belirler |
+| Sistem | Authority | Sync Yöntemi | Açıklama | Durum |
+|--------|-----------|-------------|----------|-------|
+| Player Movement | **Owner (Client)** | ClientNetworkTransform | Responsive hareket, host-mode'da kabul edilebilir | ✅ |
+| Player Animation | **Owner (Client)** | OwnerNetworkAnimator | Client kontrollü smooth animasyon | ✅ |
+| Health/HP | **Server** | NetworkVariable<int> | Hile koruması | ⬜ |
+| Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative | ✅ |
+| İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative | ⬜ |
+| Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar | ✅ |
+| Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri | ✅ |
+| Eldeki eşya | **Server** | NetworkVariable<CarriedItemData> | Oyuncu tek eşya taşır | ✅ |
+| Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server hit detect yapar | ⬜ |
+| Hit Detection | **Server** | Server-side raycast/collision | Anti-cheat | ⬜ |
+| Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ⬜ |
+| Müşteri spawn | **Server** | Server spawn | NPC yönetimi | 🔶 Sadece `CustomerScene` |
+| Sipariş oluşturma | **Server** | NetworkVariable/NetworkList | Server belirler | ⬜ `OrderData` tanımlı, kullanılmıyor |
+| Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
+| Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
+| Kasa (safe) | **Server** | NetworkVariable<int> | Soygun miktarını server hesaplar | ⬜ |
+| Spawn/Respawn | **Server** | Server spawn | Pozisyon ve zamanlama | 🔶 Spawn var, respawn yok |
+| Takım atama | **Server** | NetworkList<ulong> | Server belirler | ✅ |
 
 ---
 
 ## 6. Input Action Maps
+
+**Bugün kodda:** ✅ `Assets/InputSystem_Actions.inputactions` içinde iki map var: `Player` ve `UI`. Kod `Player` map'inden Move (WASD), Sprint (Shift), Jump (Space), Interact (E) ve Drop (Q) kullanır. Faz geçişinde map değişmez.
+
+⬜ `DayPhase` ve `NightPhase` map'leri ile aradaki geçiş hedef tasarımdır (Aşama 2):
 
 ```
 Input Actions Asset:
 ├── DayPhase (Action Map)
 │   ├── Move          → WASD / Left Stick       (Vector2)
 │   ├── Interact      → E / South Button        (Button)
-│   ├── PickUp        → Mouse Left / West Button (Button)
+│   ├── Jump          → Space / West Button      (Button)
 │   ├── Drop          → Q / East Button          (Button)
 │   ├── Sprint        → Shift / Left Trigger     (Button)
 │   └── Pause         → Escape / Start           (Button)
@@ -710,64 +779,80 @@ Input Actions Asset:
     └── Point         → Mouse Position           (Vector2)
 ```
 
-**Faz geçişinde:**
+**Faz geçişinde (⬜ hedef):**
 ```csharp
-// PhaseManager faz değiştiğinde:
+// GameEvents.OnGameStateChanged ile faz değiştiğinde:
 InputSystem.actions.FindActionMap("DayPhase").Disable();
 InputSystem.actions.FindActionMap("NightPhase").Enable();
-Cursor.lockState = CursorLockMode.Locked; // Gece: mouse look
+Cursor.lockState = CursorLockMode.Locked; // Gece: mouse look. ✅ Bugün CameraManager yapıyor
 ```
 
 ---
 
 ## 7. Sahne Mimarisi
 
+İşaretsiz satırlar sahnede mevcuttur, ⬜ satırlar hedeftir. `CustomerScene.unity` ve `Tests/` sahneleri build'e girmez.
+
 ```
 KARAR: 2 sahne (basit)
 
 MainMenu.unity
 ├── NetworkManager (DontDestroyOnLoad)
-├── LobbyManager (DontDestroyOnLoad)
-├── RelayManager (DontDestroyOnLoad)
-├── ConnectionManager (DontDestroyOnLoad)
-├── LoadingScreen Canvas (DontDestroyOnLoad)
+├── NetworkServices (DontDestroyOnLoad — LobbyManager + RelayManager)
+├── SceneController (DontDestroyOnLoad)
+├── ⬜ ConnectionManager (DontDestroyOnLoad)
+├── LoadingScreen (DontDestroyOnLoad)
 ├── EventSystem
 └── Canvas (MainMenu + Lobby UI panels)
 
 Game.unity (NetworkManager.SceneManager ile yüklenir)
-├── GameManager
-├── PhaseManager
-├── TeamManager
-├── PlayerSpawnManager
-├── EconomyManager
-├── ReputationManager
-├── CameraManager
-│   ├── DayCamera (CinemachineCamera — top down)
-│   └── NightCamera (CinemachineCamera — 3rd person, başlangıçta deaktif)
+├── Managers
+│   ├── GameManager
+│   ├── TeamManager
+│   ├── PlayerSpawnManager
+│   ├── EconomyManager
+│   ├── LightingManager
+│   ├── CameraManager
+│   │   ├── DayCamera (CinemachineCamera — top down, oyuncuyu takip eder)
+│   │   └── NightCamera (CinemachineCamera — 3rd person, gündüz düşük priority)
+│   └── ⬜ ReputationManager
+├── RecipeDatabase
+├── Directional Light (gündüz warm/bright, gece cool/dark — LightingManager)
+├── ⬜ Gece spot ışıkları
 ├── Environment
+│   ├── Ground
 │   ├── Restaurant_TeamA
-│   │   ├── Kitchen (CookingStations, Freezer)
-│   │   ├── Lounge (Chairs, ServingCounter)
-│   │   └── Safe
+│   │   ├── CookingStation_Oven, CookingStation_Grill
+│   │   ├── Tomato, Cheese, Dough, Meat (malzeme kaynakları)
+│   │   ├── ServingCounter
+│   │   ├── Table_0, Table_1 (sadece görsel, koltuk bileşeni yok)
+│   │   └── ⬜ Freezer, Seat, Safe
 │   ├── Restaurant_TeamB
 │   │   └── (aynı yapı)
-│   ├── Shops (ortada, her iki takımın erişebildiği)
-│   └── NightArena (savaş alanı, restoranlar arası)
+│   ├── ⬜ Shops (ortada, her iki takımın erişebildiği)
+│   └── ⬜ NightArena (savaş alanı, restoranlar arası)
 ├── SpawnPoints
-│   ├── TeamA_Day_Spawns[]
-│   ├── TeamB_Day_Spawns[]
-│   ├── TeamA_Night_Spawns[]
-│   └── TeamB_Night_Spawns[]
-├── Lighting
-│   ├── DayLighting (warm, bright)
-│   └── NightLighting (cool, dark, spotlights)
-├── Canvas (Game HUD)
-└── CustomerManager (gündüz fazında aktif)
+│   ├── TeamA (TeamA_Spawn0-4)
+│   ├── TeamB (TeamB_Spawn0-4)
+│   └── ⬜ Geceye özel spawn noktaları
+├── EventSystem
+├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+└── ⬜ CustomerSpawner (gündüz fazında aktif)
 ```
 
 ---
 
 ## 8. Faz Geçiş Akışı
+
+**Bugün kodda:** ✅ Bekleme, geri sayım, gündüz, geçiş, gece ve yeni round döngüsü çalışır. Süreler `PhaseSettings.asset` içindedir: geri sayım 5, gündüz 120, geçiş 3, gece 60 saniye.
+
+- Host `Game` sahnesini yükleyince Relay kodu lobiye yazılır ve **lobi kilitlenir**. Maç başladıktan sonra kimse katılamaz.
+- Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
+- Geri sayımda oyuncu sayısı 2'nin altına düşerse sayım iptal olur, beklemeye dönülür.
+- Gündüz ve round bitince eller, istasyonlar ve servis tezgahı boşaltılır.
+- Gece bitince round sonu ekranı olmadan doğrudan yeni gündüz başlar.
+
+Aşağıdaki akış hedef tasarımdır. ⬜ satırlar henüz kodda yok.
 
 ```
 ROUND DÖNGÜSÜ:
@@ -776,36 +861,36 @@ ROUND DÖNGÜSÜ:
        │
        ▼
 ┌──────────────────┐
-│ WaitingForPlayers │ ← min 2 oyuncu bekleniyor
+│ WaitingForPlayers │ ← lobideki herkes, en az 2 oyuncu
 │                  │
 │ Oyuncular spawn  │
 │ Takım ataması    │
 └────────┬─────────┘
-         │ (yeterli oyuncu + countdown)
+         │ (yeterli oyuncu + 5 sn geri sayım)
          ▼
 ┌──────────────────┐
 │    GÜNDÜZ FAZI   │ ← ~120 saniye (ayarlanabilir)
 │                  │
 │ • Top-down kamera │
 │ • Yemek pişir     │
-│ • Müşteri servis  │
-│ • Alışveriş       │
-│ • Para kazan      │
+│ • Müşteri servis  │ ⬜
+│ • Alışveriş       │ ⬜
+│ • Para kazan      │ ⬜
 │                   │
 │ [TIMER: 2:00 ▼]  │
 └────────┬─────────┘
          │ (timer bitti)
          ▼
 ┌──────────────────┐
-│   GEÇİŞ ANI     │ ← ~5 saniye
+│   GEÇİŞ ANI     │ ← 3 saniye
 │                  │
 │ • Kamera geçişi   │  (top-down → 3rd person)
-│ • Input map swap  │  (DayPhase → NightPhase)
+│ • Input map swap  │  (DayPhase → NightPhase) ⬜
 │ • Lighting geçişi │  (bright → dark)
 │ • Cursor lock     │
-│ • Silah equip     │
-│ • Müşteriler çıkar│
-│ • UI swap         │  (restoran HUD → combat HUD)
+│ • Silah equip     │ ⬜
+│ • Müşteriler çıkar│ ⬜
+│ • UI swap         │  (restoran HUD → combat HUD) 🔶 gündüz HUD'u kapanır
 └────────┬─────────┘
          │
          ▼
@@ -813,18 +898,18 @@ ROUND DÖNGÜSÜ:
 │     GECE FAZI    │ ← ~60 saniye (ayarlanabilir)
 │                  │
 │ • 3rd person cam  │
-│ • PvP savaş       │
-│ • Düşman kasasını  │
+│ • PvP savaş       │ ⬜
+│ • Düşman kasasını  │ ⬜
 │   soy             │
-│ • Kendi kasanı     │
+│ • Kendi kasanı     │ ⬜
 │   koru            │
 │                   │
 │ [TIMER: 1:00 ▼]  │
 └────────┬─────────┘
-         │ (timer bitti veya kazanma koşulu)
+         │ (timer bitti ✅ veya kazanma koşulu ⬜)
          ▼
 ┌──────────────────┐
-│   ROUND SONU     │ ← ~5 saniye
+│   ROUND SONU     │ ← ~5 saniye ⬜ tamamı hedef (Aşama 4)
 │                  │
 │ • Skor tablosu    │
 │ • İtibar güncel.  │
@@ -840,115 +925,9 @@ ROUND DÖNGÜSÜ:
 
 ---
 
-## 9. Uzun Dönem Geliştirme Yol Haritası
+## 9. Yol Haritası
 
-### Faz 0: Network & Lobby Altyapısı ✅ TAMAMLANDI
-- [x] NetworkManager + UnityTransport
-- [x] RelayManager (allocation/join)
-- [x] LobbyManager (create/join/list/leave/poll)
-- [x] Anonim authentication
-- [x] ParrelSync test ortamı
-
-### Faz 1: UI Sistemi ✅ TAMAMLANDI
-- [x] MainMenuUI, LobbyBrowserUI, CreateLobbyUI, LobbyRoomUI
-- [x] LobbyItemUI, NetworkManagerUI (debug)
-
-### Faz 1.5: Player Movement ✅ TAMAMLANDI
-- [x] PlayerMovement.cs (Rigidbody, Input System, sprint, jump)
-- [x] OwnerNetworkAnimator (client-auth animasyon)
-- [x] Player Animated prefab
-- [ ] Movement → faz bazlı ayrıştırma (DayMovement + NightMovement) — Faz 5'e ertelendi
-
-### Faz 2: Game Flow ✅ TAMAMLANDI
-- [x] GameEvents.cs (static event bus + GameState enum)
-- [x] SceneController (sahne geçişi, DDOL)
-- [x] Game.unity sahnesi
-- [x] PlayerSpawnManager (takım bazlı spawn)
-- [x] GameManager (state: Waiting → Starting → Day → Transition → Night → loop, PhaseManager merged)
-- [x] TeamManager (5v5 atama, NetworkList)
-- [x] Ready system (Lobby API player data ile, network sync)
-- [x] LoadingScreenUI (DDOL)
-- [x] CameraManager (Cinemachine 3.x priority swap)
-- [x] LightingManager (day/night lerp)
-- [x] PhaseSettingsSO (data-driven faz ayarları)
-- [ ] ConnectionManager (state machine) — Faz 8'e ertelendi
-- [ ] Input Action Map swap (Day ↔ Night) — Faz 5'e ertelendi
-
-### Faz 3: Day Phase — Core Loop 🔶 DEVAM EDİYOR
-- [x] ScriptableObject veri yapıları (RecipeSO, IngredientSO, DayPhaseSettingsSO, NetworkStructs, CookingStationType)
-- [x] RecipeDatabase (SO registry singleton, index↔SO mapping)
-- [x] RestaurantManager + Restaurant (static layout, team restaurants)
-- [x] CookingStation (state machine: idle→cooking→done→burned, throttled sync)
-- [x] ServingCounter (NetworkList plated dishes)
-- [x] IngredientSource (infinite MVP)
-- [x] EconomyManager (server-auth team money, NetworkVariable) — Faz 4'ten öne alındı
-- [x] PlayerInteraction (E/Q interaction, carry system, RPCs)
-- [x] RecipeSelectUI (recipe select popup)
-- [x] CookingProgressUI (world-space progress bar)
-- [x] DayPhaseHUD (money, timer, carried item)
-- [x] GameEvents day phase events (CookingStarted, CookingCompleted, MoneyChanged, DayPhaseCleanup)
-- [x] Table (seat reference, customer system hazırlığı)
-- [ ] CustomerManager + Customer NPC — başka developer yapıyor
-- [ ] OrderSystem (sipariş, timer) — customer system'e bağlı
-
-### Faz 4: Economy & Shops & Restaurant Upgrade
-- [x] EconomyManager (takım para yönetimi) — Faz 3'te implemente edildi
-- [ ] ShopManager (malzeme, silah, upgrade, restoran ekipmanı)
-- [ ] PlayerInventory (NetworkVariable)
-- [ ] UpgradeSO + UpgradeManager (kalıcı + round bazlı + tüketime dayalı, bkz. §3.3)
-- [ ] Restoran yerleştirme modu (slot highlight, server validation, bkz. §3.5)
-- [ ] SafeSystem (kasa)
-- [ ] Buzdolabı sistemi (malzeme depolama, kapasite, tüketim)
-- [ ] Para UI (HUD)
-
-### Faz 5: Night Phase — Combat
-- [ ] WeaponSO veri yapıları
-- [ ] WeaponSystem (equip, ateş, reload)
-- [ ] Projectile.cs (NetworkObject, hitscan + projectile)
-- [ ] CombatManager (server-side hit detection, hasar)
-- [ ] HealthSystem (HP, ölüm, respawn timer)
-- [ ] NightMovement (3rd person shooter kontrolleri)
-- [ ] NightCameraController (3rd person follow + mouse look)
-- [ ] CrosshairUI, HealthBarUI
-- [ ] Damage number VFX
-
-### Faz 6: Night Phase — Heist/Soygun
-- [ ] HeistManager (kasa etkileşim, para çalma)
-- [ ] Para taşıma mekaniği (çalan oyuncu yavaşlar?)
-- [ ] DroppedMoney prefab (ölünce para düşürme)
-- [ ] SpectatorSystem (ölüm sonrası izleme)
-- [ ] Respawn sistemi
-
-### Faz 7: Advanced Mechanics
-- [ ] FakeCustomerSystem (sabotaj satın alma, düşman restoranına gönderme)
-- [ ] Player sınıfları (Chef, Runner, Fighter) — SO-driven bonus'lar
-- [ ] ReputationManager (itibar formülleri, kazanma koşulu)
-- [ ] İtibar etkileri (müşteri sıklığı, fiyat çarpanı)
-- [ ] Kazanma koşulu kontrolü (%70-%30 itibar)
-- [ ] Game Over ekranı + skor tablosu
-
-### Faz 8: Connection Reliability & Polish
-- [ ] ConnectionManager hata yönetimi (timeout, retry)
-- [ ] Graceful disconnect (oyuncu düşerse)
-- [ ] Host migration (opsiyonel — NGO sınırlı destek)
-- [ ] Reconnection desteği
-- [ ] Kullanıcı dostu hata mesajları
-
-### Faz 9: Audio, VFX, Juice
-- [ ] Ses: UI tıklama, yemek pişirme, silah sesleri, ambiyans
-- [ ] Müzik: Menü, gündüz, gece (dinamik geçiş)
-- [ ] VFX: Ateş, patlama, yemek efektleri, faz geçişi
-- [ ] UI animasyonları (DOTween)
-- [ ] Screen shake, hit feedback
-- [ ] Particle systems
-
-### Faz 10: Playtest & Balance
-- [ ] SO değerleriyle balance tuning (Inspector'dan)
-- [ ] Faz süreleri (gündüz/gece oranı)
-- [ ] Ekonomi dengesi (kazanç/harcama)
-- [ ] Silah dengesi (hasar/fire rate)
-- [ ] İtibar formülleri
-- [ ] Playtest feedback döngüsü
+Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Documentation/DEVELOPMENT_ROADMAP.md).
 
 ---
 
@@ -961,7 +940,7 @@ ROUND DÖNGÜSÜ:
 - **NetworkVariable:** PascalCase (`Health`, `CurrentState`)
 - **RPC:** PascalCase + `Rpc` suffix (`ShootRpc`, `TakeDamageRpc`)
 - **Events:** On + PastTense (`OnDamaged`, `OnPhaseChanged`)
-- **SO asset'ler:** Prefix_Name (`Recipe_Pasta`, `Weapon_Pistol`)
+- **SO asset'ler:** Prefix_Name (`Recipe_Pasta`, `Weapon_Pistol`). Mevcut asset'lerde önek yok (`Pizza`, `Burger`, `Tomato`)
 
 ### Network Kuralları
 1. Tüm state-değiştiren logic `IsServer` kontrolü arkasında
@@ -978,132 +957,43 @@ ROUND DÖNGÜSÜ:
 4. Magic number kullanma, SerializeField ile Inspector'dan ayarla
 5. Debug.Log'larda `[ClassName]` prefix kullan
 
+### Assembly'ler ve Testler
+- Oyun kodu `RistoranteRumble` assembly'sindedir (`Assets/Scripts/RistoranteRumble.asmdef`). Yeni bir paket kullanan kod için referans oraya eklenir.
+- Testler `Assets/Tests/EditMode` ve `Assets/Tests/PlayMode` altındadır. Unity'de Test Runner penceresinden çalışır.
+- CI her PR'da proje kontrolünü, derlemeyi ve testleri çalıştırır. Sadece doküman değişen PR'larda Unity adımları atlanır. Branch ve build akışı: [docs/CI.md](../docs/CI.md).
+- PR açmadan önce `python3 tools/check_project.py` çalıştır.
+
 ---
 
 ## 11. Risk ve Dikkat Noktaları
 
 | Risk | Etki | Çözüm |
 |------|------|-------|
-| Çift kamera sistemi karmaşıklığı | Yüksek | Erken prototiple, Cinemachine priority swap |
-| Gece fazı shooter feel | Yüksek | 3rd person controller erken prototiple |
+| Çift kamera sistemi karmaşıklığı | Yüksek | Cinemachine priority swap ✅, gece kontrolü Aşama 2'de prototiplenir |
+| Gece fazı shooter feel | Yüksek | 3rd person controller erken prototiple (Aşama 2) |
 | 10 oyuncu + çok sayıda NetworkObject | Orta | Object pooling, interest management |
 | Müşteri NPC pathfinding | Orta | Basit NavMesh, waypoint sistemi |
 | Faz geçişi smoothness | Orta | Transition state, coroutine ile staged geçiş |
 | Balance (ekonomi + combat) | Yüksek | SO-driven değerler, kolay tuning, playtest |
 | Host-mode advantage | Düşük | Casual oyun, kabul edilebilir |
-| Scope creep | Yüksek | Her fazı MVP olarak bitir, sonra polish |
-
----
+| Scope creep | Yüksek | Her aşamayı bitiş kriteriyle kapat, sonra polish (Aşama 5) |
 
 ---
 
 ## 12. İlgili Dokümanlar
 
-| Doküman | Konum | İçerik |
-|---------|-------|--------|
-| **PROJECT_ARCHITECTURE.md** | `Assets/` | Oyun tasarım detayları (GDD): ekonomi formülleri, itibar sistemi, sahte müşteri akışı, kazanma koşulu, sınıf bonusları |
-
-**Not:** Aktif geliştirme için sadece `TECH_ARCHITECTURE.md` + `PROJECT_ARCHITECTURE.md` yeterli.
+| Doküman | İçerik |
+|---------|--------|
+| [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md) | Oyun tasarım detayları (GDD): ekonomi, itibar sistemi, sahte müşteri akışı, kazanma koşulu, sınıf bonusları |
+| [DEVELOPMENT_ROADMAP.md](Documentation/DEVELOPMENT_ROADMAP.md) | Yapılacak işler, sıraları ve bitiş kriterleri |
+| [docs/CI.md](../docs/CI.md) | Branch akışı, CI, build ve yayın |
+| [README.md](../README.md) | Çalışan ve eksik özellikler, projeyi çalıştırma |
 
 ---
 
 ## 13. Mevcut Codebase Durumu
 
-> Son Güncelleme: 23 Şubat 2026
-
-### Aktif Scriptler — Core & Game
-
-| Dosya | Konum | Durum |
-|-------|-------|-------|
-| `GameEvents.cs` | `Scripts/Core/` | ✅ Tam — static event bus + GameState enum + day phase events |
-| `SceneController.cs` | `Scripts/Core/` | ✅ Tam — DDOL, NGO scene management |
-| `CameraManager.cs` | `Scripts/Camera/` | ✅ Tam — Cinemachine 3.x priority swap |
-| `GameManager.cs` | `Scripts/Game/` | ✅ Tam — state machine + phase timer + DayPhaseCleanup |
-| `TeamManager.cs` | `Scripts/Game/` | ✅ Tam — NetworkList team assignment |
-| `LightingManager.cs` | `Scripts/Game/` | ✅ Tam — day/night light lerp |
-| `EconomyManager.cs` | `Scripts/Game/` | ✅ Tam — server-auth team money (NetworkVariable) |
-
-### Aktif Scriptler — Day Phase
-
-| Dosya | Konum | Durum |
-|-------|-------|-------|
-| `CookingStation.cs` | `Scripts/DayPhase/` | ✅ Tam — cooking state machine, burn timer, throttled sync |
-| `ServingCounter.cs` | `Scripts/DayPhase/` | ✅ Tam — NetworkList plated dishes |
-| `IngredientSource.cs` | `Scripts/DayPhase/` | ✅ Tam — ingredient pickup point (infinite MVP) |
-| `Table.cs` | `Scripts/DayPhase/` | ✅ Tam — seat reference (customer system için) |
-| `RecipeDatabase.cs` | `Scripts/DayPhase/` | ✅ Tam — SO registry singleton, index↔SO mapping |
-| `NetworkStructs.cs` | `Scripts/DayPhase/` | ✅ Tam — OrderData, CookingStationData, CarriedItemData |
-| `CookingStationType.cs` | `Scripts/DayPhase/` | ✅ Tam — enum |
-
-### Aktif Scriptler — Restaurant
-
-| Dosya | Konum | Durum |
-|-------|-------|-------|
-| `Restaurant.cs` | `Scripts/Restaurant/` | ✅ Tam — team restaurant container (stations, sources, counter, tables) |
-| `RestaurantManager.cs` | `Scripts/Restaurant/` | ✅ Tam — singleton, team restaurant lookup |
-
-### Aktif Scriptler — Player
-
-| Dosya | Konum | Durum |
-|-------|-------|-------|
-| `PlayerMovement.cs` | `Scripts/Player/` | ✅ Temel — Rigidbody hareket + camera target |
-| `PlayerSpawnManager.cs` | `Scripts/Player/` | ✅ Tam — team-based custom spawn |
-| `OwnerNetworkAnimator.cs` | `Scripts/Player/` | ✅ Tam — client-auth animasyon sync |
-| `PlayerInteraction.cs` | `Scripts/Player/` | ✅ Tam — E/Q interaction, carry system, RPCs |
-
-### Aktif Scriptler — Network & Lobby
-
-| Dosya | Konum | Durum |
-|-------|-------|-------|
-| `LobbyManager.cs` | `Scripts/Lobby/` | ✅ Tam — lobby + relay + ready + scene transition |
-| `RelayManager.cs` | `Scripts/Network/` | ✅ Tam — allocation, join, cleanup |
-
-### Aktif Scriptler — UI
-
-| Dosya | Konum | Durum |
-|-------|-------|-------|
-| `MainMenuUI.cs` | `Scripts/UI/` | ✅ Tam — panel yönetimi |
-| `LobbyBrowserUI.cs` | `Scripts/UI/` | ✅ Tam — lobi listesi, refresh, join |
-| `CreateLobbyUI.cs` | `Scripts/UI/` | ✅ Tam — isim, slider, create |
-| `LobbyRoomUI.cs` | `Scripts/UI/` | ✅ Tam — network ready sync via Lobby API |
-| `LobbyItemUI.cs` | `Scripts/UI/` | ✅ Tam — prefab component |
-| `LoadingScreenUI.cs` | `Scripts/UI/` | ✅ Tam — DDOL loading panel |
-| `NetworkManagerUI.cs` | `Scripts/UI/` | ✅ Debug — Host/Client/Server butonları |
-| `RecipeSelectUI.cs` | `Scripts/UI/HUD/` | ✅ Tam — recipe select popup for cooking stations |
-| `DayPhaseHUD.cs` | `Scripts/UI/HUD/` | ✅ Tam — money, timer, carried item display |
-| `CookingProgressUI.cs` | `Scripts/UI/World/` | ✅ Tam — world-space cooking progress bar |
-
-### Data Assets
-
-| Dosya | Konum | Durum |
-|-------|-------|-------|
-| `PhaseSettingsSO.cs` | `Data/Settings/` | ✅ SO — faz süreleri, min player |
-| `DayPhaseSettingsSO.cs` | `Data/Settings/` | ✅ SO — economy, kitchen, MVP settings |
-| `IngredientSO.cs` | `Data/Ingredients/` | ✅ SO — ingredient definition |
-| `RecipeSO.cs` | `Data/Recipes/` | ✅ SO — recipe definition + IngredientAmount struct |
-
-### Silinen Dosyalar
-- `TestLobby.cs` — deprecated, LobbyManager tarafından tam olarak replace edilmişti
-- `PlayerNetwork.cs` — PlayerMovement.cs ile replace edildi
-- `red.mat` — test materyali
-
-### Sahneler
-
-| Sahne | Durum |
-|-------|-------|
-| `MainMenu.unity` | ✅ Aktif — menü + lobi UI + DDOL managers |
-| `Game.unity` | ✅ Aktif — oyun sahnesi (managers + restaurants + cooking stations + UI) |
-
-### Prefab'lar
-
-| Prefab | Durum |
-|--------|-------|
-| `Player/Player.prefab` | ⚠️ Eski — orijinal player |
-| `Player/Player Animated.prefab` | ✅ Aktif — animasyonlu player (NetworkObject + PlayerInteraction) |
-| `Player/Armature.prefab` | ✅ Aktif — model/armature |
-| `UI/LobbyItem.prefab` | ✅ Aktif |
-| `UI/PlayerItem.prefab` | ✅ Aktif |
-| `UI/RecipeButton.prefab` | ✅ Aktif — recipe select button template |
+Ayrı bir dosya envanteri tutulmaz, çünkü hızla eskir. Güncel durum için `Assets/Scripts` klasörüne, çalışan ve eksik özellikler için [README.md](../README.md)'ye bak. Bu dokümanda ⬜ ile işaretli her şey hedef tasarımdır.
 
 ---
 
