@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -9,25 +10,12 @@ public class LobbyItemUI : MonoBehaviour
     [SerializeField] private TMP_Text playerCountText;
     [SerializeField] private Button joinButton;
     
-    private Lobby lobby;
-
-    public void Setup(Lobby lobby)
+    public void Setup(Lobby lobby, Action<string> onJoin)
     {
-        this.lobby = lobby;
         lobbyNameText.text = lobby.Name;
         playerCountText.text = $"{lobby.Players.Count}/{lobby.MaxPlayers}";
         
-        joinButton.onClick.AddListener(JoinLobby);
-    }
-
-    private void OnDestroy()
-    {
-        joinButton.onClick.RemoveListener(JoinLobby);
-    }
-
-    private async void JoinLobby()
-    {
-        await LobbyManager.Instance.JoinLobbyById(lobby.Id);
+        joinButton.onClick.AddListener(() => onJoin(lobby.Id));
     }
 }
 

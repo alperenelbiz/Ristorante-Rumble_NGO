@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -8,9 +9,6 @@ using UnityEngine;
 public class RelayManager : MonoBehaviour
 {
     public static RelayManager Instance { get; private set; }
-    
-    public string CurrentJoinCode { get; private set; }
-    public bool IsRelayActive { get; private set; }
 
     private void Awake()
     {
@@ -32,17 +30,16 @@ public class RelayManager : MonoBehaviour
             Debug.Log($"[RelayManager] Creating relay for {maxConnections} connections...");
             
             Allocation allocation = await RelayService.Instance.CreateAllocationAsync(maxConnections);
-            CurrentJoinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
+            string joinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
             
             UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
             transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "dtls"));
             
-            IsRelayActive = true;
-            Debug.Log($"[RelayManager] Relay created! Join Code: {CurrentJoinCode}");
+            Debug.Log($"[RelayManager] Relay created! Join Code: {joinCode}");
             
-            return CurrentJoinCode;
+            return joinCode;
         }
-        catch (RelayServiceException e)
+        catch (Exception e)
         {
             Debug.LogError($"[RelayManager] Create relay failed: {e.Message}");
             return null;
@@ -60,23 +57,14 @@ public class RelayManager : MonoBehaviour
             UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
             transport.SetRelayServerData(AllocationUtils.ToRelayServerData(joinAllocation, "dtls"));
             
-            CurrentJoinCode = joinCode;
-            IsRelayActive = true;
             Debug.Log("[RelayManager] Successfully joined relay!");
             
             return true;
         }
-        catch (RelayServiceException e)
+        catch (Exception e)
         {
             Debug.LogError($"[RelayManager] Join relay failed: {e.Message}");
             return false;
         }
-    }
-
-    public void Cleanup()
-    {
-        CurrentJoinCode = null;
-        IsRelayActive = false;
-        Debug.Log("[RelayManager] Relay cleaned up");
     }
 }

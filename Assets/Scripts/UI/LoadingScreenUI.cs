@@ -27,17 +27,11 @@ public class LoadingScreenUI : MonoBehaviour
             loadingPanel.SetActive(false);
     }
 
-    public void Show(string status = "Yukleniyor...")
+    public void Show(string status)
     {
         if (loadingPanel != null)
             loadingPanel.SetActive(true);
 
-        if (statusText != null)
-            statusText.text = status;
-    }
-
-    public void UpdateStatus(string status)
-    {
         if (statusText != null)
             statusText.text = status;
     }

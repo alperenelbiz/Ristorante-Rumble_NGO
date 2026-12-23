@@ -46,10 +46,6 @@ public class EconomyManager : NetworkBehaviour
             TeamBMoney.Value = settings.startingMoney;
             Debug.Log($"[EconomyManager] Starting money: {settings.startingMoney}");
         }
-
-        // I1 — fire initial values so late-joiners see correct money
-        GameEvents.MoneyChanged(TeamManager.TEAM_A, TeamAMoney.Value);
-        GameEvents.MoneyChanged(TeamManager.TEAM_B, TeamBMoney.Value);
     }
 
     public override void OnNetworkDespawn()
@@ -58,36 +54,50 @@ public class EconomyManager : NetworkBehaviour
         TeamBMoney.OnValueChanged -= onTeamBMoneyChanged;
     }
 
+    // Returns null for anything but a real team: GetPlayerTeam gives -1 for a player without one
+    private NetworkVariable<int> GetTeamMoney(int teamId)
+    {
+        if (teamId == TeamManager.TEAM_A) return TeamAMoney;
+        if (teamId == TeamManager.TEAM_B) return TeamBMoney;
+
+        Debug.LogError($"[EconomyManager] Unknown team {teamId}");
+        return null;
+    }
+
     public int GetMoney(int teamId)
     {
-        return teamId == TeamManager.TEAM_A ? TeamAMoney.Value : TeamBMoney.Value;
+        NetworkVariable<int> money = GetTeamMoney(teamId);
+        return money != null ? money.Value : 0;
     }
 
     public void AddMoney(int teamId, int amount)
     {
-        if (!IsServer) return;
+        if (!IsServer || !IsValidAmount(amount)) return;
 
-        if (teamId == TeamManager.TEAM_A)
-            TeamAMoney.Value += amount;
-        else
-            TeamBMoney.Value += amount;
+        NetworkVariable<int> money = GetTeamMoney(teamId);
+        if (money == null) return;
 
-        Debug.Log($"[EconomyManager] Team {teamId} +{amount} = {GetMoney(teamId)}");
+        money.Value += amount;
+        Debug.Log($"[EconomyManager] Team {teamId} +{amount} = {money.Value}");
     }
 
     public bool SpendMoney(int teamId, int amount)
     {
-        if (!IsServer) return false;
+        if (!IsServer || !IsValidAmount(amount)) return false;
 
-        int current = GetMoney(teamId);
-        if (current < amount) return false;
+        NetworkVariable<int> money = GetTeamMoney(teamId);
+        if (money == null || money.Value < amount) return false;
 
-        if (teamId == TeamManager.TEAM_A)
-            TeamAMoney.Value -= amount;
-        else
-            TeamBMoney.Value -= amount;
-
-        Debug.Log($"[EconomyManager] Team {teamId} -{amount} = {GetMoney(teamId)}");
+        money.Value -= amount;
+        Debug.Log($"[EconomyManager] Team {teamId} -{amount} = {money.Value}");
         return true;
+    }
+
+    private static bool IsValidAmount(int amount)
+    {
+        if (amount >= 0) return true;
+
+        Debug.LogError($"[EconomyManager] Negative amount {amount}");
+        return false;
     }
 }

@@ -22,6 +22,9 @@ public class CameraManager : MonoBehaviour
             return;
         }
         Instance = this;
+
+        // Not in Start: that could overwrite the state GameManager announces on spawn
+        ActivateDayCamera();
     }
 
     private void OnEnable()
@@ -32,11 +35,6 @@ public class CameraManager : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.OnGameStateChanged -= OnGameStateChanged;
-    }
-
-    private void Start()
-    {
-        ActivateDayCamera();
     }
 
     private void OnGameStateChanged(GameState prev, GameState current)
