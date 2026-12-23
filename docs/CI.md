@@ -43,7 +43,7 @@ Without these, the integrity check still works and every Unity job stops in its 
 | Secret | Value |
 | --- | --- |
 | `UNITY_EMAIL` | E-mail of the Unity ID that CI uses |
-| `UNITY_PASSWORD` | Password of that Unity ID. It must not start with `@` ([it would leak into the log](https://github.com/game-ci/unity-builder/issues/874)) |
+| `UNITY_PASSWORD` | Password of that Unity ID. Use a long one with only letters and digits: symbols [can break the Docker command](https://github.com/game-ci/unity-builder/issues/657). It must not start with `@` ([it would leak into the log](https://github.com/game-ci/unity-builder/issues/874)) |
 
 1. Create a separate Unity ID for CI at <https://id.unity.com>. Use e-mail and password, not a Google or Apple login, and leave two-factor authentication off, because CI cannot answer the challenge.
 2. Sign in once in a browser, confirm the e-mail address and accept Unity's terms.
