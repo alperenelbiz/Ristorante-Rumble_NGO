@@ -1,442 +1,222 @@
-# Ristorante Rumble — Gelistirme Yol Haritasi
-
-> Tarih: 16 Nisan 2026 (PO/PM Review: 16 Nisan 2026)
-> Ekip: Alperen (Developer + 3D Artist + UI/UX Designer), Tuna (Developer)
+# Ristorante Rumble Yol Haritası
 
----
+Bu dosya yapılacak işlerin **tek kaynağıdır**. İşler tarihe göre değil, sıraya ve bitiş kriterine göre ilerler. Oyun kuralları [GDD](../PROJECT_ARCHITECTURE.md)'de, teknik kararlar [teknik kılavuzda](../TECH_ARCHITECTURE.md), branch ve build akışı `docs/CI.md`'dedir.
 
-## Urun Vizyonu ve MVP Tanimi
+## Hedef
 
-### Oyun Tanimı (Elevator Pitch)
-"Gunduz restoran islet, gece rakipleri soy — 5v5 multiplayer cooking-meets-shooter."
+**Ücretsiz bir demo:** Bir arkadaş grubu lobi kurar, iki takım gündüz restoran işletir, gece birbirini soyar ve maç bir kazananla biter.
 
-### MVP — Minimum Oynanabilir Urun (Sprint 0-4 Sonrasi)
-Asagidaki ozellikler tamamlandiginda oyun **ilk kez tam bir dongu** olarak oynanabilir:
+Oyunun sorusu şu: *Gündüz kazandığın para geceyi, gece çaldığın para ertesi günü değiştiriyor mu?* Bu bağı güçlendirmeyen iş demoya girmez.
 
-1. **Lobi → Oyuna gir** — Calisiyor ✅
-2. **Gunduz: Yemek pisir → Servis et → Para kazan** — %80 ✅ (siparis sistemi eksik)
-3. **Gunduz: Dukkandan alisveris yap** — Henuz yok ❌
-4. **Gece: PvP savas + Soygun** — Henuz yok ❌
-5. **Round dongusu → Kazanma kosulu** — State machine var ✅, itibar sistemi yok ❌
+| Demoda var | Demodan sonra |
+| --- | --- |
+| Sipariş, servis ve para | Sahte müşteri |
+| Malzeme stoku ve basit dükkân | Oyuncu sınıfları |
+| Tek silahlı gece savaşı | İzleyici modu |
+| Kasa soygunu | Restoranı serbest yerleştirme |
+| İtibar, kazanma koşulu, maç sonu | Upgrade ağacı |
+| Tek görsel stil, temel ses, kısa yönlendirme | Ek silahlar, tekrar bağlanma, host değişimi |
 
-**MVP Hedefi (GUNCELLENDI — PO Review):** Sprint **5** sonunda "oynanabilir tam dongu" — gunduz fazi + temel gece fazi (basit combat). Sprint 4 sonunda "playable demo" (gunduz tam, gece placeholder).
-
-> **NEDEN SPRINT 5?** Oyunun deger onerisi "gunduz pisir, gece savas". Sadece gunduz fazi olan bir oyun cooking+combat oyununun MVP'si olamaz. Sprint 4 "demo", Sprint 5 "gercek MVP".
+## Neredeyiz
 
-### Basari Kriterleri (Ogrenme Projesi)
-Bu bir ogrenme/portfolyo projesi oldugu icin basari olcutleri ticari bir oyundan farkli:
-
-| Kriter | Olcut | Oncelik |
-|--------|-------|---------|
-| Multiplayer stabil calisiyor | 4+ kisi 15dk sorunsuz oynayabilmeli | Yuksek |
-| Gunduz dongusu tatmin edici | Pisir-servis et-para kazan akisi sezgisel | Yuksek |
-| Gorsel kimlik tutarli | Art style belirlenmis ve uygulanmis | Orta |
-| Gece fazi heyecan verici | PvP + soygun mekaniği eglenceli | Orta |
-| Portfolyo kalitesi | Demo video/GIF cekilebilir | Yuksek |
-| Teknik ogrenme | NGO, server-auth, state machine deneyimi | Yuksek |
+**Aşama 1 başlıyor.** Aşama 0'da iki bilgisayarlı deneme eksik.
 
-### Oyuncu Deneyimi Akisi (Player Journey)
-```
-Ana Menu → Lobi Olustur/Katil → Takim Atama (otomatik)
-    ↓
-GUNDUZ (120s):
-  Malzeme al → Pisir → Servis et → Para kazan
-  Dukkana git → Silah/upgrade/malzeme al
-    ↓
-GECE (60s):
-  Silahlan → Dusman restoranina git → Kasa soy
-  Kendi restoranini koru → Oldur/Ol
-    ↓
-ROUND SONU → Itibar kontrolu → Yeni round veya GAME OVER
-```
-
-**Kritik UX Sorulari (karar verilmeli):**
-- Yeni oyuncu ilk 30 saniyede ne yapmasi gerektigini biliyor mu? → Tutorial/onboarding gerekli
-- Gece fazinda olunce ne oluyor? Sıkılıyor mu? → Spectator sistemi onemli
-- Ekonomi dengesi nasil? Cok para kazanmak mi kolay, harcamak mi? → Playtest ile belirlenecek
-
----
-
-## Ekip Rolleri ve Guc Dagilimi
-
-### Alperen Elbiz
-- **Developer:** Core systems, game flow, day phase, networking, UI scripting
-- **3D Artist:** Tum 3D modelleme, texturing, material olusturma
-- **UI/UX Designer:** Tum UI tasarim, layout, UX akisi, animasyonlar
-
-### Tuna Yavuz
-- **Developer:** Customer/restaurant sistemi, NPC AI, NavMesh
+| Aşama | Sonunda elimizde ne olur | Durum |
+| --- | --- | --- |
+| 0. Temel | Lobiden başlayan, test edilen bir proje | 🔶 Son deneme kaldı |
+| 1. Tam gündüz | Para kazandıran bir gündüz | ⬜ Sıradaki |
+| 2. Gece prototipi | "Gece eğlenceli mi?" sorusunun cevabı | ⬜ |
+| 3. Tam round | Gündüz ve gecenin birbirini beslediği bir round | ⬜ |
+| 4. Tam maç | Başı ve sonu olan bir maç, bütün demo özellikleri | ⬜ |
+| 5. Görünüş ve his | Küplerden çıkmış, anlaşılır bir oyun | ⬜ |
+| 6. Demo yayını | Herkesin indirebildiği demo | ⬜ |
 
-### Calisma Prensibi
-Alperen uzerinde cok buyuk bir yuk var (3 rol). Tuna'nin developer olarak daha fazla sorumluluk almasi, Alperen'in 3D ve UI/UX islerine zaman ayirabilmesi icin kritik.
+## Çalışma kuralları
 
----
-
-## Sprint Plani
-
-### Sprint 0: Stabilite & Bug Fix (1 Hafta)
-
-> Amac: Mevcut kodu saglam hale getir, kritik bug'lari fix et
-
-**Alperen (Dev) — Mimari Fix'ler:**
-- [ ] **M1 KRITIK** — GameManager.cs: Late-join state sync ekle (OnNetworkSpawn'da current state fire)
-- [ ] **M2** — PlayerInteraction.cs: Tum day-phase RPC'lere GameState guard ekle
-- [ ] **M3** — PlayerInteraction.cs: DayPhaseCleanup event'ine subscribe ol, CarriedItem sifirla
-- [ ] **R2** — PlayerInteraction.cs: CollectDish'te bos el kontrolu ekle
-
-**Alperen (Dev) — Kod Temizligi:**
-- [ ] **M6** — GameManager.cs: StartTransition'daki DayPhaseCleanup cagirisini kaldir
-- [ ] **R10** — RecipeDatabase.cs: OnDestroy'da Instance = null ekle
-- [x] ~~**R1** — ServingCounter NetworkList~~ — GECERSIZ: NGO 1.x pattern'i, bug degil
-
-**Tuna (Dev):**
-- [ ] **R5** — RestaurantRegistry.cs: All property'sini immutable dondur
-- [ ] **R3** — LobbyManager.cs: async void → async Task, CancellationToken ekle
-- [ ] **R9** — RelayManager.cs: NetworkManager.Singleton null kontrolu ekle
-- [ ] **M5** — Host disconnect: GameManager.OnNetworkDespawn'da cleanup + ana menuye don
-- [x] ~~**R4** — gameStarted flag~~ — GECERSIZ: Cleanup() icinde zaten reset ediliyor
+1. **Aşama kapısı.** Bir aşama, kapısındaki bütün maddeler sağlanınca biter. Sonraki aşamanın işi ondan önce başlamaz. İstisnalar "erken başlayabilir" diye yazılıdır.
+2. **Kişi başı tek iş.** Yeni işe geçmeden önceki iş merge edilir.
+3. **Yukarıdan aşağıya.** Numara, yapılma sırasıdır. Aynı anda yürüyebilecek işler "Bekler" sütunundan anlaşılır.
+4. **Önce çalışsın, sonra güzelleşsin.** Aşama 5'e kadar küp ve basit arayüz yeterlidir.
+5. **Yeni fikir doğrudan plana girmez.** Önce [demodan sonra](#demodan-sonra) listesine yazılır. Demoya girecekse eşit büyüklükte bir iş çıkar.
+6. **Hata önceliği.** Oyunu durduran veya ilerlemeyi bozan hata, yeni özellikten önce çözülür. Diğerleri aşama kapısından önce ele alınır.
 
-**Beraber:**
-- [ ] README.md: Unity versiyonunu "Unity 6 LTS (6000.3)" olarak guncelle
-- [ ] Namespace tutarliligi: Tum script'lere `RistoranteRumble` namespace'i ekle
-- [ ] **Sprint 1 Hazirlik:** Tuna OrderData struct'ini tanimlar (Sprint 0 icinde), Alperen buna karsi stub yazar
-
----
-
-### Sprint 1: Faz 3 Tamamlama — Siparis Sistemi (2 Hafta)
-
-> Amac: Gunduz fazinin core loop'unu tamamla (musteri → siparis → yemek → para)
-
-**Tuna (Dev) — Musteri Siparis Entegrasyonu:**
-- [ ] CustomerAgent'a siparis verme mekanigi ekle (otur → siparis → bekle → ye/git)
-- [ ] OrderData struct'ini kullanarak NetworkVariable ile siparis sync'i
-- [ ] Musteri sabir suresi (patience timer) — sure dolunca mutsuz ayrilma
-- [ ] Basarili siparis teslimi → EconomyManager.AddMoney cagrisi
-- [ ] Basarisiz siparis → itibar dusme event'i (henuz ReputationManager yok, event hazirla)
-- [ ] Sahte musteri temel mekanigi (baska takimdan gonderilen, basarisiz servis = itibar kaybi)
-
-**Alperen (Dev) — Siparis Akis Entegrasyonu:**
-- [ ] ServingCounter'dan yemek alma → musteri masasina gotürme akisi
-- [ ] PlayerInteraction'a musteri servisi ekleme (E ile masaya yemek birakma)
-- [ ] Siparis baloncugu (world-space UI) — musteri ustunde ne istedigini gosteren
-- [ ] DayPhaseHUD'a siparis durumu ekleme
-
-**Alperen (UI/UX):**
-- [ ] Siparis baloncugu UI tasarimi (OrderBubble prefab)
-- [ ] Musteri memnuniyet gostergesi (yesil → sari → kirmizi progress bar)
-- [ ] DayPhaseHUD'a aktif siparis listesi
-
-**Alperen (3D):**
-- [ ] Temel yemek modelleri (pizza, burger — en az 2 tarif icin)
-- [ ] Malzeme modelleri (domates, peynir, hamur, et — ikonlar yeterli olabilir)
-
----
-
-### Sprint 2: Restoran Ortami & Gorsel Kimlik (2-3 Hafta)
-
-> Amac: Oyunun gorsel kimligini olustur, greybox'tan cikar
-
-**Alperen (3D Artist) — Ana Odak:**
-- [ ] **Art style belirleme** — Low-poly? Stylized? Cartoon? Referans boardu hazirla
-- [ ] Restoran ic mekan modeli (mutfak alani, lounge, servis tezgahi)
-- [ ] Pisirme istasyonu modelleri (firin, izgara, kesme tahtasi)
-- [ ] Masa ve sandalye varyantlari (2'li, 4'lu, VIP)
-- [ ] Buzdobali ve kasa modeli
-- [ ] Malzeme kutusu/rafi modeli (IngredientSource gorsel karsiligi)
-- [ ] Temel cevre elemanlari (zemin, duvar, tavan, kapilar)
-- [ ] Isik/dekorasyon elemanlari (restoran havasini olusturacak)
-
-**Alperen (UI/UX):**
-- [ ] Renk paleti ve UI tema tanimlama (ScriptableObject ile)
-- [ ] Icon seti (malzemeler, tarifler, para, itibar)
-- [ ] Buton, panel, slider ozel grafikleri
-- [ ] Font secimi (TMP uyumlu)
-
-**Tuna (Dev) — Restoran Yerlestirme Temeli:**
-- [ ] Restaurant.cs'e slot sistemi ekle (KitchenSlot, LoungeSlot, StorageSlot)
-- [ ] SlotSystem.cs — slot bos mu, tip uyumlu mu kontrolleri
-- [ ] Slot gorsel feedback (highlight, ghost outline) icin altyapi
-- [ ] Restoran layout'unu RestaurantLayoutSO ile data-driven yap
-
-**Beraber:**
-- [ ] 3D modelleri sahneye yerlestirme ve prefab olusturma
-- [ ] Isik ayarlari ve post-processing guncelleme
-
----
-
-### Sprint 3: Ekonomi, Dukkan & Upgrade Sistemi (2 Hafta)
-
-> Amac: Faz 4'u buyuk olcude tamamla
-
-**Alperen (Dev):**
-- [ ] ShopManager.cs — malzeme, silah, upgrade satin alma (server-auth)
-- [ ] PlayerInventory.cs — NetworkVariable ile envanter
-- [ ] UpgradeSO + UpgradeManager.cs (kalici + round bazli + tuketime dayali)
-- [ ] SafeSystem.cs — kasa obje, para depolama
-
-**Alperen (UI/UX):**
-- [ ] Dukkan UI tasarimi (tab'li: malzeme, silah, upgrade)
-- [ ] Envanter UI (oyuncunun uzerindekiler)
-- [ ] Restoran yerlestirme modu UI (slot highlight, onay)
-- [ ] Upgrade tree/listesi gorseli
-
-**Tuna (Dev):**
-- [ ] Buzdobali sistemi (IngredientStorage.cs — kapasite, stok yonetimi)
-- [ ] Malzeme alis → buzdobabina koyma → buzdobabindan alma akisi
-- [ ] Restoran yerlestirme modu server logic (PlaceItemRpc, RemoveItemRpc)
-
-**Alperen (3D):**
-- [ ] Dukkan ortami modeli
-- [ ] Silah modelleri (tabanca, pompali, tava — Faz 5'e hazirlik)
-
----
-
-### Sprint 4: UI Polish & Ses Temeli (1-2 Hafta)
-
-> Amac: Oyunu oynanabilir hale getir (game feel)
-
-**Alperen (UI/UX) — Ana Odak:**
-- [ ] Tum panellere gec/kapa animasyonu ekle (DOTween veya Unity Animation)
-- [ ] Buton hover/press efektleri
-- [ ] Async islemlerde yukleniyor gostergesi + buton deaktif
-- [ ] Hata mesajlari (toast notification sistemi)
-- [ ] Renk koru dostu alternatifler (icon + renk kombinasyonu)
-- [ ] Skor tablosu / round ozeti ekrani
-- [ ] **YENİ: Temel onboarding/tutorial** — Ilk oyunda context-sensitive ipuclari ("E ile malzeme al", "Pisirme istasyonuna birak" vb.)
-- [ ] **YENİ: Playtest feedback formu** (Google Form, 5-10 soru)
-
-**Alperen (Ses):**
-- [ ] Temel ses efektleri kaynak bul/olustur:
-  - UI tiklama, basari, hata sesleri
-  - Yemek pisirme sesleri (cizirdama, firin, kesme)
-  - Para kazanma sesi
-  - Faz gecis sesi
-- [ ] Muzik track'leri kaynak bul:
-  - Menu muzigi
-  - Gunduz fazi muzigi (hafif, enerjik)
-  - Gece fazi muzigi (gerilimli, karanlik)
-- [ ] AudioManager.cs (singleton, ses seviyesi kontrolu)
-
-**Tuna (Dev):**
-- [ ] Itibar sistemi temeli (ReputationManager.cs — NetworkVariable, formul)
-- [ ] Itibar degisim event'leri (GameEvents'e ekle)
-- [ ] Musteri spawn sikligi itibara bagli hale getir
-
----
-
-### Sprint 5: Gece Fazi — Combat Temeli (3 Hafta)
-
-> Amac: Gece fazinin temel mekanigini olustur
-
-**Tuna (Dev) — Combat Core:**
-- [ ] WeaponSO veri yapisi (hasar, menzil, fire rate, spread, mermi)
-- [ ] WeaponSystem.cs (equip, ates, reload — NetworkBehaviour)
-- [ ] CombatManager.cs (server-side hit detection, hasar hesaplama)
-- [ ] HealthSystem.cs (NetworkVariable HP, olum, respawn timer)
-- [ ] Projectile.cs (NetworkObject — hitscan + fiziksel mermi)
-
-**Alperen (Dev) — Player Controller:**
-- [ ] NightMovement.cs (3rd person shooter hareketi, kameraya gore yon)
-- [ ] NightCameraController.cs (3rd person follow + mouse look)
-- [ ] Input Action Map swap (DayPhase ↔ NightPhase)
-- [ ] Cursor lock/unlock faz gecisinde
-
-**Alperen (UI/UX):**
-- [ ] Nisan UI (CrosshairUI)
-- [ ] Saglik gostergesi (HealthBarUI)
-- [ ] Mermi sayaci
-- [ ] Hasar sayisi (world-space DamageNumber)
-- [ ] Kill feed / bildirim
-
-**Alperen (3D):**
-- [ ] Gece arenasi / sehir ortami modelleme
-- [ ] Silah modelleri detaylandirma
-- [ ] Karakter silah tutma animasyonlari (varsa asset store'dan)
-
----
-
-### Sprint 6: Gece Fazi — Soygun & Ileri Mekanikler (2 Hafta)
-
-> Amac: Soygun mekaniği ve ileri mekanikler
-
-**Tuna (Dev):**
-- [ ] HeistManager.cs (kasa etkilesim, para calma)
-- [ ] DroppedMoney.cs (olunce para dusurme — NetworkObject)
-- [ ] SpectatorSystem.cs (olum sonrasi izleme)
-- [ ] Respawn sistemi (timer + spawn noktasi)
-
-**Alperen (Dev):**
-- [ ] Para tasima mekanigi (calan oyuncu yavaslar)
-- [ ] Sahte musteri gonderme sistemi (FakeCustomerSystem)
-- [ ] Player siniflari (Chef, Runner, Fighter) — SO-driven bonus
-- [ ] Kazanma kosulu kontrolu (%70-%30 itibar)
-- [ ] Game Over ekrani
-
-**Alperen (3D/VFX):**
-- [ ] Para objesi modeli
-- [ ] Ates, duman, patlama partikulleri
-- [ ] Hasar efektleri
-- [ ] Faz gecis efekti
-
----
-
-### Sprint 7: Connection & Polish (2 Hafta)
-
-> Amac: Baglanti guvenirliligi ve genel polish
-
-**Tuna (Dev):**
-- [ ] ConnectionManager.cs (state machine — Faz 8)
-- [ ] Graceful disconnect (oyuncu duserse)
-- [ ] Reconnection destegi (mumkunse)
-- [ ] Hata mesajlari (timeout, connection lost)
-
-**Alperen (Dev + UI/UX):**
-- [ ] Tum UI ekranlarinin son polish'i
-- [ ] Ayarlar ekrani (ses, grafik, kontrol)
-- [ ] Tutorial / onboarding akisi
-- [ ] Performans optimizasyonu (object pooling, LOD)
-
-**Beraber:**
-- [ ] Playtest — en az 4 kisilik test
-- [ ] SO degerleriyle balance tuning
-- [ ] Bug fixing
-
----
-
-## Oncelik Matrisi
-
-```
-ACIL & ONEMLI (Simdi Yap)
-├── Sprint 0: Bug fix'ler
-├── Sprint 1: Siparis sistemi (Faz 3 bitirmek)
-└── Art style belirleme (Sprint 2 oncesi karar)
-
-ONEMLI (Yakin Gelecek)
-├── Sprint 2: Gorsel kimlik + restoran ortami
-├── Sprint 3: Ekonomi sistemi
-└── Sprint 4: UI polish + ses
-
-GEREKLI (Orta Vade)
-├── Sprint 5: Gece fazi combat
-├── Sprint 6: Soygun + ileri mekanikler
-└── Sprint 7: Connection + polish
-
-OPSIYONEL (Gec Vade)
-├── Otomatik test altyapisi
-├── CI/CD build pipeline
-├── Host migration
-└── Mobil platform destegi
-```
-
----
-
-## Tuna Icin Ozel Notlar
-
-Tuna'nin su ana kadarki katkisi (Customer/Restaurant sistemi) yuksek kalitede. `CustomerAgent.cs` ve `Restaurant.cs` projenin en iyi yazilmis dosyalari arasinda. Oneriler:
-
-1. **Daha genis sorumluluk al:** Alperen 3 rol tasiyor. Tuna'nin combat, ekonomi veya network tarafinda daha aktif olmasi gerekiyor.
-2. **LobbyManager refactoru iyi bir baslangiç:** En cok sorun olan dosya — async pattern'leri duzelterek buyuk etki yaratabilir.
-3. **Combat sistemi Tuna'ya uygun:** Server-side hit detection, hasar hesaplama gibi backend-agirlikli isler.
-4. **Siparis sistemi oncelikli:** CustomerAgent zaten var, siparis mekanigini eklemek dogal uzanti.
-
-## Alperen Icin Ozel Notlar
-
-1. **3D asset uretimi darbogazdir:** Oyunun gorunumu tamamen Alperen'e bagli. Art style kararini erken ver.
-2. **UI/UX ikinci darbogazdir:** Her yeni ozellik yeni UI gerektiriyor. UI framework/tema sistemi kur bir kere, sonra hizli uret.
-3. **Developer rolunü minimize et (mumkun oldukça):** Kritik core isler haricinde (PlayerInteraction, GameManager) diger kodlama islerini Tuna'ya devret.
-4. **Asset Store'dan yararlan:** Tum 3D modelleri sifirdan yapma. Placeholder veya stylized asset pack'ler zaman kazandirir.
-
----
-
-## Cevaplanan Sorular
-
-1. **Art style:** Stylized lowpoly yonelimli — Fortnite renk paleti + Overcooked basitligi. Arastirma devam ediyor.
-2. **Hedef platform:** Sadece PC. Mobil kisitlamasi yok, URP PC preset kullanilabilir.
-3. **Release tarihi:** Yok — ogrenme/portfolyo projesi. Kalite ve ogrenme oncelikli.
-4. **Tuna musaitligi:** Sorun yok, musait.
-
-## Acik Sorular
-
-5. **Ses icin kaynak:** Ozel ses mi uretilyecek, asset store mi, free kaynak mi? Ses uretimi ayri bir uzmanliktir.
-6. **Oyun nasil dagitilacak?** GitHub Releases veya itch.io oneriliyor. CI/CD build pipeline Sprint 1'de kurulmali.
-7. **Playtest grubu var mi?** 5v5 test icin en az 4-6 kisi gerek. Sprint 3 sonunda ilk playtest yapilmali.
-
----
-
-## PO/PM & Mimari Review Bulgulari (16 Nisan 2026)
-
-### Scope Cut Kararlari (2 Kisilik Ekip Icin Onerilen)
-
-Bu kararlar kesinlestirilmeli — PO olarak Alperen'in onaylamasi gerekir:
-
-| Ozellik | GDD'de | MVP'de | Oneri |
-|---------|--------|--------|-------|
-| Gunduz core loop | Detayli | Evet | Tam implement |
-| Gece combat (basit) | Detayli | Evet | Hitscan only, 1 silah tipi yeterli |
-| Ekonomi/dukkan | Detayli | Evet | Basit versiyon (malzeme + silah) |
-| Itibar sistemi | Detayli | Evet | Basit % tracking, kazanma kosulu |
-| **Sahte musteri** | Detayli | **HAYIR — KES** | Karmasik, MVP sonrasi |
-| **Oyuncu siniflari** | Detayli | **HAYIR — KES** | 3 varyant x model = agir, MVP sonrasi |
-| **Spectator modu** | Detayli | **HAYIR — KES** | Gece fazinda olunce respawn timer yeterli |
-| **Restoran yerlestirme** | Detayli | Basit | Slot sistemi var ama drag-drop UI MVP sonrasi |
-| **Upgrade tier sistemi** | Detayli | Basit | Tek tier yeterli (al/kullan), tier tree MVP sonrasi |
-
-### Playtest Plani (YENİ — eksikti)
-
-```
-Sprint 3 Sonu — Playtest #1 (Gunduz Fazi)
-├─ Katilimci: 4 kisi (2 dev + 2 arkadaslar)
-├─ Sure: 30 dk
-├─ Sorular:
-│  ├─ "Pisir → servis et → para kazan dongusunu anladin mi?"
-│  ├─ "Ne yapmam gerektigini tutorial olmadan cozdum mu?"
-│  ├─ "2 dakikalik timer dogru mu?"
-│  └─ "Eklenmesini istedigin sey?"
-└─ Cikti: 1 sayfa feedback ozeti
-
-Sprint 5 Sonu — Playtest #2 (Tam Dongu)
-├─ Katilimci: 6 kisi (5v5 hedef ama 3v3 yeterli)
-├─ Sorular:
-│  ├─ "Gece fazi eglenceli mi?"
-│  ├─ "Gunduz kazandigin para geceyi etkiliyor mu?"
-│  └─ "Kazanma kosulu (itibar) anlasilir mi?"
-└─ Cikti: Balance ayarlari icin veri
-
-Sprint 7 — Playtest #3 (Polish)
-├─ Katilimci: 8-10 kisi
-├─ Tam 5v5 test
-└─ Performans ve stabilite odakli
-```
-
-### Sprint 1 Bagimlk Duzeltmesi (YENİ — blocker bulundu)
-
-**Sorun:** Sprint 1'de Tuna OrderSystem yazarken Alperen servis akisi yaziyor — ama Alperen'in kodu Tuna'nin tanimladigi OrderData struct'ina bagimli.
-
-**Cozum:**
-1. **Sprint 0 icinde** (son 1-2 gun): Tuna `OrderData` struct'ini ve `IOrderHandler` interface'ini tanimlar
-2. **Sprint 1 Hafta 1:** Tuna CustomerAgent'a siparis mekanigi ekler, Alperen interface'e karsi stub yazar
-3. **Sprint 1 Hafta 2:** Entegrasyon — iki taraf birlestirilir
-
-### Balance Gate'leri (YENİ — eksikti)
-
-Her sprint sonunda kontrol:
-- **Sprint 3:** 4 kisi 120 saniyede 3+ siparis tamamlayabiliyor mu?
-- **Sprint 4:** Ortalama kazanc 200-500₺ arasi mi? (0 veya 5000 degilse dengesiz)
-- **Sprint 5:** Gece fazinda en az 1 basarili soygun oluyor mu?
-- **Sprint 6:** Hic bir takim hem gunduz hem gece dominant olmuyor mu?
-
-### Mimari Risk Registeri (YENİ)
-
-| Risk | Olasilik | Etki | Mitigasyon |
-|------|----------|------|-----------|
-| Late-join state sync (M1) | %100 | Kritik | Sprint 0'da fix |
-| 3 haftada combat sistemi yetersiz | %80 | Yuksek | Sprint 4'te 3rd person kamera prototipi yap |
-| Art style karari gecikir | %70 | Yuksek | Bu hafta karar ver |
-| 5v5 olcekte performans sorunu | %40 | Orta | Sprint 3'te 6+ oyuncuyla profiling |
-| Customer AI pathfinding karisik | %30 | Orta | Sprint 1'de NavMesh testi |
-
----
-
-*Bu yol haritasi 16 Nisan 2026 tarihinde projenin mevcut durumuna gore hazirlanmistir.*
-*PO/PM Review: 16 Nisan 2026 — MVP yeniden tanimlandi (Sprint 5), scope cut onerildi, playtest plani eklendi.*
-*Mimari Review: 16 Nisan 2026 — 6 yeni mimari sorun bulundu (M1-M6), 3 yanlis iddia duzeltildi (R1, R4, R7).*
+**Bir iş ne zaman hazırdır:** Kabul kriteri yazılı, beklediği işler bitmiş ve gereken tasarım kararı verilmiş.
+
+**Bir iş ne zaman biter:**
+
+- Kabul kriteri, host ve en az bir client ile denendi.
+- Kurallara sunucu karar veriyor, client sadece istek gönderiyor.
+- Ayarlanacak sayılar kodda değil, ScriptableObject'te.
+- Kural içeren işin otomatik testi var, CI yeşil.
+- Diğer geliştirici onayladı, PR `dev`'e girdi.
+- Tasarım değiştiyse GDD aynı PR'da güncellendi.
+
+## Aşama 0: Temel
+
+Bitti: lobi ve Relay altyapısı, takım, faz döngüsü, pişirme zinciri, sunucu kuralları, host çıkınca menüye dönüş, CI, otomatik testler, `dev → test` build'i.
+
+| # | İş | Kim | Bekler | Kabul kriteri |
+| --- | --- | --- | --- | --- |
+| 0.1 | İki bilgisayarda gerçek oturum | İkisi | - | Farklı ağlardaki iki kişi lobiden girer, farklı takımlarda pişirir, bir gün ve gece geçer. Host çıkınca diğeri mesajla menüye döner |
+
+**Kapı:** 0.1 sorunsuz tamamlandı. Çıkan bağlantı hataları kapatıldı.
+
+## Aşama 1: Tam gündüz
+
+Müşteri gelir, sipariş verir, oyuncu pişirip servis eder, takım para kazanır.
+
+| # | İş | Kim | Bekler | Kabul kriteri |
+| --- | --- | --- | --- | --- |
+| 1.1 | Sipariş sözleşmesi | Tuna | - | Mevcut `OrderData` müşteriye ve restorana bağlanır. Sipariş oluşturma, teslim ve iptal olayları tanımlı. Sabır her karede ağdan gönderilmez |
+| 1.2 | Müşteriler ana sahnede | Tuna | - | `Game.unity`'de iki restoranın da koltukları ve yürüme alanı var. Müşteri sadece gündüz gelir, gün bitince kalkar |
+| 1.3 | Sipariş verme ve sabır | Tuna | 1.1, 1.2 | Oturan müşteri rastgele tarif ister. Sabrı biterse ödemeden gider ve koltuk boşalır |
+| 1.4 | Tezgâhtan alıp masaya servis | Alperen | 1.1 | Yemek tezgâhtan alınır, doğru siparişe verilir. Yanlış yemek kabul edilmez. Tezgâh dolup kilitlenmez |
+| 1.5 | Ödeme | Alperen | 1.3, 1.4 | Doğru servis, tarifin fiyatını sadece o takıma bir kez ekler |
+| 1.6 | Sabit gündüz kamerası | Alperen | 1.2 | Her oyuncu kendi restoranının tamamını, bütün masaları ve istasyonları aynı anda görür. Gece kamerasına geçiş bozulmaz |
+| 1.7 | Sipariş balonu ve HUD | Alperen | 1.3 | Oyuncu kimin ne istediğini ve ne kadar beklediğini iki ekranda da görür. Bilgi sadece renkle anlatılmaz |
+| 1.8 | Gündüz ayarı | İkisi | 1.5, 1.6, 1.7 | Müşteri sayısı, sabır, pişme, yanma süresi ve tezgâh kapasitesi kapıdaki hedefe göre ayarlandı |
+
+1.1 bitince Tuna 1.3'e, Alperen 1.4'e geçer ve paralel çalışırlar.
+
+**Erken başlayabilir:** 5.1 (görsel stil kararı). Kod işini bekletmez, Aşama 2 sonuna kadar yeterlidir.
+
+**Kapı:**
+
+- 4 oyuncu, 120 saniyelik bir günde takım başına en az 3 sipariş tamamlıyor.
+- Oyunu ilk kez gören biri, sözlü yardım almadan ilk siparişini servis edebiliyor.
+- Üst üste 3 gün oynandığında sipariş, koltuk veya tezgâh takılı kalmıyor.
+
+## Aşama 2: Gece prototipi
+
+Amaç bitmiş bir sistem değil, bir cevap. Küplerle, tek haritada, gerekirse atılacak kodla yapılır.
+
+| # | İş | Kim | Bekler | Kabul kriteri |
+| --- | --- | --- | --- | --- |
+| 2.1 | Gece kontrolü ve kamerası | Alperen | Aşama 1 | Omuz üstü kamera, fareyle bakış, kameraya göre hareket. Gündüz ve gece kontrolleri birbirine karışmaz |
+| 2.2 | Tek tabanca, can ve ölüm | Tuna | Aşama 1 | Anında isabet eden atış. İsabete ve hasara sunucu karar verir. Takım arkadaşı hasar almaz |
+| 2.3 | Yeniden doğma | Tuna | 2.2 | Ölen oyuncu bekleyip kendi tarafında doğar |
+| 2.4 | Prototip kasa | Alperen | 2.1 | Rakip restorandan para alıp kendi tarafına taşımak mümkün |
+| 2.5 | Gece oyun testi | İkisi | 2.3, 2.4 | En az 4 kişi, en az 5 gece oynar. Gözlemler yazılır |
+
+**Kapı, üç sonuçtan biri seçilir:**
+
+- **Devam:** Oyuncular kendiliğinden bir gece daha istiyor. Aşama 3'e geçilir.
+- **Değiştir:** Fikir iyi ama bir parça çalışmıyor. O parça değiştirilir ve 2.5 bir kez tekrarlanır.
+- **Vazgeç:** İki denemede de eğlenceli değil. Silahlı savaş yerine sadece gizlice çalma ve kovalama denenir, GDD güncellenir.
+
+Bu karar verilmeden silah modeli, gece haritası veya dükkân yapılmaz.
+
+## Aşama 3: Tam round
+
+Prototipte işe yarayan parçalar kalıcı hâle gelir ve iki faz paraya bağlanır.
+
+| # | İş | Kim | Bekler | Kabul kriteri |
+| --- | --- | --- | --- | --- |
+| 3.1 | Savaşın kalıcı hâli | Tuna | Aşama 2 | Atış hızı, menzil ve faz sunucuda denetlenir. Hile denemeleri otomatik testte reddedilir |
+| 3.2 | Takım kasası | Alperen | Aşama 2 | Takımın parası kasada durur. Çalınabilecek pay sınırlıdır, takım tek gecede sıfırlanmaz |
+| 3.3 | Soygun ve düşen para | Alperen | 3.1, 3.2 | Çalan taşır, ölünce düşürür, para geri alınabilir. Toplam para kendiliğinden artmaz veya kaybolmaz |
+| 3.4 | Gece haritası, küplerle | Alperen | 3.1 | İki tarafa eşit mesafe, siper ve en az iki giriş yolu |
+| 3.5 | Gece arayüzü | Alperen | 3.1 | Nişangâh, can, isabet bildirimi, taşınan para |
+| 3.6 | Faz geçişi | Tuna | 3.3 | Elde yemek, para veya açık menü varken faz değişince hiçbir şey takılı kalmaz |
+
+**Kapı:**
+
+- 4 oyuncu üç round'u kesintisiz bitiriyor.
+- Gecelerin çoğunda en az bir soygun deneniyor, savunma da bazen kazanıyor.
+- Oyuncular gündüz kazandıkları paranın geceyi etkilediğini kendileri söylüyor.
+
+## Aşama 4: Tam maç
+
+Bu aşamanın sonunda **demo özellikleri tamamdır**. Sonrasında yeni özellik eklenmez.
+
+| # | İş | Kim | Bekler | Kabul kriteri |
+| --- | --- | --- | --- | --- |
+| 4.1 | Takım malzeme stoku | Tuna | Aşama 3 | Pişirmek tarifteki malzemeyi takım stokundan düşer. Stok yoksa pişmez ve sebebi görünür |
+| 4.2 | Basit dükkân | Alperen | 4.1 | Malzeme ve bir geceliğine geçerli güçlendirme satılır. Yetersiz para ve aynı anda alım sunucuda doğru işlenir |
+| 4.3 | İtibar | Tuna | Aşama 3 | Servis, kaçan müşteri, öldürme ve ölme itibarı GDD'deki yönde değiştirir. İki takımın toplamı hep %100 |
+| 4.4 | Kazanma ve maç sonu | Tuna | 4.3 | %70'e ulaşınca son süre başlar. Rakip toparlanamazsa maç biter, sonuç ekranı gelir, lobiye dönülür |
+| 4.5 | Kopan oyuncu | Alperen | 4.4 | Biri düşünce maç sürer, elindeki para ve yemek kaybolmaz. Takım boş kalırsa maç düzgün biter |
+| 4.6 | Maç ayarı | İkisi | 4.2, 4.4 | Tarifler, fiyatlar, itibar ve süreler tam maçlarla ayarlandı |
+
+**Kapı:**
+
+- 6 kişi üç tam maçı, geliştirici müdahalesi olmadan bitiriyor.
+- Hiçbir takım sadece gündüzü veya sadece geceyi oynayarak sürekli kazanmıyor.
+- İki tarif de tercih ediliyor.
+- Oyunu durduran bilinen hata yok.
+
+## Aşama 5: Görünüş ve his
+
+| # | İş | Kim | Bekler | Kabul kriteri |
+| --- | --- | --- | --- | --- |
+| 5.1 | Görsel stil kararı | Alperen | - | Tek köşelik örnek sahne, renk paleti ve ölçü kuralı onaylandı. Yön: stilize low-poly |
+| 5.2 | Hazır asset listesi | Alperen | 5.1 | Her model ve ses için "yap" veya "hazır al" kararı. Lisansları demo ve public repo için uygun |
+| 5.3 | Restoran ve mutfak | Alperen | 5.2, Aşama 4 | Küpler kalkar. Her istasyon uzaktan ayırt edilir |
+| 5.4 | Müşteri, yemek ve silah | Alperen | 5.3 | Yemekler gündüz kamerasından tanınır. Takımlar gece ayırt edilir |
+| 5.5 | Gece haritası | Alperen | 5.3 | Siperler ve yollar Aşama 3'teki ölçüleri korur |
+| 5.6 | Ses altyapısı ve sesler | Tuna | 5.2 | Pişme, servis, para, atış, faz geçişi ve ayak sesi. Üç müzik: menü, gündüz, gece |
+| 5.7 | Arayüzün son hâli | Alperen | 5.1 | Bütün ekranlar aynı stilde. Hatalar oyuncuya anlaşılır mesajla görünür |
+| 5.8 | Ayarlar ekranı | Tuna | 5.7 | Ses, görüntü ve fare hassasiyeti kaydedilir |
+| 5.9 | İlk oyun yönlendirmesi | Tuna | 5.7 | Kısa, yerinde ipuçları. Ayrı bir eğitim bölümü yok |
+
+**Kapı:**
+
+- Oyunu ilk kez gören 4 kişi, yardım almadan bir maç bitiriyor.
+- Bir ekran görüntüsünden oyunun ne olduğu anlaşılıyor.
+- 10 oyunculu denemede hedef bilgisayarda akıcı çalışıyor. Hedef bilgisayar bu aşamanın başında yazılır.
+
+## Aşama 6: Demo yayını
+
+Sadece hata düzeltme, ayar ve yayın hazırlığı.
+
+| # | İş | Kim | Bekler | Kabul kriteri |
+| --- | --- | --- | --- | --- |
+| 6.1 | Kapalı test | İkisi | Aşama 5 | En az 8 kişi `test` build'iyle oynar, geri bildirim toplanır |
+| 6.2 | Hata ve ayar turu | İkisi | 6.1 | Oyunu durduran ve sık görülen hatalar kapandı |
+| 6.3 | itch.io sayfası | Alperen | 6.1 | Açıklama, görseller, kısa video, gereksinimler, asset ve font künyesi |
+| 6.4 | Yayın provası | Tuna | 6.2 | Hotfix, geri alma ve backsync denendi |
+| 6.5 | Yayın | İkisi | 6.3, 6.4 | İlk `test → prod` geçişi, GitHub Release ve itch.io |
+
+**Kapı:** Yayın build'ini indiren iki yabancı, birlikte bir maç bitirebiliyor.
+
+`prod`'a bu aşamadan önce hiçbir şey alınmaz.
+
+## Verilmesi gereken kararlar
+
+Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
+
+| Karar | İlk ihtiyaç | Öneri |
+| --- | --- | --- |
+| Müşteri restoranı nasıl seçer? | 1.2 | Şimdilik eşit şans. İtibar gelince itibara göre |
+| Yanlış yemek verilince ne olur? | 1.4 | Kabul edilmez, yemek elde kalır |
+| Yemek tezgâha uğramadan servis edilebilir mi? | 1.4 | Evet, tezgâh bekletme alanıdır |
+| Öldükten sonra bekleme süresi | 2.3 | Kısa başlayıp 2.5'te ayarlamak |
+| Bir gecede çalınabilecek en fazla pay | 3.2 | Kasanın küçük bir yüzdesi. GDD'deki "servis edilen yemek değerine bağlı" kuralı denendikten sonra eklenir |
+| Çalan oyuncu yavaşlar mı? | 3.3 | Evet, savunmaya şans verir |
+| İtibar değişim miktarları | 4.3 | GDD'de sadece "küçük" ve "büyük" yazıyor, sayıya çevrilmeli |
+| %70'ten sonraki son sürenin uzunluğu | 4.4 | Bir tam round |
+
+## Riskler
+
+| Risk | Neden önemli | Ne yapıyoruz | Ne zaman kapanır |
+| --- | --- | --- | --- |
+| Gece eğlenceli çıkmaz | Oyunun yarısı | Her şeyden önce ucuz prototip | Aşama 2 |
+| Kapsam büyür | Ekip iki kişi | Demo listesi ve "gireni çıkar" kuralı | Aşama 4 |
+| Görsel işler Alperen'de birikir | Tek kişi tasarım, 3D ve kod yapıyor | Erken stil kararı, hazır asset, 5. aşamada kod işleri Tuna'da | Aşama 5 |
+| Gerçek ağda sorun çıkar | Bugüne kadar sadece yerel denendi | 0.1 ve her aşama sonunda iki bilgisayarlı deneme | Her kapı |
+| 10 oyuncuda yavaşlar | Müşteri, mermi ve oyuncu aynı anda | Aşama 4'te 6 kişi, Aşama 5'te 10 kişi | Aşama 5 |
+| Oyun testine kişi bulunamaz | Kapılar 4, 6 ve 8 kişi istiyor | Aşama 1 sürerken sabit bir test grubu kurmak | Aşama 1 |
+
+**Bilinen denge sorunu:** İki tarif de 5 saniyede pişip 100 kazandırıyor. Malzeme tüketimi gelince pizza 6, burger 4 malzeme isteyecek. Bugünkü fiyatlarla pizza 40, burger 60 kâr bırakır ve kimse pizza yapmaz. 4.6'da çözülecek.
+
+## Teknik borç
+
+Oyunu durdurmaz. İlgili dosyaya dokunulduğunda yapılır.
+
+- Müşteri sahnesinin yürüme alanı (NavMesh) kaymış bir noktada duruyor. 1.2'de `Game.unity` için yeniden hazırlanır.
+- Gün sonu temizliği hem gündüz bitince hem round bitince çalışıyor. Şu an zararsız, 3.6'da tek yere alınır.
+- Karakter dokuları repo boyutunun yaklaşık dörtte üçü. 5.4'te küçültülür.
+
+## Demodan sonra
+
+Sıra, demodan gelen geri bildirimle belirlenir: sahte müşteri, oyuncu sınıfları, ek silahlar, upgrade ağacı, restoran yerleştirme, izleyici modu, tekrar bağlanma, host değişimi, rastgele olaylar.
