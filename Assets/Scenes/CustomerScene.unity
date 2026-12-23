@@ -207,7 +207,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 344913246}
-  - component: {fileID: 344913245}
   m_Layer: 0
   m_Name: RelayTestController
   m_TagString: Untagged
@@ -215,23 +214,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &344913245
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 344913244}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eff5580cc08363c42a35dc6fb63f5812, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RelayTest
-  createLobbyBtn: {fileID: 7027099954978339656}
-  listLobbiesBtn: {fileID: 7102921379101542821}
-  startGameBtn: {fileID: 7349769819620082643}
-  lobbyCodeInput: {fileID: 4936616888960092136}
-  joinByCodeBtn: {fileID: 3400032873976044371}
 --- !u!4 &344913246
 Transform:
   m_ObjectHideFlags: 0
