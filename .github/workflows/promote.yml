@@ -1,0 +1,35 @@
+name: Promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      route:
+        description: Which branch to promote
+        type: choice
+        required: true
+        options: [dev-to-test, test-to-prod]
+
+permissions: {}
+
+jobs:
+  promote:
+    name: Promote ${{ inputs.route }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Shared with back-sync.yml: only one of them moves branches at a time.
+    concurrency:
+      group: branch-flow
+      queue: max
+    permissions:
+      contents: write # push the fast-forward
+      actions: write # read CI results, start ci.yml or release.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROUTE: ${{ inputs.route }}
+        run: python3 tools/branch_flow.py promote

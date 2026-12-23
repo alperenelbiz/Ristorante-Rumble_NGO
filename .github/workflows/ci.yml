@@ -2,11 +2,13 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, test, prod]
   push:
     # dev: checks the merged result and refreshes the Library cache PRs start from.
     # test: also builds the Windows development player.
     branches: [dev, test]
+  # Promote and Back-sync start CI this way: pushes made with GITHUB_TOKEN do not trigger it.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,12 +33,16 @@ jobs:
       - name: Check project files
         run: python3 tools/check_project.py
 
+      - name: Test the branch flow script
+        run: python3 tools/test_branch_flow.py
+
       # Decided here and not with paths-ignore: a skipped job counts as passed,
       # a skipped workflow would leave a required check pending forever.
       - name: Decide whether Unity has to run
         id: changes
         env:
           # A PR checkout is a merge commit; its first parent is the target branch.
+          # Empty when started by hand, by Promote or by Back-sync: Unity then always runs.
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: |
           docs='^(docs/|Assets/Documentation/|\.vscode/|\.github/CODEOWNERS$)|\.md(\.meta)?$'

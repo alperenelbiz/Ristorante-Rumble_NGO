@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     branches: [prod]
+  # Promote starts it this way: pushes made with GITHUB_TOKEN do not trigger it.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +18,10 @@ jobs:
     name: Windows release build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read # did CI pass on test
+      pull-requests: read # is it a merged hotfix PR
     # Shared with ci.yml: all Unity jobs use one Unity account.
     concurrency:
       group: unity-license
@@ -28,21 +34,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check that prod was fast-forwarded from test
+      - name: Check that this is a promoted commit or a hotfix
         env:
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
-        run: |
-          fail() {
-            echo "::error title=prod is not a fast-forward of test::$1 See docs/CI.md."
-            exit 1
-          }
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/test ||
-            fail "Commit $GITHUB_SHA is not on test. Promote with: git push origin origin/test:prod."
-          # All zeros means the branch was just created.
-          if [[ ! "$BEFORE" =~ ^0+$ ]]; then
-            git merge-base --is-ancestor "$BEFORE" "$GITHUB_SHA" 2>/dev/null ||
-              fail "prod was at $BEFORE, which $GITHUB_SHA does not contain, so prod was force-pushed."
-          fi
+        run: python3 tools/branch_flow.py check-release
 
       - uses: ./.github/actions/unity
         id: unity
