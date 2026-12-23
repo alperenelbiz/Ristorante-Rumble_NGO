@@ -72,8 +72,9 @@ Müşteri gelir, sipariş verir, oyuncu pişirip servis eder, takım para kazan�
 | 1.3 | Sipariş verme ve sabır | Tuna | 1.1, 1.2 | Oturan müşteri rastgele tarif ister. Sabrı biterse ödemeden gider ve koltuk boşalır |
 | 1.4 | Tezgâhtan alıp masaya servis | Alperen | 1.1 | Yemek tezgâhtan alınır, doğru siparişe verilir. Yanlış yemek kabul edilmez. Tezgâh dolup kilitlenmez |
 | 1.5 | Ödeme | Alperen | 1.3, 1.4 | Doğru servis, tarifin fiyatını sadece o takıma bir kez ekler |
-| 1.6 | Sipariş balonu ve HUD | Alperen | 1.3 | Oyuncu kimin ne istediğini ve ne kadar beklediğini iki ekranda da görür. Bilgi sadece renkle anlatılmaz |
-| 1.7 | Gündüz ayarı | İkisi | 1.5, 1.6 | Müşteri sayısı, sabır ve pişme süresi kapıdaki hedefe göre ayarlandı |
+| 1.6 | Sabit gündüz kamerası | Alperen | 1.2 | Her oyuncu kendi restoranının tamamını, bütün masaları ve istasyonları aynı anda görür. Gece kamerasına geçiş bozulmaz |
+| 1.7 | Sipariş balonu ve HUD | Alperen | 1.3 | Oyuncu kimin ne istediğini ve ne kadar beklediğini iki ekranda da görür. Bilgi sadece renkle anlatılmaz |
+| 1.8 | Gündüz ayarı | İkisi | 1.5, 1.6, 1.7 | Müşteri sayısı, sabır, pişme, yanma süresi ve tezgâh kapasitesi kapıdaki hedefe göre ayarlandı |
 
 1.1 bitince Tuna 1.3'e, Alperen 1.4'e geçer ve paralel çalışırlar.
 
