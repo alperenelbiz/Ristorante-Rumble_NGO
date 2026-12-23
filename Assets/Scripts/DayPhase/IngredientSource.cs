@@ -2,7 +2,10 @@ using UnityEngine;
 
 public class IngredientSource : MonoBehaviour
 {
-    [SerializeField] private int ingredientIndex;
+    [SerializeField] private IngredientSO ingredient;
 
-    public int IngredientIndex => ingredientIndex;
+    /// <summary>Index into RecipeDatabase. -1 if no ingredient is assigned or it is not in the database.</summary>
+    public int IngredientIndex => ingredient != null && RecipeDatabase.Instance != null
+        ? RecipeDatabase.Instance.GetIngredientIndex(ingredient)
+        : -1;
 }
