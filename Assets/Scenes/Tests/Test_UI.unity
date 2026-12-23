@@ -383,7 +383,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DebugPanel
   showOnStart: 1
-  toggleKey: 282
 --- !u!4 &340789134
 Transform:
   m_ObjectHideFlags: 0
@@ -1148,7 +1147,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TestBootstrap
   autoStartHost: 1
-  autoSpawnPlayer: 1
   autoAssignTeam: 1
 --- !u!4 &782190019
 Transform:
