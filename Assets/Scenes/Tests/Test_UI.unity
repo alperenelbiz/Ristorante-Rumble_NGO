@@ -2178,7 +2178,7 @@ GameObject:
   - component: {fileID: 1532678345}
   - component: {fileID: 1532678344}
   - component: {fileID: 1532678343}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: ServingCounter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2275,7 +2275,7 @@ GameObject:
   - component: {fileID: 1558452333}
   - component: {fileID: 1558452332}
   - component: {fileID: 1558452331}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: CookingStation_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2638,7 +2638,7 @@ GameObject:
   - component: {fileID: 1662766767}
   - component: {fileID: 1662766766}
   - component: {fileID: 1662766765}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3389,7 +3389,7 @@ GameObject:
   - component: {fileID: 1976700688}
   - component: {fileID: 1976700687}
   - component: {fileID: 1976700686}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: IngredientSource_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
