@@ -297,7 +297,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 2
+  ingredient: {fileID: 11400000, guid: fdb1495f8c521a348b158861be206053, type: 2}
 --- !u!1 &140582993
 GameObject:
   m_ObjectHideFlags: 0
@@ -959,7 +959,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 0
+  ingredient: {fileID: 11400000, guid: 7dff38ce2a386334db6a596c49f189e4, type: 2}
 --- !u!1 &317736790
 GameObject:
   m_ObjectHideFlags: 0
@@ -2425,7 +2425,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 2
+  ingredient: {fileID: 11400000, guid: fdb1495f8c521a348b158861be206053, type: 2}
 --- !u!1 &853667168
 GameObject:
   m_ObjectHideFlags: 0
@@ -3252,7 +3252,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 0
+  ingredient: {fileID: 11400000, guid: 7dff38ce2a386334db6a596c49f189e4, type: 2}
 --- !u!1 &1157262247
 GameObject:
   m_ObjectHideFlags: 0
@@ -3300,7 +3300,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 3
+  ingredient: {fileID: 11400000, guid: 99a48b4aacbcfbc41885fe5dffe6342b, type: 2}
 --- !u!21 &1210000001
 Material:
   serializedVersion: 8
@@ -3836,7 +3836,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 1
+  ingredient: {fileID: 11400000, guid: d18c5d99b4c7c8144927338e29102978, type: 2}
 --- !u!65 &1220000001
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -9206,7 +9206,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 1
+  ingredient: {fileID: 11400000, guid: d18c5d99b4c7c8144927338e29102978, type: 2}
 --- !u!1 &1707517618
 GameObject:
   m_ObjectHideFlags: 0
@@ -10612,7 +10612,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 3
+  ingredient: {fileID: 11400000, guid: 99a48b4aacbcfbc41885fe5dffe6342b, type: 2}
 --- !u!1 &2019209021
 GameObject:
   m_ObjectHideFlags: 0

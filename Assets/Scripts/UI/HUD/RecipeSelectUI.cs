@@ -1,4 +1,3 @@
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -45,14 +44,10 @@ public class RecipeSelectUI : MonoBehaviour
             Close();
     }
 
-    public void Open(CookingStation station)
+    public void Open(CookingStation station, PlayerInteraction player)
     {
         currentStation = station;
-
-        // W8 — null-check chain
-        var nm = NetworkManager.Singleton;
-        if (nm == null || nm.LocalClient == null || nm.LocalClient.PlayerObject == null) return;
-        playerInteraction = nm.LocalClient.PlayerObject.GetComponent<PlayerInteraction>();
+        playerInteraction = player;
 
         // Clear old buttons
         foreach (Transform child in buttonContainer)
@@ -100,9 +95,10 @@ public class RecipeSelectUI : MonoBehaviour
     {
         if (!panel.activeSelf) return;
 
-        // Close on Escape, or when the station is gone or already in use
+        // Close on Escape, when the station is gone or in use, or when the player left it
         bool cancelled = cancelAction != null && cancelAction.WasPressedThisFrame();
-        if (cancelled || currentStation == null || !currentStation.IsIdle)
+        if (cancelled || currentStation == null || !currentStation.IsIdle ||
+            playerInteraction == null || !playerInteraction.IsInReach(currentStation.transform.position))
             Close();
     }
 }

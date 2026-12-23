@@ -62,7 +62,7 @@ public class DayPhaseHUD : MonoBehaviour
     {
         var nm = NetworkManager.Singleton;
         if (nm == null || !nm.IsListening) return;
-        if (TeamManager.Instance == null || EconomyManager.Instance == null) return;
+        if (TeamManager.Instance == null || EconomyManager.Instance == null || !EconomyManager.Instance.IsSpawned) return;
 
         int team = TeamManager.Instance.GetPlayerTeam(nm.LocalClientId);
         if (team == -1 || team == shownTeam) return;

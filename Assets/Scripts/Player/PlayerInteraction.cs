@@ -126,7 +126,9 @@ public class PlayerInteraction : NetworkBehaviour
         if (station.IsIdle)
         {
             if (RecipeSelectUI.Instance != null)
-                RecipeSelectUI.Instance.Open(station);
+                RecipeSelectUI.Instance.Open(station, this);
+            else
+                Debug.LogWarning("[PlayerInteraction] No active RecipeSelectUI in the scene");
         }
         else if (station.IsDone)
         {
@@ -151,6 +153,12 @@ public class PlayerInteraction : NetworkBehaviour
     {
         if (!IsCarrying)
             PickUpIngredientRpc(source.IngredientIndex);
+    }
+
+    /// <summary>Same limit the server checks, so UI can close once a request would be refused.</summary>
+    public bool IsInReach(Vector3 targetPos)
+    {
+        return Vector3.Distance(transform.position, targetPos) <= interactRange * PROXIMITY_TOLERANCE;
     }
 
     private static bool IsDayPhase()

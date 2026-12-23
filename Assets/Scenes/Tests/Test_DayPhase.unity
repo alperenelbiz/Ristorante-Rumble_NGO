@@ -1525,7 +1525,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 0
+  ingredient: {fileID: 11400000, guid: d18c5d99b4c7c8144927338e29102978, type: 2}
 --- !u!65 &750895083
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1684,7 +1684,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51ad1b7ca0bd1e448b9a52937fdf3964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSource
-  ingredientIndex: 1
+  ingredient: {fileID: 11400000, guid: fdb1495f8c521a348b158861be206053, type: 2}
 --- !u!65 &1015050521
 BoxCollider:
   m_ObjectHideFlags: 0
