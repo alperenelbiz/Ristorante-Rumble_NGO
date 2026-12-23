@@ -450,7 +450,6 @@ Assets/Data/
 ## 11. Özellik Yol Haritası
 
 > TECH_ARCHITECTURE.md §9 ile hizalı 10 fazlı plan. Detaylı açıklamalar orada.
-> Arşiv: [PHASE3_GAMEFLOW_ROADMAP.md](./Documentation/Archive/PHASE3_GAMEFLOW_ROADMAP.md) — Faz 2 detaylı geliştirme geçmişi
 
 ### Faz 0: Network & Lobby Altyapısı ✅ TAMAMLANDI
 - [x] NetworkManager + UnityTransport

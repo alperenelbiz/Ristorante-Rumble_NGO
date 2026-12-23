@@ -1002,11 +1002,8 @@ ROUND DÖNGÜSÜ:
 | Doküman | Konum | İçerik |
 |---------|-------|--------|
 | **PROJECT_ARCHITECTURE.md** | `Assets/` | Oyun tasarım detayları (GDD): ekonomi formülleri, itibar sistemi, sahte müşteri akışı, kazanma koşulu, sınıf bonusları |
-| **MULTIPLAYER_ROADMAP.md** | `Assets/Documentation/Archive/` | Arşiv — Faz 0-2 geliştirme geçmişi, tamamlanan adımlar |
-| **PHASE3_GAMEFLOW_ROADMAP.md** | `Assets/Documentation/Archive/` | Arşiv — Faz 2 detaylı implementasyon planı (code snippets) |
-| **NETCODE_ARCHITECTURE.md** | `Assets/Documentation/Archive/` | Arşiv — NGO API cookbook (NetworkVariable, RPC, spawn örnekleri) |
 
-**Not:** Aktif geliştirme için sadece `TECH_ARCHITECTURE.md` + `PROJECT_ARCHITECTURE.md` yeterli. Arşiv dokümanları referans amaçlıdır.
+**Not:** Aktif geliştirme için sadece `TECH_ARCHITECTURE.md` + `PROJECT_ARCHITECTURE.md` yeterli.
 
 ---
 
