@@ -1,3 +1,4 @@
+using RistoranteRumble;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -5,7 +6,6 @@ public class CookingStation : NetworkBehaviour
 {
     [SerializeField] private CookingStationType stationType;
     [SerializeField] private int stationId;
-    [SerializeField] private int teamId;
     [SerializeField] private DayPhaseSettingsSO settings;
 
     public NetworkVariable<CookingStationData> StationState = new(
@@ -15,16 +15,22 @@ public class CookingStation : NetworkBehaviour
 
     public CookingStationType StationType => stationType;
     public int StationId => stationId;
-    public int TeamId => teamId;
+    public int TeamId => restaurant != null ? restaurant.TeamId : -1;
     public bool IsIdle => StationState.Value.Status == CookingStatus.Idle;
     public bool IsCooking => StationState.Value.Status == CookingStatus.Cooking;
     public bool IsDone => StationState.Value.Status == CookingStatus.Done;
     public bool IsBurned => StationState.Value.Status == CookingStatus.Burned;
 
+    private Restaurant restaurant;
     private float burnTimer;
     private float syncTimer;
     private const float SYNC_INTERVAL = 0.1f;
     private float localProgress;
+
+    private void Awake()
+    {
+        restaurant = GetComponentInParent<Restaurant>();
+    }
 
     public override void OnNetworkSpawn()
     {
@@ -77,7 +83,7 @@ public class CookingStation : NetworkBehaviour
                 Status = CookingStatus.Done
             };
             burnTimer = settings.burnTimeAfterDone;
-            GameEvents.CookingCompleted(teamId, stationId, state.RecipeIndex);
+            GameEvents.CookingCompleted(TeamId, stationId, state.RecipeIndex);
             Debug.Log($"[CookingStation] Station {stationId} done — recipe {state.RecipeIndex}");
             return;
         }
@@ -137,7 +143,7 @@ public class CookingStation : NetworkBehaviour
 
         localProgress = 0f;
         syncTimer = 0f;
-        GameEvents.CookingStarted(teamId, stationId);
+        GameEvents.CookingStarted(TeamId, stationId);
         Debug.Log($"[CookingStation] Station {stationId} started cooking recipe {recipeIndex}");
     }
 
