@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using Unity.Netcode;
 using UnityEngine.TestTools;
@@ -144,6 +145,25 @@ namespace RistoranteRumble.Tests
             own.OnOrdersChanged -= Count;
 
             Assert.That(changes, Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator DuplicateListEntry_ShowsOnceAndLeavesNoGhost()
+        {
+            own.TryCreateOrder(CUSTOMER, PIZZA, PATIENCE);
+            own.TryCreateOrder(OTHER_CUSTOMER, BURGER, PATIENCE);
+            own.TryGetOrder(CUSTOMER, out var order);
+            var syncedList = (NetworkList<OrderData>)typeof(Restaurant)
+                .GetField("_openOrders", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(own);
+
+            syncedList.Add(order);
+            Assert.That(own.OrderCount, Is.EqualTo(2), "shown twice");
+
+            Assert.That(own.TryCompleteOrder(CUSTOMER, PIZZA), Is.True);
+            Assert.That(own.TryGetOrder(CUSTOMER, out _), Is.False, "ghost order");
+            Assert.That(own.OrderCount, Is.EqualTo(1));
+            Assert.That(own.GetOrder(0).CustomerId, Is.EqualTo(OTHER_CUSTOMER));
+            yield break;
         }
     }
 }
