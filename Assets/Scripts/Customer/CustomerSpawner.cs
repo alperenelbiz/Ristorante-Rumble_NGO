@@ -16,6 +16,7 @@ namespace RistoranteRumble
 
         [Header("Placement")]
         [SerializeField] private Transform[] spawnPoints;
+        [SerializeField] private Transform exitPoint;
 
         private readonly List<NetworkObject> _alive = new List<NetworkObject>();
         private Coroutine _spawnLoop;
@@ -68,6 +69,8 @@ namespace RistoranteRumble
         {
             var spawnT = ChooseSpawnPoint();
             var no = Instantiate(customerPrefab, spawnT.position, spawnT.rotation);
+            if (no.TryGetComponent(out CustomerAgent customer))
+                customer.SetExitPoint(exitPoint);
             no.Spawn(true); // server spawns; visible to all clients
 
             _alive.Add(no);
