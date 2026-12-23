@@ -27,9 +27,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # A deploy key on the ruleset bypass list. Without it the job pushes with GITHUB_TOKEN,
+          # which protected branches refuse.
+          ssh-key: ${{ secrets.BRANCH_FLOW_KEY }}
 
       - name: Fast-forward
         env:
           GH_TOKEN: ${{ github.token }}
+          PUSH_STARTS_RUNS: ${{ secrets.BRANCH_FLOW_KEY != '' }}
           ROUTE: ${{ inputs.route }}
         run: python3 tools/branch_flow.py promote

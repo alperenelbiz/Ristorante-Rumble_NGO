@@ -1,10 +1,10 @@
 name: Back-sync
 
-# Like branch-rules.yml: runs the version on dev and never runs code from the PR.
+# A push covers merged PRs too. On dev it finishes a back-sync whose conflict a sync/* PR
+# resolved; otherwise it finds nothing to do.
 on:
-  pull_request_target:
+  push:
     branches: [dev, test, prod]
-    types: [closed]
   workflow_dispatch:
 
 permissions: {}
@@ -12,11 +12,6 @@ permissions: {}
 jobs:
   back-sync:
     name: Back-sync
-    # A PR into dev matters only when it resolved a back-sync conflict.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged &&
-      (github.event.pull_request.base.ref != 'dev' || startsWith(github.event.pull_request.head.ref, 'sync/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # Shared with promote.yml: only one of them moves branches at a time.
@@ -30,9 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: dev # always the script on dev, whatever branch was pushed
           fetch-depth: 0
+          # A deploy key on the ruleset bypass list. Without it the job pushes with GITHUB_TOKEN,
+          # which protected branches refuse.
+          ssh-key: ${{ secrets.BRANCH_FLOW_KEY }}
 
       - name: Merge prod into test and test into dev
         env:
           GH_TOKEN: ${{ github.token }}
+          PUSH_STARTS_RUNS: ${{ secrets.BRANCH_FLOW_KEY != '' }}
         run: python3 tools/branch_flow.py back-sync
