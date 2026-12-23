@@ -125,12 +125,17 @@ def retry(action, attempts: int = 4):
 
 
 def ensure_run(github: GitHub, workflow: str, branch: str, sha: str) -> bool:
-    """Pushes made with GITHUB_TOKEN start no workflow, so start it here, once per commit."""
+    """Pushes made with GITHUB_TOKEN start no workflow, so start it here, once per commit.
+
+    A push made with the deploy key does start it, but the run takes a moment to show up.
+    """
     if not has_file(sha, f".github/workflows/{workflow}"):
         print(f"{branch} has no {workflow} yet, nothing to start.")
         return False
-    if github.runs(workflow, branch, sha):
-        return False
+    for _ in range(6 if os.environ.get("PUSH_STARTS_RUNS") == "true" else 1):
+        if github.runs(workflow, branch, sha):
+            return False
+        time.sleep(5)
     retry(lambda: github.dispatch(workflow, branch))
     print(f"Started {workflow} on {branch}.")
     return True
@@ -278,9 +283,7 @@ def ask_for_manual_merge(github: GitHub, up: str, down: str, tips: dict[str, str
     raise Refused(f"{reason}\nThe commands to resolve it are in the open issue \"{title}\".")
 
 
-def back_sync(github: GitHub, ref: str) -> None:
-    if ref != "refs/heads/dev":
-        raise Refused("Run Back-sync from dev: gh workflow run back-sync.yml --ref dev")
+def back_sync(github: GitHub) -> None:
     for _ in range(5):
         tips = fetch()
         planned = dict(tips)
@@ -367,7 +370,7 @@ def main(args: list[str]) -> int:
         elif command == "promote":
             promote(GitHub(env["GITHUB_REPOSITORY"]), env["ROUTE"], env["GITHUB_REF"])
         elif command == "back-sync":
-            back_sync(GitHub(env["GITHUB_REPOSITORY"]), env["GITHUB_REF"])
+            back_sync(GitHub(env["GITHUB_REPOSITORY"]))
         elif command == "check-release":
             check_release(
                 GitHub(env["GITHUB_REPOSITORY"]), env["GITHUB_REF"], env["GITHUB_SHA"], env.get("BEFORE", "")

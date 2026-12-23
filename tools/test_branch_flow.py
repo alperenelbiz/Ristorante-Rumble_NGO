@@ -182,7 +182,7 @@ class FlowTest(unittest.TestCase):
         flow.check_pr(base, head, self.tip(head), "7")
 
     def back_sync(self):
-        return self.quiet(flow.back_sync, self.github, DEV)
+        return self.quiet(flow.back_sync, self.github)
 
     def promote(self, route):
         return self.quiet(flow.promote, self.github, route, DEV)
@@ -353,7 +353,7 @@ class BackSync(FlowTest):
         self.push_commit("dev", "dev.txt")
         sha = self.hotfix("hot\n", "game.txt")
         before = self.tips()
-        self.refused("prod does not merge cleanly into test", flow.back_sync, self.github, DEV)
+        self.refused("prod does not merge cleanly into test", flow.back_sync, self.github)
         self.assertEqual(self.tips(), before)
         self.assertEqual(self.tip("sync/prod-to-test"), before["test"])
         self.assertIn("game.txt", self.github.issues[1]["body"])
@@ -361,7 +361,7 @@ class BackSync(FlowTest):
         # A re-run keeps work on the sync branch and does not open a second issue.
         self.branch("sync/prod-to-test", "sync/prod-to-test", ("work.txt", "work\n"))
         work = self.tip("sync/prod-to-test")
-        self.refused("does not merge cleanly", flow.back_sync, self.github, DEV)
+        self.refused("does not merge cleanly", flow.back_sync, self.github)
         self.assertEqual((self.tip("sync/prod-to-test"), len(self.github.issues)), (work, 1))
 
         self.resolve(self.github.issues[1]["body"], "test")
@@ -373,7 +373,7 @@ class BackSync(FlowTest):
         self.push_commit("dev", text="dev\n")
         sha = self.hotfix("hot\n", "game.txt")
         before = self.tips()
-        self.refused("test does not merge cleanly into dev", flow.back_sync, self.github, DEV)
+        self.refused("test does not merge cleanly into dev", flow.back_sync, self.github)
         self.assertEqual(self.tips(), before)
         self.resolve(self.github.issues[1]["body"], "dev")
         self.back_sync()
@@ -384,9 +384,9 @@ class BackSync(FlowTest):
     def test_squashed_resolution_is_reported_again(self):
         self.push_commit("test", text="test\n")
         self.hotfix("hot\n", "game.txt")
-        self.refused("cleanly", flow.back_sync, self.github, DEV)
+        self.refused("cleanly", flow.back_sync, self.github)
         self.resolve(self.github.issues[1]["body"], "test", squash=True)
-        self.refused("cleanly", flow.back_sync, self.github, DEV)
+        self.refused("cleanly", flow.back_sync, self.github)
         self.assertEqual(len(self.github.open_issues()), 1)
 
     def test_target_moved_before_the_push(self):
@@ -412,7 +412,7 @@ class BackSync(FlowTest):
         hook.write_text('#!/bin/sh\ncase "$1" in refs/heads/sync/*) exit 0;; esac\necho protected >&2; exit 1\n')
         hook.chmod(0o755)
         before = self.tips()
-        self.refused("(?s)refused the back-sync push.*protected", flow.back_sync, self.github, DEV)
+        self.refused("(?s)refused the back-sync push.*protected", flow.back_sync, self.github)
         self.assertEqual(self.tips(), before)
         self.assertEqual(self.tip("sync/prod-to-test"), before["test"])
 
@@ -485,6 +485,18 @@ class Release(FlowTest):
                 self.assertLess(self.count("prod"), self.count("test"))
                 self.assertLess(self.count("test"), self.count("dev"))
         self.assertEqual(released, sorted(set(released)))
+
+
+class EnsureRunTest(FlowTest):
+    def test_waits_for_the_run_a_key_push_starts(self):
+        sha = self.tip("test")
+        flow.fetch()
+        answers = [[], [], [{"conclusion": None}]]
+        with mock.patch.dict(os.environ, {"PUSH_STARTS_RUNS": "true"}), mock.patch.object(
+            self.github, "runs", side_effect=lambda *_: answers.pop(0)
+        ):
+            self.assertFalse(flow.ensure_run(self.github, "ci.yml", "test", sha))
+        self.assertEqual(self.github.started, [])
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ Fixes come down:  hotfix/* PR -> prod -> Back-sync -> test -> Back-sync -> dev
 | `test` | Promote from `dev`, or a `fix/*` PR | The same, plus a Windows 64-bit development build kept as an artifact for 3 days |
 | `prod` | Promote from `test`, or a `hotfix/*` PR | On the PR the same checks. After the move: tests, Windows 64-bit release build, GitHub Release |
 
-**These rules warn, they do not block.** GitHub Free has no branch protection or rulesets for private repositories, so a PR with a red check can still be merged and anyone with write access can still push to any branch. Look at the checks before merging. See [Enforcing the rules](#enforcing-the-rules).
+**These rules block.** The repository is public, so its rulesets are free: `dev`, `test` and `prod` take changes only through a PR with green checks, and cannot be deleted or force-pushed. See [Enforcing the rules](#enforcing-the-rules).
 
 ### How do I...
 
@@ -46,13 +46,11 @@ A documentation-only commit on `dev` is green without Unity, even if the commit 
 
 ### Back-sync
 
-Back-sync runs after a PR is merged into `prod` or `test`, and after a `sync/*` PR is merged into `dev`. It merges `prod` into `test` and `test` into `dev` as merge commits, pushes both at once and starts CI on them. If either merge conflicts, or GitHub refuses the push, it changes neither branch. It creates a `sync/*` branch and an issue with the commands, and the run is red. A clean Git merge can still be wrong for Unity scenes, so check the CI runs it started.
-
-A direct push does not start it. Run it by hand in that case.
+Back-sync runs after every push to `prod`, `test` or `dev`, merged PRs included, and does nothing when the branches are already in line. It merges `prod` into `test` and `test` into `dev` as merge commits, pushes both at once and starts CI on them. If either merge conflicts, or GitHub refuses the push, it changes neither branch. It creates a `sync/*` branch and an issue with the commands, and the run is red. A clean Git merge can still be wrong for Unity scenes, so check the CI runs it started.
 
 ### First promotion
 
-`test` and `prod` have no workflow files until the first promotion brings them. Until then a PR into them gets the Branch rules check but not CI, and a merged hotfix is not released.
+`test` and `prod` have no workflow files until the first promotion brings them. Until then no checks run on a PR into them, so it cannot be merged.
 
 1. Add the [Unity secrets](#unity-secrets). Without them CI is red and Promote refuses.
 2. Run `gh workflow run ci.yml --ref dev` and wait until it is green.
@@ -73,27 +71,21 @@ Do not move `prod` backwards. The release workflow accepts only a commit that pa
 
 ## Enforcing the rules
 
-Rulesets and branch protection [need GitHub Pro](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) for a private repository on a personal account. Only the repository owner has to upgrade. Third-party price lists say $4 a month; GitHub's own page did not show the Pro price when this was written, so check it under Settings > Billing.
-
-After upgrading, create two rulesets under Settings > Rules > Rulesets, both with enforcement **Active**:
+Two rulesets under Settings > Rules > Rulesets, both **Active**. Rulesets are free for public repositories; a private one on a personal account needs GitHub Pro.
 
 | Setting | `test` and `prod` | `dev` |
 | --- | --- | --- |
-| Restrict deletions | On | On |
-| Block force pushes | On | On |
-| Require a pull request before merging | On, 0 or 1 approvals | On, 0 or 1 approvals |
+| Restrict deletions, block force pushes | On | On |
+| Require a pull request | On, 0 approvals | On, 0 approvals |
 | Allowed merge methods | Merge | Merge, Squash |
-| Require status checks to pass | `Branch rules`, `Project integrity`, `Unity` | The same |
-| Require branches to be up to date | Off | Off |
-| Require linear history, Restrict updates | Off | Off |
-| Bypass list, mode "Always allow" | GitHub Actions, Repository admin | GitHub Actions, Repository admin |
+| Required checks | `Branch rules` | `Branch rules`, `Project integrity` |
+| Bypass list | Deploy keys | Deploy keys |
 
-Merge must stay allowed on `dev` and `test`, because a back-sync resolution needs a merge commit. Turn the rulesets on after the first promotion, when CI exists on all three branches.
+Add `Unity` to both once CI is green, and `Project integrity` to `test` and `prod` after the first promotion. Merge must stay allowed on `dev` and `test`, because a back-sync resolution needs a merge commit.
 
-Promote and Back-sync push without a PR, so they need **GitHub Actions** (app ID 15368) in the bypass list. This also lets any other workflow with `contents: write` push. Whether GitHub offers that app on a personal repository is not confirmed. If it does not:
+Promote and Back-sync push without a PR. GitHub does not let a personal repository put its Actions app on the bypass list, so they push with a deploy key that has write access: the public half is under Settings > Deploy keys, the private half is the secret `BRANCH_FLOW_KEY`. Every deploy key with write access can bypass the rules, so keep this the only one. Without the key, Back-sync falls back to an issue with the commands, and Promote stops with the push command.
 
-- Back-sync still works, through PRs: it opens the issue with the `sync/*` commands for every hotfix.
-- Promote stops with the exact `git push` command, and an admin on the bypass list runs it.
+Workflows here do not use `pull_request_target`, because GitHub blocks it in public repositories. PRs from forks get no secrets, so their Unity check fails.
 
 ## Unity secrets
 
