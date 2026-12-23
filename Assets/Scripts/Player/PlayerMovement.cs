@@ -39,6 +39,9 @@ public class PlayerMovement : NetworkBehaviour
 
         rb = GetComponent<Rigidbody>();
         animator = GetComponentInChildren<Animator>();
+        // Playback speed of the locomotion state; its default of 0 freezes the clips
+        if (animator != null)
+            animator.SetFloat("MotionSpeed", 1f);
 
         moveAction = InputSystem.actions.FindAction("Move");
         jumpAction = InputSystem.actions.FindAction("Jump");
@@ -95,6 +98,10 @@ public class PlayerMovement : NetworkBehaviour
             animator.SetFloat("Speed", hSpeed);
         }
     }
+
+    // Receivers for events in the walk, run and land clips. Footstep sounds go here later.
+    private void OnFootstep(AnimationEvent animationEvent) { }
+    private void OnLand(AnimationEvent animationEvent) { }
 
     private void GroundCheck()
     {
