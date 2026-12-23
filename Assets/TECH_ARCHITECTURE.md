@@ -320,7 +320,7 @@ Bu bölümün geri kalanı ⬜ hedef tasarımdır:
 │   │   Fırın      Tezgah     (boş)          │            │
 │   │                                         │            │
 │   │  [Slot B1]  [Slot B2]                   │            │
-│   │  Buzdolabı   Kesme Tahtası             │            │
+│   │  Buzdolabı   Izgara                    │            │
 │   │                                         │            │
 │   └─────────────────────────────────────────┘            │
 │                                                          │
