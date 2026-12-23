@@ -840,9 +840,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CustomerSpawner
   ShowTopMostFoldoutHeaderGroup: 1
   customerPrefab: {fileID: 1366707760556434783, guid: 010caf098fe2e57469971dc8e6769b36, type: 3}
-  spawnIntervalSeconds: 2
-  burstPerInterval: 2
-  maxAliveCustomers: 6
+  settings: {fileID: 11400000, guid: bbb06bdfacf27c34093dfd6180817f1a, type: 2}
   spawnPoints:
   - {fileID: 453469159}
   - {fileID: 1704359869}

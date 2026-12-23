@@ -22,7 +22,7 @@
 | Input | Input System | 1.18.0 | Yeni input framework |
 | Camera | Cinemachine | 3.1.4 | Çift kamera sistemi |
 | UI | uGUI + TextMeshPro | 2.0.0 | Kullanıcı arayüzü |
-| Navigation | AI Navigation (NavMesh) | 2.0.10 | Müşteri pathfinding. Şimdilik sadece `CustomerScene`, `Game.unity` için Aşama 1 |
+| Navigation | AI Navigation (NavMesh) | 2.0.10 | Müşteri pathfinding |
 | Testing | ParrelSync | 1.5.2 | Lokal multi-instance test |
 | Testing | Unity Test Framework | 1.6.0 | EditMode ve PlayMode testleri (`Assets/Tests`) |
 | CI | GitHub Actions | - | Proje kontrolü, derleme, testler, build ([docs/CI.md](../docs/CI.md)) |
@@ -204,7 +204,7 @@ Assets/Scripts/Data/
 ├── ✅ RecipeSO.cs
 ├── ✅ IngredientSO.cs
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
-├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi
+├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı ve aralığı
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ⬜ ReputationSettingsSO.cs           # İtibar formülleri
@@ -288,13 +288,13 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 **Manager'ı olmayan sistemler:**
 - ✅ Mutfak: `CookingStation` ve `ServingCounter` kendi durumlarını tutar
 - ✅ Restoranlar: her `Restaurant` (NetworkBehaviour) kendini statik `RestaurantRegistry` sınıfına kaydeder, kayıt sadece server'dadır
-- 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece `CustomerScene` prototipinde
+- 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece gündüz gelirler, henüz sipariş vermezler
 
 ---
 
 ## 3. Restoran Sistemi
 
-**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı ve servis tezgahı sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır, ama şimdilik sadece `CustomerScene`'dedir.
+**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve dört koltuklu iki masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır.
 
 Bu bölümün geri kalanı ⬜ hedef tasarımdır:
 
@@ -735,7 +735,7 @@ Her sistemin network authority modeli:
 | Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server hit detect yapar | ⬜ |
 | Hit Detection | **Server** | Server-side raycast/collision | Anti-cheat | ⬜ |
 | Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ⬜ |
-| Müşteri spawn | **Server** | Server spawn | NPC yönetimi | 🔶 Sadece `CustomerScene` |
+| Müşteri spawn | **Server** | Server spawn | NPC yönetimi | ✅ |
 | Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | 🔶 Müşteri henüz sipariş vermiyor |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
@@ -825,8 +825,8 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   │   ├── CookingStation_Oven, CookingStation_Grill
 │   │   ├── Tomato, Cheese, Dough, Meat (malzeme kaynakları)
 │   │   ├── ServingCounter
-│   │   ├── Table_0, Table_1 (sadece görsel, koltuk bileşeni yok)
-│   │   └── ⬜ Freezer, Seat, Safe
+│   │   ├── Table_0, Table_1 (her birinde iki Seat)
+│   │   └── ⬜ Freezer, Safe
 │   ├── Restaurant_TeamB
 │   │   └── (aynı yapı)
 │   ├── ⬜ Shops (ortada, her iki takımın erişebildiği)
@@ -837,7 +837,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   └── ⬜ Geceye özel spawn noktaları
 ├── EventSystem
 ├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
-└── ⬜ CustomerSpawner (gündüz fazında aktif)
+└── CustomerSpawner (Managers altında, gündüz fazında aktif)
 ```
 
 ---

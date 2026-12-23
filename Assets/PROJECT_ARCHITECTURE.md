@@ -118,7 +118,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 "Sonra" yazan parçalar demodan sonradır.
 
 - **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek henüz malzeme harcamaz.
-- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gelir, oturur ve gider. Sadece `CustomerScene.unity` prototipinde çalışır, `Game.unity`'ye bağlı değildir (Aşama 1).
+- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Henüz sipariş vermez (Aşama 1).
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
@@ -311,7 +311,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
 | Sipariş durumu | Server-authoritative | Orta | 🔶 `Restaurant` açık siparişleri tutar, müşteri henüz sipariş vermiyor |
 | Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
-| Müşteri spawn | Server-authoritative | Orta | 🔶 Sadece `CustomerScene` prototipinde |
+| Müşteri spawn | Server-authoritative | Orta | ✅ |
 
 ### 7.2 Network Objeler
 ```
@@ -336,7 +336,7 @@ NetworkObjects:
 │   ├── CookingStation (NetworkVariable - pişirme durumu)
 │   └── ServingCounter (NetworkList - hazır yemekler)
 │
-── 🔶 PROTOTİP (sadece CustomerScene) ─────────
+── 🔶 SİPARİŞ VERMİYOR ─────────────────────────
 
 ├── CustomerSpawner
 ├── Customer (Customer.prefab - CustomerAgent)
@@ -402,7 +402,7 @@ Scenes/
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
 
-Masalar şimdilik sadece görseldir. Üzerlerinde `SeatAnchor` yoktur.
+Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı `Environment` üzerindeki NavMeshSurface'tir. Mutfak veya masalar taşınınca yeniden bake edilir.
 
 ---
 
@@ -416,11 +416,11 @@ Prefabs/
 │   └── Armature.prefab            # Model/armature, sahnelerde kullanılmıyor
 │
 ├── Customer/
-│   ├── Customer.prefab            # Müşteri (NavMesh) — sadece CustomerScene
+│   ├── Customer.prefab            # Müşteri (NavMesh), Interactable layer'ında
 │   └── DestroyCustomer.prefab     # Müşteri çıkış noktası — sadece CustomerScene
 │
 ├── Restaurants/
-│   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor) — sadece CustomerScene
+│   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
 │
 └── UI/
     ├── LobbyItem.prefab           # Lobi listesi item
@@ -464,7 +464,7 @@ Assets/Scripts/Data/
 ├── RecipeSO.cs                    # Tarif: malzemeler, süre, istasyon, fiyat
 ├── IngredientSO.cs                # Malzeme: ad, ikon, alış fiyatı
 ├── PhaseSettingsSO.cs             # Faz süreleri, min player
-└── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi
+└── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı ve aralığı
 
 Assets/Data/
 ├── Recipes/
