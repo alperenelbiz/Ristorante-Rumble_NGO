@@ -25,10 +25,11 @@ namespace RistoranteRumble
         public ServingCounter ServingCounter => servingCounter;
 
         private NetworkList<OrderData> _openOrders;
+        private readonly List<OrderData> _ordersByCustomer = new List<OrderData>();
 
         public event System.Action OnOrdersChanged;
-        public int OrderCount => _openOrders.Count;
-        public OrderData GetOrder(int index) => _openOrders[index];
+        public int OrderCount => _ordersByCustomer.Count;
+        public OrderData GetOrder(int index) => _ordersByCustomer[index];
 
         private void Awake()
         {
@@ -37,6 +38,8 @@ namespace RistoranteRumble
 
         public override void OnNetworkSpawn()
         {
+            foreach (var order in _openOrders)
+                AddOncePerCustomer(order);
             _openOrders.OnListChanged += OnOpenOrdersChanged;
 
             RestaurantRegistry.Register(this);
@@ -45,16 +48,34 @@ namespace RistoranteRumble
         public override void OnNetworkDespawn()
         {
             _openOrders.OnListChanged -= OnOpenOrdersChanged;
+            _ordersByCustomer.Clear();
 
             RestaurantRegistry.Unregister(this);
         }
 
-        private void OnOpenOrdersChanged(NetworkListEvent<OrderData> change) => OnOrdersChanged?.Invoke();
+        private void OnOpenOrdersChanged(NetworkListEvent<OrderData> change)
+        {
+            bool changed = change.Type switch
+            {
+                NetworkListEvent<OrderData>.EventType.Add => AddOncePerCustomer(change.Value),
+                NetworkListEvent<OrderData>.EventType.Remove => _ordersByCustomer.Remove(change.Value),
+                _ => false
+            };
+            if (changed) OnOrdersChanged?.Invoke();
+        }
+
+        private bool AddOncePerCustomer(OrderData order)
+        {
+            if (FindOrder(order.CustomerId) >= 0) return false;
+
+            _ordersByCustomer.Add(order);
+            return true;
+        }
 
         public bool TryGetOrder(ulong customerId, out OrderData order)
         {
             int index = FindOrder(customerId);
-            order = index >= 0 ? _openOrders[index] : default;
+            order = index >= 0 ? _ordersByCustomer[index] : default;
             return index >= 0;
         }
 
@@ -78,7 +99,7 @@ namespace RistoranteRumble
         {
             if (!IsServer || !TryGetOrder(customerId, out var order) || order.RecipeIndex != recipeIndex) return false;
 
-            _openOrders.RemoveAt(FindOrder(customerId));
+            _openOrders.Remove(order);
             GameEvents.OrderCompleted(teamId, order);
             return true;
         }
@@ -87,15 +108,15 @@ namespace RistoranteRumble
         {
             if (!IsServer || !TryGetOrder(customerId, out var order)) return false;
 
-            _openOrders.RemoveAt(FindOrder(customerId));
+            _openOrders.Remove(order);
             GameEvents.OrderCancelled(teamId, order);
             return true;
         }
 
         private int FindOrder(ulong customerId)
         {
-            for (int i = 0; i < _openOrders.Count; i++)
-                if (_openOrders[i].CustomerId == customerId) return i;
+            for (int i = 0; i < _ordersByCustomer.Count; i++)
+                if (_ordersByCustomer[i].CustomerId == customerId) return i;
             return -1;
         }
 
