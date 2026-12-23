@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    branches: [prod]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  queue: max
+
+jobs:
+  build:
+    name: Windows release build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Shared with ci.yml: all Unity jobs use one Unity account.
+    concurrency:
+      group: unity-license
+      queue: max
+    outputs:
+      version: ${{ steps.unity.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that prod was fast-forwarded from test
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          fail() {
+            echo "::error title=prod is not a fast-forward of test::$1 See docs/CI.md."
+            exit 1
+          }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/test ||
+            fail "Commit $GITHUB_SHA is not on test. Promote with: git push origin origin/test:prod."
+          # All zeros means the branch was just created.
+          if [[ ! "$BEFORE" =~ ^0+$ ]]; then
+            git merge-base --is-ancestor "$BEFORE" "$GITHUB_SHA" 2>/dev/null ||
+              fail "prod was at $BEFORE, which $GITHUB_SHA does not contain, so prod was force-pushed."
+          fi
+
+      - uses: ./.github/actions/unity
+        id: unity
+        with:
+          unity-email: ${{ secrets.UNITY_EMAIL }}
+          unity-password: ${{ secrets.UNITY_PASSWORD }}
+          build: release
+
+  release:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The only job that can write, and it runs no third-party action.
+    permissions:
+      contents: write
+    env:
+      NAME: RistoranteRumble-${{ needs.build.outputs.version }}-windows
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.NAME }}-release
+          path: ${{ env.NAME }}
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          zip -qr "$NAME.zip" "$NAME"
+          gh release create "$TAG" "$NAME.zip" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
