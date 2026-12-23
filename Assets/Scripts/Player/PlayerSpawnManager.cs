@@ -13,7 +13,7 @@ public class PlayerSpawnManager : NetworkBehaviour
     [Header("Player Prefab")]
     [SerializeField] private GameObject playerPrefab;
 
-    private Dictionary<ulong, NetworkObject> spawnedPlayers = new();
+    private HashSet<ulong> spawnedPlayers = new();
     private int teamAIndex;
     private int teamBIndex;
 
@@ -34,8 +34,14 @@ public class PlayerSpawnManager : NetworkBehaviour
 
         NetworkManager.OnClientConnectedCallback += OnClientConnected;
         NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
+    }
 
-        // Host is already connected when scene loads, spawn immediately
+    // The host is already connected when the scene loads. Not in OnNetworkSpawn: scene objects spawn in
+    // no fixed order, and without a spawned TeamManager the host would get no team.
+    protected override void OnInSceneObjectsSpawned()
+    {
+        base.OnInSceneObjectsSpawned();
+
         if (IsHost)
             OnClientConnected(NetworkManager.LocalClientId);
     }
@@ -52,7 +58,7 @@ public class PlayerSpawnManager : NetworkBehaviour
     private void OnClientConnected(ulong clientId)
     {
         if (!IsServer) return;
-        if (spawnedPlayers.ContainsKey(clientId)) return;
+        if (spawnedPlayers.Contains(clientId)) return;
 
         TeamManager.Instance.AutoAssignPlayer(clientId);
         int team = TeamManager.Instance.GetPlayerTeam(clientId);
@@ -65,14 +71,8 @@ public class PlayerSpawnManager : NetworkBehaviour
     {
         if (!IsServer) return;
 
-        if (spawnedPlayers.TryGetValue(clientId, out var netObj))
-        {
-            if (netObj != null)
-                netObj.Despawn();
-
-            spawnedPlayers.Remove(clientId);
-        }
-
+        // NGO has already despawned the player object
+        spawnedPlayers.Remove(clientId);
         TeamManager.Instance.RemovePlayer(clientId);
         Debug.Log($"[SpawnManager] Player {clientId} disconnected and cleaned up");
     }
@@ -105,7 +105,7 @@ public class PlayerSpawnManager : NetworkBehaviour
         }
         netObj.SpawnAsPlayerObject(clientId);
 
-        spawnedPlayers[clientId] = netObj;
+        spawnedPlayers.Add(clientId);
         Debug.Log($"[SpawnManager] Player {clientId} spawned at Team {(team == TeamManager.TEAM_A ? "A" : "B")}");
     }
 }

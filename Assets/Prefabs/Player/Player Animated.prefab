@@ -1285,7 +1285,7 @@ MonoBehaviour:
   groundCheckDistance: 0.2
   groundLayer:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 128
 --- !u!114 &5183596147207184707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1302,7 +1302,7 @@ MonoBehaviour:
   interactRange: 2.5
   interactLayer:
     serializedVersion: 2
-    m_Bits: 192
+    m_Bits: 64
 --- !u!1 &4523139366846529165
 GameObject:
   m_ObjectHideFlags: 0

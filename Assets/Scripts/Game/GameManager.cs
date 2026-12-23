@@ -6,6 +6,7 @@ public class GameManager : NetworkBehaviour
     public static GameManager Instance { get; private set; }
 
     [SerializeField] private PhaseSettingsSO settings;
+    [SerializeField] private float loadTimeout = 30f; // stop waiting for lobby members who have not loaded
 
     public NetworkVariable<GameState> CurrentState = new(
         GameState.WaitingForPlayers,
@@ -24,6 +25,7 @@ public class GameManager : NetworkBehaviour
 
     // C2 — throttle PhaseTimer writes
     private float localTimer;
+    private float waitingTime;
     private float timerSyncTimer;
     private const float TIMER_SYNC_INTERVAL = 0.1f;
 
@@ -52,6 +54,9 @@ public class GameManager : NetworkBehaviour
             CurrentState.Value = GameState.WaitingForPlayers;
         else
             clientLocalTimer = PhaseTimer.Value;
+
+        // The initial sync does not raise OnValueChanged, so announce the state we start with
+        GameEvents.GameStateChanged(CurrentState.Value, CurrentState.Value);
     }
 
     public override void OnNetworkDespawn()
@@ -75,6 +80,8 @@ public class GameManager : NetworkBehaviour
 
     private void Update()
     {
+        if (!IsSpawned) return;
+
         if (IsServer)
         {
             switch (CurrentState.Value)
@@ -106,17 +113,42 @@ public class GameManager : NetworkBehaviour
 
     private void CheckMinPlayers()
     {
-        if (NetworkManager.ConnectedClientsIds.Count >= settings.minPlayersToStart)
+        waitingTime += Time.deltaTime;
+
+        // Wait for everyone who was in the lobby, but not forever for someone who never loads
+        int lobbyPlayers = LobbyManager.Instance != null ? LobbyManager.Instance.MatchPlayerCount : 0;
+        int required = waitingTime < loadTimeout
+            ? Mathf.Max(settings.minPlayersToStart, lobbyPlayers)
+            : settings.minPlayersToStart;
+
+        if (GetLoadedPlayerCount() >= required)
         {
             CurrentState.Value = GameState.Starting;
             localTimer = settings.startCountdown;
             PhaseTimer.Value = localTimer;
-            Debug.Log($"[GameManager] Min players reached, starting countdown: {settings.startCountdown}s");
+            Debug.Log($"[GameManager] Players loaded, starting countdown: {settings.startCountdown}s");
         }
+    }
+
+    // ConnectedClientsIds also counts clients that are still loading; a team is assigned after that
+    private int GetLoadedPlayerCount()
+    {
+        return TeamManager.Instance.GetTeamCount(TeamManager.TEAM_A)
+             + TeamManager.Instance.GetTeamCount(TeamManager.TEAM_B);
     }
 
     private void TickCountdown()
     {
+        if (GetLoadedPlayerCount() < settings.minPlayersToStart)
+        {
+            CurrentState.Value = GameState.WaitingForPlayers;
+            localTimer = 0f;
+            PhaseTimer.Value = 0f;
+            GameEvents.PhaseTimerUpdated(0f);
+            Debug.Log("[GameManager] Not enough players left, countdown cancelled");
+            return;
+        }
+
         localTimer -= Time.deltaTime;
         GameEvents.PhaseTimerUpdated(localTimer); // server fires at full rate
         SyncTimerThrottled();
@@ -195,7 +227,7 @@ public class GameManager : NetworkBehaviour
 
     private void EndRound()
     {
-        CurrentState.Value = GameState.RoundEnd;
+        // No RoundEnd write here: DayPhase follows in the same tick, so clients would never see it
         GameEvents.DayPhaseCleanup();
         CurrentRound.Value++;
         Debug.Log($"[GameManager] Round ended, starting round {CurrentRound.Value}");

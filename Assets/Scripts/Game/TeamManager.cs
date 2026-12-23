@@ -30,8 +30,8 @@ public class TeamManager : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        onTeamAChanged = _ => Debug.Log($"[TeamManager] TeamA count: {teamAPlayers.Count}");
-        onTeamBChanged = _ => Debug.Log($"[TeamManager] TeamB count: {teamBPlayers.Count}");
+        onTeamAChanged = change => OnTeamChanged(change, TEAM_A);
+        onTeamBChanged = change => OnTeamChanged(change, TEAM_B);
 
         teamAPlayers.OnListChanged += onTeamAChanged;
         teamBPlayers.OnListChanged += onTeamBChanged;
@@ -43,9 +43,22 @@ public class TeamManager : NetworkBehaviour
         teamBPlayers.OnListChanged -= onTeamBChanged;
     }
 
+    // Runs on every peer, so clients learn their own team too
+    private void OnTeamChanged(NetworkListEvent<ulong> change, int team)
+    {
+        Debug.Log($"[TeamManager] Team{(team == TEAM_A ? "A" : "B")} count: {GetTeamCount(team)}");
+
+        if (change.Type == NetworkListEvent<ulong>.EventType.Add)
+            GameEvents.PlayerTeamAssigned(change.Value, team);
+    }
+
     public void AutoAssignPlayer(ulong clientId)
     {
-        if (!IsServer) return;
+        if (!IsServer)
+        {
+            Debug.LogError($"[TeamManager] Player {clientId} got no team: not the server, or not spawned yet");
+            return;
+        }
 
         int team = teamAPlayers.Count <= teamBPlayers.Count ? TEAM_A : TEAM_B;
         AssignPlayerToTeam(clientId, team);
@@ -62,7 +75,6 @@ public class TeamManager : NetworkBehaviour
         else
             teamBPlayers.Add(clientId);
 
-        GameEvents.PlayerTeamAssigned(clientId, team);
         Debug.Log($"[TeamManager] Player {clientId} assigned to Team {(team == TEAM_A ? "A" : "B")}");
     }
 

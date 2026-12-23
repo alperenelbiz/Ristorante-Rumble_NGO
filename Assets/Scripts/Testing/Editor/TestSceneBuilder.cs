@@ -19,6 +19,12 @@ public static class TestSceneBuilder
     [MenuItem("Tools/Testing/Create Test_Core Scene")]
     public static void CreateTestCoreScene()
     {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(SCENE_PATH) != null &&
+            !EditorUtility.DisplayDialog("Test Scene Builder", $"Overwrite the existing scene?\n{SCENE_PATH}", "Overwrite", "Cancel"))
+            return;
+
         // Ensure directory exists
         if (!AssetDatabase.IsValidFolder("Assets/Scenes/Tests"))
         {
@@ -47,28 +53,24 @@ public static class TestSceneBuilder
         // 3. Ground Plane
         var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground";
+        ground.layer = LayerMask.NameToLayer("Ground");
         ground.transform.position = Vector3.zero;
         ground.transform.localScale = new Vector3(5f, 1f, 5f);
 
         // 4. NetworkManager
         var nmGo = new GameObject("NetworkManager");
         var nm = nmGo.AddComponent<NetworkManager>();
-        nmGo.AddComponent<UnityTransport>();
+        nm.NetworkConfig ??= new NetworkConfig();
+        nm.NetworkConfig.NetworkTransport = nmGo.AddComponent<UnityTransport>();
 
-        // Assign player prefab
+        // PlayerSpawnManager spawns the player, so NetworkConfig.PlayerPrefab stays empty
         var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB_PATH);
-        if (playerPrefab != null)
-        {
-            nm.NetworkConfig.PlayerPrefab = playerPrefab;
-            Debug.Log($"[TestSceneBuilder] Player prefab assigned: {PLAYER_PREFAB_PATH}");
-        }
-        else
-        {
+        if (playerPrefab == null)
             Debug.LogWarning($"[TestSceneBuilder] Player prefab not found at {PLAYER_PREFAB_PATH}");
-        }
 
         // 5. GameManager
         var gmGo = new GameObject("GameManager");
+        gmGo.AddComponent<NetworkObject>();
         var gm = gmGo.AddComponent<GameManager>();
         var phaseSettings = AssetDatabase.LoadAssetAtPath<PhaseSettingsSO>(PHASE_SETTINGS_PATH);
         if (phaseSettings != null)
@@ -85,10 +87,12 @@ public static class TestSceneBuilder
 
         // 6. TeamManager
         var tmGo = new GameObject("TeamManager");
+        tmGo.AddComponent<NetworkObject>();
         tmGo.AddComponent<TeamManager>();
 
         // 7. EconomyManager
         var emGo = new GameObject("EconomyManager");
+        emGo.AddComponent<NetworkObject>();
         var em = emGo.AddComponent<EconomyManager>();
         var daySettings = AssetDatabase.LoadAssetAtPath<DayPhaseSettingsSO>(DAY_SETTINGS_PATH);
         if (daySettings != null)
@@ -105,6 +109,7 @@ public static class TestSceneBuilder
 
         // 8. PlayerSpawnManager with spawn points
         var psmGo = new GameObject("PlayerSpawnManager");
+        psmGo.AddComponent<NetworkObject>();
         var psm = psmGo.AddComponent<PlayerSpawnManager>();
 
         var spawnA = new GameObject("SpawnA_1");
@@ -144,6 +149,11 @@ public static class TestSceneBuilder
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, SCENE_PATH);
         AssetDatabase.Refresh();
+
+        // NetworkObject hashes derive from the saved scene, so they are only valid after a reopen
+        scene = EditorSceneManager.OpenScene(SCENE_PATH);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
 
         Debug.Log($"[TestSceneBuilder] Test_Core scene created at {SCENE_PATH}");
         EditorUtility.DisplayDialog("Test Scene Builder", $"Test_Core scene created at:\n{SCENE_PATH}", "OK");

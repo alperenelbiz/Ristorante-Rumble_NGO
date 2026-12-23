@@ -1,18 +1,20 @@
+using RistoranteRumble;
 using Unity.Netcode;
 using UnityEngine;
 
 public class ServingCounter : NetworkBehaviour
 {
     [SerializeField] private int maxDishes = 3;
-    [SerializeField] private int teamId;
 
-    public int TeamId => teamId;
+    public int TeamId => restaurant != null ? restaurant.TeamId : -1;
 
+    private Restaurant restaurant;
     private NetworkList<int> platedDishes;
 
     private void Awake()
     {
         platedDishes = new NetworkList<int>();
+        restaurant = GetComponentInParent<Restaurant>();
     }
 
     public override void OnNetworkSpawn()

@@ -20,8 +20,7 @@ namespace RistoranteRumble
         [Header("Seated Timer")]
         [SerializeField] private float seatedDurationSeconds = 12f;
 
-        [Header("Exit / Destroy")]
-        [SerializeField] private Transform[] destroyPoints;
+        [Header("Exit")]
         [SerializeField] private float maxExitTravelSeconds = 20f;
 
         [Header("Timeouts")]
@@ -36,11 +35,10 @@ namespace RistoranteRumble
         private Restaurant _targetRestaurant;
         private float _seatSearchStart;
         private Coroutine _mainRoutine;
+        private Transform _exitPoint;
 
         private ulong _netObjectId;
 
-        private static Transform _cachedTaggedDestroyPoint;
-        private static bool _destroyPointLookedUp;
         private static readonly WaitForSeconds _seatRetryWait = new WaitForSeconds(0.5f);
 
         private void Awake()
@@ -49,8 +47,17 @@ namespace RistoranteRumble
             _animator = GetComponent<Animator>();
         }
 
+        /// <summary>Server only: call before Spawn. Without an exit point the customer despawns where it stands.</summary>
+        public void SetExitPoint(Transform exitPoint)
+        {
+            _exitPoint = exitPoint;
+        }
+
         public override void OnNetworkSpawn()
         {
+            // Off in the prefab: on clients only NetworkTransform may move the customer
+            _agent.enabled = IsServer;
+
             _netObjectId = GetComponent<NetworkObject>().NetworkObjectId;
 
             if (IsServer)
@@ -104,7 +111,7 @@ namespace RistoranteRumble
             // Seated timer
             yield return SeatedRoutine();
 
-            // Leave to destroy point and despawn
+            // Leave through the exit point and despawn
             yield return LeaveAndDespawnRoutine();
         }
 
@@ -260,24 +267,22 @@ namespace RistoranteRumble
                 _reservedSeat = null;
             }
 
-            // Pick destroy point
-            Transform destroyT = ChooseDestroyPoint();
-            if (destroyT == null)
+            if (_exitPoint == null)
             {
-                // No destroy point configured -> just despawn safely
+                // No exit point configured -> just despawn safely
                 yield return ServerDespawnNextFrame();
                 yield break;
             }
 
             _agent.isStopped = false;
-            _agent.SetDestination(destroyT.position);
+            _agent.SetDestination(_exitPoint.position);
 
             float giveUpAt = Time.time + Mathf.Max(1f, maxExitTravelSeconds);
 
             // Move until reached (or timeout)
             while (Time.time < giveUpAt)
             {
-                if (Vector3.Distance(transform.position, destroyT.position) <= arriveThreshold)
+                if (Vector3.Distance(transform.position, _exitPoint.position) <= arriveThreshold)
                 {
                     yield return ServerDespawnNextFrame();
                     yield break;
@@ -287,21 +292,6 @@ namespace RistoranteRumble
 
             // If pathing fails, force despawn
             yield return ServerDespawnNextFrame();
-        }
-
-        private Transform ChooseDestroyPoint()
-        {
-            if (destroyPoints != null && destroyPoints.Length > 0)
-                return destroyPoints[Random.Range(0, destroyPoints.Length)];
-
-            // Fallback: cache the tag lookup so it only runs once across all customers
-            if (!_destroyPointLookedUp)
-            {
-                _destroyPointLookedUp = true;
-                var tagged = GameObject.FindGameObjectWithTag("CustomerDestroyPoint");
-                _cachedTaggedDestroyPoint = tagged != null ? tagged.transform : null;
-            }
-            return _cachedTaggedDestroyPoint;
         }
 
         private IEnumerator WaitUntilReached(Vector3 target, float threshold)
@@ -350,12 +340,14 @@ namespace RistoranteRumble
         }
 
         // Guard against accessing IsServer after network teardown.
-        private void OnDestroy()
+        public override void OnDestroy()
         {
             if (IsSpawned && IsServer && _reservedSeat != null)
             {
                 _reservedSeat.ReleaseServer(_netObjectId);
             }
+
+            base.OnDestroy();
         }
     }
 }

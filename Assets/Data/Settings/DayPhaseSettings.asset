@@ -13,6 +13,4 @@ MonoBehaviour:
   m_Name: DayPhaseSettings
   m_EditorClassIdentifier: Assembly-CSharp::DayPhaseSettingsSO
   startingMoney: 200
-  maxDishesOnCounter: 3
   burnTimeAfterDone: 15
-  ingredientSourceInfinite: 1

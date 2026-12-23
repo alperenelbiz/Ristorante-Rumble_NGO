@@ -1,3 +1,4 @@
+using RistoranteRumble;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -25,6 +26,10 @@ public class PlayerInteraction : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        // Before the owner check: the server clears every player's hands, not only the host's
+        if (IsServer)
+            GameEvents.OnDayPhaseCleanup += OnDayPhaseCleanup;
+
         if (!IsOwner)
         {
             enabled = false;
@@ -38,9 +43,16 @@ public class PlayerInteraction : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
+        GameEvents.OnDayPhaseCleanup -= OnDayPhaseCleanup;
+
         interactAction = null;
         dropAction = null;
         mainCam = null;
+    }
+
+    private void OnDayPhaseCleanup()
+    {
+        CarriedItem.Value = CarriedItemData.Empty;
     }
 
     private void Update()
@@ -64,6 +76,8 @@ public class PlayerInteraction : NetworkBehaviour
 
     private void TryInteract()
     {
+        if (!IsDayPhase()) return;
+
         Collider[] hits = Physics.OverlapSphere(transform.position, interactRange, interactLayer);
         if (hits.Length == 0) return;
 
@@ -112,11 +126,14 @@ public class PlayerInteraction : NetworkBehaviour
         if (station.IsIdle)
         {
             if (RecipeSelectUI.Instance != null)
-                RecipeSelectUI.Instance.Open(station);
+                RecipeSelectUI.Instance.Open(station, this);
+            else
+                Debug.LogWarning("[PlayerInteraction] No active RecipeSelectUI in the scene");
         }
         else if (station.IsDone)
         {
-            CollectDishRpc(station.NetworkObjectId);
+            if (!IsCarrying)
+                CollectDishRpc(station.NetworkObjectId);
         }
         else if (station.IsBurned)
         {
@@ -128,7 +145,7 @@ public class PlayerInteraction : NetworkBehaviour
     {
         if (IsCarrying && CarriedItem.Value.ItemType == CarriedItemType.Dish)
         {
-            PlaceDishRpc(counter.NetworkObjectId, CarriedItem.Value.ItemIndex);
+            PlaceDishRpc(counter.NetworkObjectId);
         }
     }
 
@@ -136,6 +153,17 @@ public class PlayerInteraction : NetworkBehaviour
     {
         if (!IsCarrying)
             PickUpIngredientRpc(source.IngredientIndex);
+    }
+
+    /// <summary>Same limit the server checks, so UI can close once a request would be refused.</summary>
+    public bool IsInReach(Vector3 targetPos)
+    {
+        return Vector3.Distance(transform.position, targetPos) <= interactRange * PROXIMITY_TOLERANCE;
+    }
+
+    private static bool IsDayPhase()
+    {
+        return GameManager.Instance != null && GameManager.Instance.CurrentState.Value == GameState.DayPhase;
     }
 
     // --- Server validation helpers ---
@@ -149,7 +177,8 @@ public class PlayerInteraction : NetworkBehaviour
             return false;
         }
         int playerTeam = TeamManager.Instance.GetPlayerTeam(senderClientId);
-        if (playerTeam != stationTeamId)
+        // -1 = no team; it must not match equipment that has no restaurant
+        if (playerTeam < 0 || playerTeam != stationTeamId)
         {
             Debug.Log($"[PlayerInteraction] Team mismatch: player {senderClientId} team {playerTeam} vs station team {stationTeamId}");
             return false;
@@ -166,11 +195,28 @@ public class PlayerInteraction : NetworkBehaviour
         return dist <= interactRange * PROXIMITY_TOLERANCE;
     }
 
+    // Sources are not networked, so look for a matching one in the player's own restaurant
+    private bool HasIngredientInReach(int ingredientIndex)
+    {
+        if (TeamManager.Instance == null) return false;
+
+        var restaurant = RestaurantRegistry.GetByTeamId(TeamManager.Instance.GetPlayerTeam(OwnerClientId));
+        if (restaurant == null || restaurant.IngredientSources == null) return false;
+
+        foreach (var source in restaurant.IngredientSources)
+        {
+            if (source != null && source.IngredientIndex == ingredientIndex && ValidateProximity(source.transform.position))
+                return true;
+        }
+        return false;
+    }
+
     // --- RPCs ---
 
-    [Rpc(SendTo.Server)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void StartCookingRpc(ulong stationNetId, int recipeIndex)
     {
+        if (!IsDayPhase()) return;
         if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(stationNetId, out var netObj)) return;
         var station = netObj.GetComponent<CookingStation>();
         if (station == null || !station.IsIdle) return;
@@ -185,12 +231,16 @@ public class PlayerInteraction : NetworkBehaviour
         Debug.Log($"[PlayerInteraction] Player {OwnerClientId} started cooking recipe {recipeIndex} on station {station.StationId}");
     }
 
-    [Rpc(SendTo.Server)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void CollectDishRpc(ulong stationNetId)
     {
+        if (!IsDayPhase()) return;
         if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(stationNetId, out var netObj)) return;
         var station = netObj.GetComponent<CookingStation>();
         if (station == null || !station.IsDone) return;
+
+        // Before CollectDish: it empties the station
+        if (IsCarrying) return;
 
         // W5 — team check
         if (!ValidateTeam(OwnerClientId, station.TeamId)) return;
@@ -205,12 +255,13 @@ public class PlayerInteraction : NetworkBehaviour
         Debug.Log($"[PlayerInteraction] Player {OwnerClientId} collected dish: recipe {recipeIndex}");
     }
 
-    [Rpc(SendTo.Server)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void ClearStationRpc(ulong stationNetId)
     {
+        if (!IsDayPhase()) return;
         if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(stationNetId, out var netObj)) return;
         var station = netObj.GetComponent<CookingStation>();
-        if (station == null) return;
+        if (station == null || !station.IsBurned) return;
 
         // W5 — team check
         if (!ValidateTeam(OwnerClientId, station.TeamId)) return;
@@ -221,12 +272,16 @@ public class PlayerInteraction : NetworkBehaviour
         station.ClearStation();
     }
 
-    [Rpc(SendTo.Server)]
-    private void PlaceDishRpc(ulong counterNetId, int recipeIndex)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void PlaceDishRpc(ulong counterNetId)
     {
+        if (!IsDayPhase()) return;
         if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(counterNetId, out var netObj)) return;
         var counter = netObj.GetComponent<ServingCounter>();
         if (counter == null) return;
+
+        var carried = CarriedItem.Value;
+        if (carried.ItemType != CarriedItemType.Dish) return;
 
         // W5 — team check
         if (!ValidateTeam(OwnerClientId, counter.TeamId)) return;
@@ -234,25 +289,25 @@ public class PlayerInteraction : NetworkBehaviour
         // W6 — proximity check
         if (!ValidateProximity(netObj.transform.position)) return;
 
-        if (counter.AddDish(recipeIndex))
+        if (counter.AddDish(carried.ItemIndex))
             CarriedItem.Value = CarriedItemData.Empty;
     }
 
-    [Rpc(SendTo.Server)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void PickUpIngredientRpc(int ingredientIndex)
     {
-        if (IsCarrying) return;
+        if (!IsDayPhase() || IsCarrying) return;
 
         // W6 — bounds check
         if (RecipeDatabase.Instance == null || ingredientIndex < 0 || ingredientIndex >= RecipeDatabase.Instance.IngredientCount) return;
 
-        // TODO: proximity check skipped for MVP — infinite sources, low exploit risk
+        if (!HasIngredientInReach(ingredientIndex)) return;
 
         CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Ingredient, ItemIndex = ingredientIndex };
         Debug.Log($"[PlayerInteraction] Player {OwnerClientId} picked up ingredient {ingredientIndex}");
     }
 
-    [Rpc(SendTo.Server)]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void DropItemRpc()
     {
         CarriedItem.Value = CarriedItemData.Empty;

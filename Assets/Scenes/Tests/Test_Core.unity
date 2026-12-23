@@ -518,7 +518,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DebugPanel
   showOnStart: 1
-  toggleKey: 282
 --- !u!4 &778768174
 Transform:
   m_ObjectHideFlags: 0
@@ -546,7 +545,7 @@ GameObject:
   - component: {fileID: 1216154317}
   - component: {fileID: 1216154316}
   - component: {fileID: 1216154315}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -748,7 +747,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TestBootstrap
   autoStartHost: 1
-  autoSpawnPlayer: 1
   autoAssignTeam: 1
 --- !u!4 &1504830665
 Transform:

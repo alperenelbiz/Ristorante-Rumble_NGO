@@ -1,4 +1,3 @@
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -29,14 +28,26 @@ public class RecipeSelectUI : MonoBehaviour
         cancelAction = InputSystem.actions.FindAction("Cancel");
     }
 
-    public void Open(CookingStation station)
+    private void OnEnable()
+    {
+        GameEvents.OnGameStateChanged += OnGameStateChanged;
+    }
+
+    private void OnDisable()
+    {
+        GameEvents.OnGameStateChanged -= OnGameStateChanged;
+    }
+
+    private void OnGameStateChanged(GameState prev, GameState cur)
+    {
+        if (cur != GameState.DayPhase)
+            Close();
+    }
+
+    public void Open(CookingStation station, PlayerInteraction player)
     {
         currentStation = station;
-
-        // W8 — null-check chain
-        var nm = NetworkManager.Singleton;
-        if (nm == null || nm.LocalClient == null || nm.LocalClient.PlayerObject == null) return;
-        playerInteraction = nm.LocalClient.PlayerObject.GetComponent<PlayerInteraction>();
+        playerInteraction = player;
 
         // Clear old buttons
         foreach (Transform child in buttonContainer)
@@ -56,7 +67,7 @@ public class RecipeSelectUI : MonoBehaviour
 
             var label = btnGO.GetComponentInChildren<TMP_Text>();
             if (label != null)
-                label.text = $"{recipe.recipeName} ({recipe.cookingTime}s) - {recipe.sellPrice}₺";
+                label.text = $"{recipe.recipeName} ({recipe.cookingTime}s) - ${recipe.sellPrice}";
 
             var btn = btnGO.GetComponent<Button>();
             if (btn != null)
@@ -82,8 +93,12 @@ public class RecipeSelectUI : MonoBehaviour
 
     private void Update()
     {
-        // Close on Escape
-        if (panel.activeSelf && cancelAction != null && cancelAction.WasPressedThisFrame())
+        if (!panel.activeSelf) return;
+
+        // Close on Escape, when the station is gone or in use, or when the player left it
+        bool cancelled = cancelAction != null && cancelAction.WasPressedThisFrame();
+        if (cancelled || currentStation == null || !currentStation.IsIdle ||
+            playerInteraction == null || !playerInteraction.IsInReach(currentStation.transform.position))
             Close();
     }
 }

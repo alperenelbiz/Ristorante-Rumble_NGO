@@ -4,18 +4,16 @@ using UnityEngine;
 
 /// <summary>
 /// Auto-starts host on Play for test scenes. Drop into any test scene.
+/// Test scenes are host-only: they are not in the build list, so a client cannot sync them.
+/// Test multiplayer through MainMenu.
 /// </summary>
 public class TestBootstrap : MonoBehaviour
 {
     [SerializeField] private bool autoStartHost = true;
-    [SerializeField] private bool autoSpawnPlayer = true;
     [SerializeField] private bool autoAssignTeam = true;
 
     private IEnumerator Start()
     {
-        GameEvents.ResetAll();
-        Debug.Log("[TestBootstrap] Events reset");
-
         if (NetworkManager.Singleton == null)
         {
             Debug.LogError("[TestBootstrap] No NetworkManager in scene");
@@ -36,11 +34,6 @@ public class TestBootstrap : MonoBehaviour
             ulong localId = NetworkManager.Singleton.LocalClientId;
             TeamManager.Instance.AssignPlayerToTeam(localId, TeamManager.TEAM_A);
             Debug.Log($"[TestBootstrap] Local client {localId} assigned to TeamA");
-        }
-
-        if (autoSpawnPlayer && PlayerSpawnManager.Instance != null)
-        {
-            Debug.Log("[TestBootstrap] PlayerSpawnManager active — auto-spawn handled via OnClientConnected");
         }
 
         Debug.Log("[TestBootstrap] Host started, ready for testing");

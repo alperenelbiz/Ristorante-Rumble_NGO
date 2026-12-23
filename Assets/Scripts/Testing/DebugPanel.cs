@@ -12,7 +12,6 @@ using UnityEngine.UI;
 public class DebugPanel : MonoBehaviour
 {
     [SerializeField] private bool showOnStart = true;
-    [SerializeField] private KeyCode toggleKey = KeyCode.F1;
 
     private const float REFRESH_INTERVAL = 0.25f;
     private const float PANEL_WIDTH = 320f;
@@ -100,11 +99,6 @@ public class DebugPanel : MonoBehaviour
         CreateButton(panel.transform, "Force -> GameOver", () => ForceState(GameState.GameOver));
         CreateButton(panel.transform, "+100 TeamA Money", () => AddTeamMoney(TeamManager.TEAM_A, 100));
         CreateButton(panel.transform, "+100 TeamB Money", () => AddTeamMoney(TeamManager.TEAM_B, 100));
-        CreateButton(panel.transform, "Reset Events", () =>
-        {
-            GameEvents.ResetAll();
-            Debug.Log("[DebugPanel] Events reset");
-        });
     }
 
     private void RefreshStatus()
