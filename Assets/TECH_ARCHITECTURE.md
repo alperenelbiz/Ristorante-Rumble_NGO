@@ -657,7 +657,7 @@ Assets/
 │   │   ├── ✅ ServingCounter.cs
 │   │   ├── ✅ IngredientSource.cs
 │   │   ├── ✅ RecipeDatabase.cs
-│   │   ├── ✅ NetworkStructs.cs       # Ağdan giden struct'lar (OrderData henüz kullanılmıyor)
+│   │   ├── ✅ NetworkStructs.cs       # Ağdan giden struct'lar
 │   │   ├── ⬜ OrderSystem.cs
 │   │   └── ⬜ ShopManager.cs
 │   │
@@ -736,7 +736,7 @@ Her sistemin network authority modeli:
 | Hit Detection | **Server** | Server-side raycast/collision | Anti-cheat | ⬜ |
 | Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ⬜ |
 | Müşteri spawn | **Server** | Server spawn | NPC yönetimi | 🔶 Sadece `CustomerScene` |
-| Sipariş oluşturma | **Server** | NetworkVariable/NetworkList | Server belirler | ⬜ `OrderData` tanımlı, kullanılmıyor |
+| Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | 🔶 Müşteri henüz sipariş vermiyor |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
 | Kasa (safe) | **Server** | NetworkVariable<int> | Soygun miktarını server hesaplar | ⬜ |

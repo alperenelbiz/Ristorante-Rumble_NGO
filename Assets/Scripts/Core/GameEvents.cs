@@ -24,6 +24,9 @@ namespace RistoranteRumble
         public static event Action<int, int, int> OnCookingCompleted;
         public static event Action<int, int> OnMoneyChanged;
         public static event Action OnDayPhaseCleanup;
+        public static event Action<int, OrderData> OnOrderCreated;
+        public static event Action<int, OrderData> OnOrderCompleted;
+        public static event Action<int, OrderData> OnOrderCancelled;
 
         public static void GameStateChanged(GameState prev, GameState cur) => OnGameStateChanged?.Invoke(prev, cur);
         public static void PhaseTimerUpdated(float t) => OnPhaseTimerUpdated?.Invoke(t);
@@ -34,5 +37,8 @@ namespace RistoranteRumble
         public static void CookingCompleted(int teamId, int stationId, int recipeIndex) => OnCookingCompleted?.Invoke(teamId, stationId, recipeIndex);
         public static void MoneyChanged(int teamId, int newAmount) => OnMoneyChanged?.Invoke(teamId, newAmount);
         public static void DayPhaseCleanup() => OnDayPhaseCleanup?.Invoke();
+        public static void OrderCreated(int teamId, OrderData order) => OnOrderCreated?.Invoke(teamId, order);
+        public static void OrderCompleted(int teamId, OrderData order) => OnOrderCompleted?.Invoke(teamId, order);
+        public static void OrderCancelled(int teamId, OrderData order) => OnOrderCancelled?.Invoke(teamId, order);
     }
 }

@@ -3,13 +3,6 @@ using Unity.Netcode;
 
 namespace RistoranteRumble
 {
-    public enum OrderStatus : byte
-    {
-        Waiting = 0,
-        Completed = 1,
-        Expired = 2
-    }
-
     public enum CookingStatus : byte
     {
         Idle = 0,
@@ -27,27 +20,24 @@ namespace RistoranteRumble
 
     public struct OrderData : INetworkSerializable, IEquatable<OrderData>
     {
-        public int OrderId;
+        public ulong CustomerId;
         public int RecipeIndex;
-        public float PatienceTimer;
-        public OrderStatus Status;
+        public double ExpiresAtServerTime;
+
+        public float SecondsLeft(double serverTime) => (float)Math.Max(0, ExpiresAtServerTime - serverTime);
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
-            serializer.SerializeValue(ref OrderId);
+            serializer.SerializeValue(ref CustomerId);
             serializer.SerializeValue(ref RecipeIndex);
-            serializer.SerializeValue(ref PatienceTimer);
-            byte status = (byte)Status;
-            serializer.SerializeValue(ref status);
-            Status = (OrderStatus)status;
+            serializer.SerializeValue(ref ExpiresAtServerTime);
         }
 
         public bool Equals(OrderData other) =>
-            OrderId == other.OrderId &&
+            CustomerId == other.CustomerId &&
             RecipeIndex == other.RecipeIndex &&
-            PatienceTimer == other.PatienceTimer &&
-            Status == other.Status;
-        public override int GetHashCode() => HashCode.Combine(OrderId, RecipeIndex, PatienceTimer, Status);
+            ExpiresAtServerTime == other.ExpiresAtServerTime;
+        public override int GetHashCode() => HashCode.Combine(CustomerId, RecipeIndex, ExpiresAtServerTime);
     }
 
     public struct CookingStationData : INetworkSerializable, IEquatable<CookingStationData>
