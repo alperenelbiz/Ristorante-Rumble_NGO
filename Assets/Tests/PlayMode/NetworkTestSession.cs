@@ -75,8 +75,13 @@ public static class NetworkTestSession
 
     public static void MoveTo(Vector3 position)
     {
-        Player.GetComponent<Rigidbody>().isKinematic = true;
+        // Interpolation would show the old position for another frame, depending on the frame rate
+        var body = Player.GetComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.interpolation = RigidbodyInterpolation.None;
+        body.position = position;
         Player.transform.position = position;
+        Physics.SyncTransforms();
     }
 }
 #endif
