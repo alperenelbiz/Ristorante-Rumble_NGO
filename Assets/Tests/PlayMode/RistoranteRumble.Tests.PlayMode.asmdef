@@ -1,6 +1,6 @@
 {
     "name": "RistoranteRumble.Tests.PlayMode",
-    "rootNamespace": "",
+    "rootNamespace": "RistoranteRumble.Tests",
     "references": [
         "RistoranteRumble",
         "UnityEngine.TestRunner",

@@ -1,7 +1,10 @@
-public enum CookingStationType
+namespace RistoranteRumble
 {
-    Oven,
-    Grill,
-    CuttingBoard,
-    Any
+    public enum CookingStationType
+    {
+        Oven,
+        Grill,
+        CuttingBoard,
+        Any
+    }
 }

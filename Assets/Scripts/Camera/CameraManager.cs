@@ -1,94 +1,97 @@
 using Unity.Cinemachine;
 using UnityEngine;
 
-public class CameraManager : MonoBehaviour
+namespace RistoranteRumble
 {
-    public static CameraManager Instance { get; private set; }
-
-    [Header("Cameras")]
-    [SerializeField] private CinemachineCamera dayCamera;
-    [SerializeField] private CinemachineCamera nightCamera;
-
-    [Header("Priority")]
-    [SerializeField] private int activePriority = 10;
-    [SerializeField] private int inactivePriority = 0;
-
-    private void Awake()
+    public class CameraManager : MonoBehaviour
     {
-        // W1 — singleton guard
-        if (Instance != null && Instance != this)
+        public static CameraManager Instance { get; private set; }
+
+        [Header("Cameras")]
+        [SerializeField] private CinemachineCamera dayCamera;
+        [SerializeField] private CinemachineCamera nightCamera;
+
+        [Header("Priority")]
+        [SerializeField] private int activePriority = 10;
+        [SerializeField] private int inactivePriority = 0;
+
+        private void Awake()
         {
-            Destroy(gameObject);
-            return;
+            // W1 — singleton guard
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+
+            // Not in Start: that could overwrite the state GameManager announces on spawn
+            ActivateDayCamera();
         }
-        Instance = this;
 
-        // Not in Start: that could overwrite the state GameManager announces on spawn
-        ActivateDayCamera();
-    }
-
-    private void OnEnable()
-    {
-        GameEvents.OnGameStateChanged += OnGameStateChanged;
-    }
-
-    private void OnDisable()
-    {
-        GameEvents.OnGameStateChanged -= OnGameStateChanged;
-    }
-
-    private void OnGameStateChanged(GameState prev, GameState current)
-    {
-        switch (current)
+        private void OnEnable()
         {
-            case GameState.WaitingForPlayers:
-            case GameState.Starting:
-            case GameState.DayPhase:
-                ActivateDayCamera();
-                break;
-            case GameState.Transition:
-            case GameState.NightPhase:
-                ActivateNightCamera();
-                break;
+            GameEvents.OnGameStateChanged += OnGameStateChanged;
         }
-    }
 
-    private void ActivateDayCamera()
-    {
-        if (dayCamera != null)
-            dayCamera.Priority = activePriority;
-        if (nightCamera != null)
-            nightCamera.Priority = inactivePriority;
+        private void OnDisable()
+        {
+            GameEvents.OnGameStateChanged -= OnGameStateChanged;
+        }
 
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        private void OnGameStateChanged(GameState prev, GameState current)
+        {
+            switch (current)
+            {
+                case GameState.WaitingForPlayers:
+                case GameState.Starting:
+                case GameState.DayPhase:
+                    ActivateDayCamera();
+                    break;
+                case GameState.Transition:
+                case GameState.NightPhase:
+                    ActivateNightCamera();
+                    break;
+            }
+        }
 
-        Debug.Log("[CameraManager] Day camera activated");
-    }
+        private void ActivateDayCamera()
+        {
+            if (dayCamera != null)
+                dayCamera.Priority = activePriority;
+            if (nightCamera != null)
+                nightCamera.Priority = inactivePriority;
 
-    private void ActivateNightCamera()
-    {
-        if (dayCamera != null)
-            dayCamera.Priority = inactivePriority;
-        if (nightCamera != null)
-            nightCamera.Priority = activePriority;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+            Debug.Log("[CameraManager] Day camera activated");
+        }
 
-        Debug.Log("[CameraManager] Night camera activated");
-    }
+        private void ActivateNightCamera()
+        {
+            if (dayCamera != null)
+                dayCamera.Priority = inactivePriority;
+            if (nightCamera != null)
+                nightCamera.Priority = activePriority;
 
-    public void SetFollowTarget(Transform target)
-    {
-        // W2 — null guard
-        if (target == null) return;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
 
-        if (dayCamera != null)
-            dayCamera.Follow = target;
-        if (nightCamera != null)
-            nightCamera.Follow = target;
+            Debug.Log("[CameraManager] Night camera activated");
+        }
 
-        Debug.Log($"[CameraManager] Follow target set: {target.name}");
+        public void SetFollowTarget(Transform target)
+        {
+            // W2 — null guard
+            if (target == null) return;
+
+            if (dayCamera != null)
+                dayCamera.Follow = target;
+            if (nightCamera != null)
+                nightCamera.Follow = target;
+
+            Debug.Log($"[CameraManager] Follow target set: {target.name}");
+        }
     }
 }

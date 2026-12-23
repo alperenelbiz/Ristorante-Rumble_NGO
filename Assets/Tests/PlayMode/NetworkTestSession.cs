@@ -10,78 +10,81 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Runs a scene as a local host, without Lobby or Relay.
-/// </summary>
-public static class NetworkTestSession
+namespace RistoranteRumble.Tests
 {
-    private const string PLAYER_PREFAB = "Assets/Prefabs/Player/Player Animated.prefab";
-    private const ushort PORT = 17777;
-    private const float TIMEOUT = 20f;
-
-    public static PlayerInteraction Player =>
-        NetworkManager.Singleton.LocalClient.PlayerObject.GetComponent<PlayerInteraction>();
-
-    public static IEnumerator StartHost(string scenePath)
+    /// <summary>
+    /// Runs a scene as a local host, without Lobby or Relay.
+    /// </summary>
+    public static class NetworkTestSession
     {
-        var go = new GameObject("NetworkManager");
-        go.SetActive(false);
-        var transport = go.AddComponent<UnityTransport>();
-        transport.SetConnectionData("127.0.0.1", PORT);
-        var manager = go.AddComponent<NetworkManager>();
-        manager.NetworkConfig = new NetworkConfig { NetworkTransport = transport };
-        go.SetActive(true);
-        manager.AddNetworkPrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB));
+        private const string PLAYER_PREFAB = "Assets/Prefabs/Player/Player Animated.prefab";
+        private const ushort PORT = 17777;
+        private const float TIMEOUT = 20f;
 
-        Assert.That(manager.StartHost(), "Host did not start");
-        string sceneName = System.IO.Path.GetFileNameWithoutExtension(scenePath);
-        manager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+        public static PlayerInteraction Player =>
+            NetworkManager.Singleton.LocalClient.PlayerObject.GetComponent<PlayerInteraction>();
 
-        yield return WaitUntil(() => SceneManager.GetActiveScene().name == sceneName &&
-                                     manager.LocalClient?.PlayerObject != null, "player spawn");
-    }
-
-    public static IEnumerator Stop()
-    {
-        Time.timeScale = 1f;
-        var manager = NetworkManager.Singleton;
-        if (manager != null)
+        public static IEnumerator StartHost(string scenePath)
         {
-            manager.Shutdown();
-            yield return WaitUntil(() => !manager.ShutdownInProgress, "shutdown");
-            UnityEngine.Object.Destroy(manager.gameObject);
+            var go = new GameObject("NetworkManager");
+            go.SetActive(false);
+            var transport = go.AddComponent<UnityTransport>();
+            transport.SetConnectionData("127.0.0.1", PORT);
+            var manager = go.AddComponent<NetworkManager>();
+            manager.NetworkConfig = new NetworkConfig { NetworkTransport = transport };
+            go.SetActive(true);
+            manager.AddNetworkPrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB));
+
+            Assert.That(manager.StartHost(), "Host did not start");
+            string sceneName = System.IO.Path.GetFileNameWithoutExtension(scenePath);
+            manager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == sceneName &&
+                                         manager.LocalClient?.PlayerObject != null, "player spawn");
         }
-        SceneManager.SetActiveScene(SceneManager.CreateScene($"Empty {Guid.NewGuid()}"));
-        yield return null;
-    }
 
-    public static IEnumerator WaitUntil(Func<bool> condition, string what)
-    {
-        float end = Time.realtimeSinceStartup + TIMEOUT;
-        while (!condition())
+        public static IEnumerator Stop()
         {
-            Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"Timed out waiting for {what}");
+            Time.timeScale = 1f;
+            var manager = NetworkManager.Singleton;
+            if (manager != null)
+            {
+                manager.Shutdown();
+                yield return WaitUntil(() => !manager.ShutdownInProgress, "shutdown");
+                UnityEngine.Object.Destroy(manager.gameObject);
+            }
+            SceneManager.SetActiveScene(SceneManager.CreateScene($"Empty {Guid.NewGuid()}"));
             yield return null;
         }
-    }
 
-    /// <summary>Calls a private RPC like the owner's client would. On a host it runs right away.</summary>
-    public static void Send(string rpc, params object[] args)
-    {
-        var method = typeof(PlayerInteraction).GetMethod(rpc, BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.That(method, Is.Not.Null, rpc);
-        method.Invoke(Player, args);
-    }
+        public static IEnumerator WaitUntil(Func<bool> condition, string what)
+        {
+            float end = Time.realtimeSinceStartup + TIMEOUT;
+            while (!condition())
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"Timed out waiting for {what}");
+                yield return null;
+            }
+        }
 
-    public static void MoveTo(Vector3 position)
-    {
-        // Interpolation would show the old position for another frame, depending on the frame rate
-        var body = Player.GetComponent<Rigidbody>();
-        body.isKinematic = true;
-        body.interpolation = RigidbodyInterpolation.None;
-        body.position = position;
-        Player.transform.position = position;
-        Physics.SyncTransforms();
+        /// <summary>Calls a private RPC like the owner's client would. On a host it runs right away.</summary>
+        public static void Send(string rpc, params object[] args)
+        {
+            var method = typeof(PlayerInteraction).GetMethod(rpc, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null, rpc);
+            method.Invoke(Player, args);
+        }
+
+        public static void MoveTo(Vector3 position)
+        {
+            // Interpolation would show the old position for another frame, depending on the frame rate
+            var body = Player.GetComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.None;
+            body.position = position;
+            Player.transform.position = position;
+            Physics.SyncTransforms();
+        }
     }
 }
 #endif

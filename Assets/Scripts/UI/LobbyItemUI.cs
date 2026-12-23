@@ -4,18 +4,21 @@ using UnityEngine.UI;
 using TMPro;
 using Unity.Services.Lobbies.Models;
 
-public class LobbyItemUI : MonoBehaviour
+namespace RistoranteRumble
 {
-    [SerializeField] private TMP_Text lobbyNameText;
-    [SerializeField] private TMP_Text playerCountText;
-    [SerializeField] private Button joinButton;
-    
-    public void Setup(Lobby lobby, Action<string> onJoin)
+    public class LobbyItemUI : MonoBehaviour
     {
-        lobbyNameText.text = lobby.Name;
-        playerCountText.text = $"{lobby.Players.Count}/{lobby.MaxPlayers}";
+        [SerializeField] private TMP_Text lobbyNameText;
+        [SerializeField] private TMP_Text playerCountText;
+        [SerializeField] private Button joinButton;
+    
+        public void Setup(Lobby lobby, Action<string> onJoin)
+        {
+            lobbyNameText.text = lobby.Name;
+            playerCountText.text = $"{lobby.Players.Count}/{lobby.MaxPlayers}";
         
-        joinButton.onClick.AddListener(() => onJoin(lobby.Id));
+            joinButton.onClick.AddListener(() => onJoin(lobby.Id));
+        }
     }
 }
 
