@@ -122,7 +122,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
-⬜ Tamamı hedef tasarımdır. Bugün gecede sadece kamera, ışık ve cursor kilidi değişir. "Sonra" yazan parçalar demodan sonradır.
+⬜ Tamamı hedef tasarımdır. Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐

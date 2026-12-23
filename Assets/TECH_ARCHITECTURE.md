@@ -32,7 +32,7 @@
 | Teknoloji | Ne Zaman | Neden |
 |-----------|----------|-------|
 | DOTween veya LeanTween | Aşama 5 | UI animasyon, VFX juice |
-| NaughtyAttributes | Gerek duyulursa, henüz eklenmedi | Inspector UX (Button, ShowIf, ReadOnly) |
+| NaughtyAttributes | Hemen (henüz eklenmedi) | Inspector UX (Button, ShowIf, ReadOnly) |
 
 ### 1.3 Kullanılmayacaklar (ve Neden)
 
@@ -817,6 +817,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   └── ⬜ ReputationManager
 ├── RecipeDatabase
 ├── Directional Light (gündüz warm/bright, gece cool/dark — LightingManager)
+├── ⬜ Gece spot ışıkları
 ├── Environment
 │   ├── Ground
 │   ├── Restaurant_TeamA
