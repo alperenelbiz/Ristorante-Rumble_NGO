@@ -280,7 +280,7 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - ✅ `GameManager` (NetworkBehaviour)
 - ✅ `TeamManager` (NetworkBehaviour)
 - ✅ `PlayerSpawnManager` (NetworkBehaviour)
-- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası var, kazanç ve harcama yok
+- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası ve sipariş kazancı var, harcama yok
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
 - ⬜ `CombatManager` (NetworkBehaviour) — gece fazı
 - ⬜ `ReputationManager` (NetworkBehaviour) — itibar
@@ -621,7 +621,7 @@ Assets/
 │   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
 │   │   ├── ✅ TeamManager.cs
 │   │   ├── ✅ LightingManager.cs
-│   │   ├── 🔶 EconomyManager.cs       # Takım parası var, kazanç ve harcama yok
+│   │   ├── 🔶 EconomyManager.cs       # Takım parası ve sipariş kazancı var, harcama yok
 │   │   └── ⬜ ReputationManager.cs
 │   │
 │   ├── Player/
