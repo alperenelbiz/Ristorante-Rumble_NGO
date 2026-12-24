@@ -16,5 +16,7 @@ namespace RistoranteRumble
         public int maxCustomers = 8;
         public float customerPatience = 45f;
         public float eatingDuration = 6f;
+        [Tooltip("Orders with less time left are marked as urgent.")]
+        public float hurryBelowSeconds = 10f;
     }
 }
