@@ -1279,6 +1279,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   ShowTopMostFoldoutHeaderGroup: 1
   settings: {fileID: 11400000, guid: 908cd503e4b3488f86ef84b58eb37c7d, type: 2}
+  cameraRoot: {fileID: 8338988566280778637}
   groundCheckDistance: 0.2
   groundLayer:
     serializedVersion: 2

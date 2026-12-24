@@ -7,6 +7,8 @@ namespace RistoranteRumble
     public class PlayerMovement : NetworkBehaviour
     {
         [SerializeField] private PlayerSettingsSO settings;
+        [Tooltip("The night camera looks where this points.")]
+        [SerializeField] private Transform cameraRoot;
 
         [Header("Ground Check")]
         [SerializeField] private float groundCheckDistance = 0.2f;
@@ -22,10 +24,14 @@ namespace RistoranteRumble
         private bool jumpRequested;
         private bool isSprinting;
         private bool isGrounded;
+        private bool isNight;
+        private float yaw;
+        private float pitch;
 
         private InputAction moveAction;
         private InputAction jumpAction;
         private InputAction sprintAction;
+        private InputAction lookAction;
 
         public override void OnNetworkSpawn()
         {
@@ -44,16 +50,35 @@ namespace RistoranteRumble
             moveAction = InputSystem.actions.FindAction("Move");
             jumpAction = InputSystem.actions.FindAction("Jump");
             sprintAction = InputSystem.actions.FindAction("Sprint");
+            lookAction = InputSystem.actions.FindAction("Look");
+
+            GameEvents.OnGameStateChanged += OnGameStateChanged;
+            if (GameManager.Instance != null)
+                OnGameStateChanged(default, GameManager.Instance.CurrentState.Value);
 
             if (CameraManager.Instance != null)
-                CameraManager.Instance.SetFollowTarget(transform);
+                CameraManager.Instance.SetFollowTarget(cameraRoot);
         }
 
         public override void OnNetworkDespawn()
         {
+            GameEvents.OnGameStateChanged -= OnGameStateChanged;
+
             moveAction = null;
             jumpAction = null;
             sprintAction = null;
+            lookAction = null;
+        }
+
+        private void OnGameStateChanged(GameState prev, GameState current)
+        {
+            bool night = current is GameState.Transition or GameState.NightPhase;
+            if (night && !isNight)
+            {
+                yaw = transform.eulerAngles.y;
+                pitch = 0f;
+            }
+            isNight = night;
         }
 
         private void Update()
@@ -65,6 +90,22 @@ namespace RistoranteRumble
 
             if (jumpAction.WasPressedThisFrame())
                 jumpRequested = true;
+
+            if (isNight)
+                Look(lookAction.ReadValue<Vector2>());
+        }
+
+        private void Look(Vector2 delta)
+        {
+            yaw += delta.x * settings.lookSensitivity;
+            pitch = Mathf.Clamp(pitch - delta.y * settings.lookSensitivity, -settings.maxLookUp, settings.maxLookDown);
+        }
+
+        // After the body has moved: it turns in physics steps, the view must turn every frame
+        private void LateUpdate()
+        {
+            if (isNight)
+                cameraRoot.rotation = Quaternion.Euler(pitch, yaw, 0f);
         }
 
         private void FixedUpdate()
@@ -73,12 +114,18 @@ namespace RistoranteRumble
 
             // Movement — preserve Y (gravity/jump)
             float speed = isSprinting ? settings.sprintSpeed : settings.moveSpeed;
-            Vector3 move = new Vector3(moveInput.x, 0f, moveInput.y).normalized * speed;
+            // By day the camera looks north, at night it looks where the player looks
+            Quaternion heading = isNight ? Quaternion.Euler(0f, yaw, 0f) : Quaternion.identity;
+            Vector3 moveDir = heading * new Vector3(moveInput.x, 0f, moveInput.y);
+            Vector3 move = moveDir.normalized * speed;
             rb.linearVelocity = new Vector3(move.x, rb.linearVelocity.y, move.z);
 
-            // Rotation — smooth via MoveRotation
-            Vector3 moveDir = new Vector3(moveInput.x, 0f, moveInput.y);
-            if (moveDir.sqrMagnitude > MIN_MOVE_SQR_MAGNITUDE)
+            // Rotation — at night the body faces the aim, by day it turns smoothly to where it walks
+            if (isNight)
+            {
+                rb.MoveRotation(heading);
+            }
+            else if (moveDir.sqrMagnitude > MIN_MOVE_SQR_MAGNITUDE)
             {
                 Quaternion target = Quaternion.LookRotation(moveDir);
                 rb.MoveRotation(Quaternion.Slerp(rb.rotation, target, settings.rotationSpeed * Time.fixedDeltaTime));

@@ -16,4 +16,7 @@ MonoBehaviour:
   sprintSpeed: 8
   rotationSpeed: 10
   jumpForce: 5
+  lookSensitivity: 0.12
+  maxLookUp: 40
+  maxLookDown: 60
   interactRange: 2.5
