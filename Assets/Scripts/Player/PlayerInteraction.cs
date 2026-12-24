@@ -24,6 +24,7 @@ namespace RistoranteRumble
         private const float PROXIMITY_TOLERANCE = 1.5f;
 
         public bool IsCarrying => !CarriedItem.Value.IsEmpty;
+        private bool IsCarryingDish => CarriedItem.Value.ItemType == CarriedItemType.Dish;
 
         public override void OnNetworkSpawn()
         {
@@ -87,6 +88,9 @@ namespace RistoranteRumble
             float closestDist = float.MaxValue;
             foreach (var hit in hits)
             {
+                // A customer who can not be served must not block the equipment behind them
+                if (hit.TryGetComponent(out CustomerAgent someone) && !CanServe(someone)) continue;
+
                 float dist = Vector3.Distance(transform.position, hit.transform.position);
                 if (dist < closestDist)
                 {
@@ -109,6 +113,14 @@ namespace RistoranteRumble
             if (closest.TryGetComponent(out ServingCounter counter))
             {
                 HandleServingCounter(counter);
+                interactionCooldown = INTERACTION_COOLDOWN;
+                return;
+            }
+
+            // Customer interaction
+            if (closest.TryGetComponent(out CustomerAgent customer))
+            {
+                ServeCustomerRpc(customer.NetworkObjectId);
                 interactionCooldown = INTERACTION_COOLDOWN;
                 return;
             }
@@ -144,10 +156,18 @@ namespace RistoranteRumble
 
         private void HandleServingCounter(ServingCounter counter)
         {
-            if (IsCarrying && CarriedItem.Value.ItemType == CarriedItemType.Dish)
-            {
+            if (IsCarryingDish)
                 PlaceDishRpc(counter.NetworkObjectId);
-            }
+            else if (!IsCarrying)
+                TakeDishRpc(counter.NetworkObjectId);
+        }
+
+        private bool CanServe(CustomerAgent customer)
+        {
+            if (!IsCarryingDish) return false;
+
+            var restaurant = OwnRestaurant();
+            return restaurant != null && restaurant.TryGetOrder(customer.NetworkObjectId, out _);
         }
 
         private void HandleIngredientSource(IngredientSource source)
@@ -196,12 +216,14 @@ namespace RistoranteRumble
             return dist <= interactRange * PROXIMITY_TOLERANCE;
         }
 
+        private Restaurant OwnRestaurant() => TeamManager.Instance != null
+            ? RestaurantRegistry.GetByTeamId(TeamManager.Instance.GetPlayerTeam(OwnerClientId))
+            : null;
+
         // Sources are not networked, so look for a matching one in the player's own restaurant
         private bool HasIngredientInReach(int ingredientIndex)
         {
-            if (TeamManager.Instance == null) return false;
-
-            var restaurant = RestaurantRegistry.GetByTeamId(TeamManager.Instance.GetPlayerTeam(OwnerClientId));
+            var restaurant = OwnRestaurant();
             if (restaurant == null || restaurant.IngredientSources == null) return false;
 
             foreach (var source in restaurant.IngredientSources)
@@ -292,6 +314,42 @@ namespace RistoranteRumble
 
             if (counter.AddDish(carried.ItemIndex))
                 CarriedItem.Value = CarriedItemData.Empty;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void TakeDishRpc(ulong counterNetId)
+        {
+            if (!IsDayPhase() || IsCarrying) return;
+            if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(counterNetId, out var netObj)) return;
+            var counter = netObj.GetComponent<ServingCounter>();
+            if (counter == null) return;
+
+            // W5 — team check
+            if (!ValidateTeam(OwnerClientId, counter.TeamId)) return;
+
+            // W6 — proximity check
+            if (!ValidateProximity(netObj.transform.position)) return;
+
+            if (counter.TryTakeDish(out int recipeIndex))
+                CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Dish, ItemIndex = recipeIndex };
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void ServeCustomerRpc(ulong customerNetId)
+        {
+            if (!IsDayPhase() || !IsCarryingDish) return;
+            if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(customerNetId, out var netObj)) return;
+
+            // W6 — proximity check
+            if (!ValidateProximity(netObj.transform.position)) return;
+
+            // The player's own restaurant refuses a rival's customer, the wrong dish and a late one.
+            // A refused dish stays in the player's hands.
+            var restaurant = OwnRestaurant();
+            if (restaurant == null || !restaurant.TryCompleteOrder(customerNetId, CarriedItem.Value.ItemIndex)) return;
+
+            CarriedItem.Value = CarriedItemData.Empty;
+            Debug.Log($"[PlayerInteraction] Player {OwnerClientId} served customer {customerNetId}");
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
