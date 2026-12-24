@@ -207,7 +207,7 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | 10 oyuncuda yavaşlar | Müşteri, mermi ve oyuncu aynı anda | Aşama 4'te 6 kişi, Aşama 5'te 10 kişi | Aşama 5 |
 | Oyun testine kişi bulunamaz | Kapılar 4, 6 ve 8 kişi istiyor | Aşama 1 sürerken sabit bir test grubu kurmak | Aşama 1 |
 
-**Bilinen denge sorunu:** İki tarif de 5 saniyede pişip 100 kazandırıyor. Malzeme tüketimi gelince pizza 6, burger 4 malzeme isteyecek. Bugünkü fiyatlarla pizza 40, burger 60 kâr bırakır ve kimse pizza yapmaz. 4.6'da çözülecek.
+**Bilinen denge sorunu:** İki tarif de 5 saniyede pişip 100 kazandırıyor. Malzeme tüketimi gelince pizza 3, burger 2 malzeme isteyecek. Bugünkü fiyatlarla pizza 70, burger 80 kâr bırakır, yani pizza hem daha çok yol hem daha az para demek. 4.6'da çözülecek.
 
 ## Teknik borç
 
