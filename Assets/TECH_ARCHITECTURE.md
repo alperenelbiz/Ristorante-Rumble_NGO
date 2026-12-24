@@ -152,7 +152,7 @@ GECE (3rd Person Shooter):
   - Server-authoritative hit detection + hasar
 ```
 
-**Bugün kodda:** ✅ Tek `PlayerMovement.cs` iki fazda da aynı çalışır: WASD dünya eksenlerine göre hareket, Shift sprint, Space zıplama. Zıplama, `Ground` layer'ındaki zemini raycast ile kontrol eder. Etkileşim `PlayerInteraction.cs` içindedir ve sadece gündüz çalışır: E ile al, pişir ve koy, Q ile bırak. Etkileşilebilir objeler `Interactable` layer'ındadır.
+**Bugün kodda:** ✅ Tek `PlayerMovement.cs` iki fazda da aynı çalışır: WASD dünya eksenlerine göre hareket, Shift sprint, Space zıplama. Zıplama, `Ground` layer'ındaki zemini raycast ile kontrol eder. Oyuncular birbirini itmez, içinden geçer: herkes diğerini biraz gecikmeli gördüğü için itiş ikisini birden haritadan kaydırıyordu. Etkileşim `PlayerInteraction.cs` içindedir ve sadece gündüz çalışır: E ile al, pişir ve koy, Q ile bırak. Etkileşilebilir objeler `Interactable` layer'ındadır.
 
 **Hedef (Aşama 2):**
 - ⬜ `PlayerMovement.cs` → faz bazlı input mapping değişimi
