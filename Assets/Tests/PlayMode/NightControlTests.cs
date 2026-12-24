@@ -28,7 +28,7 @@ namespace RistoranteRumble.Tests
 
         private IEnumerator Enter(GameState state)
         {
-            GameManager.Instance.CurrentState.Value = state;
+            GameManager.Instance.DebugForceState(state); // also sets the phase length
             yield return new WaitForSeconds(2.5f); // camera blend
         }
 
