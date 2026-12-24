@@ -1,4 +1,5 @@
 using Unity.Cinemachine;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace RistoranteRumble
@@ -32,11 +33,13 @@ namespace RistoranteRumble
         private void OnEnable()
         {
             GameEvents.OnGameStateChanged += OnGameStateChanged;
+            GameEvents.OnPlayerTeamAssigned += OnPlayerTeamAssigned;
         }
 
         private void OnDisable()
         {
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameEvents.OnPlayerTeamAssigned -= OnPlayerTeamAssigned;
         }
 
         private void OnGameStateChanged(GameState prev, GameState current)
@@ -81,15 +84,35 @@ namespace RistoranteRumble
             Debug.Log("[CameraManager] Night camera activated");
         }
 
+        private void OnPlayerTeamAssigned(ulong clientId, int teamId)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm != null && clientId == nm.LocalClientId)
+                ShowRestaurant(teamId);
+        }
+
+        // The day camera stands still, so every order and station of the own restaurant stays in view
+        private void ShowRestaurant(int teamId)
+        {
+            var restaurant = RestaurantRegistry.GetByTeamId(teamId);
+            if (dayCamera == null || restaurant == null || restaurant.DayViewpoint == null) return;
+
+            restaurant.DayViewpoint.GetPositionAndRotation(out var position, out var rotation);
+            dayCamera.ForceCameraPosition(position, rotation);
+        }
+
+        /// <summary>Called for the local player once it has spawned.</summary>
         public void SetFollowTarget(Transform target)
         {
             // W2 — null guard
             if (target == null) return;
 
-            if (dayCamera != null)
-                dayCamera.Follow = target;
             if (nightCamera != null)
                 nightCamera.Follow = target;
+
+            // The team can arrive with the first sync, which raises no event
+            if (TeamManager.Instance != null && NetworkManager.Singleton != null)
+                ShowRestaurant(TeamManager.Instance.GetPlayerTeam(NetworkManager.Singleton.LocalClientId));
 
             Debug.Log($"[CameraManager] Follow target set: {target.name}");
         }

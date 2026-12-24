@@ -2786,7 +2786,6 @@ GameObject:
   m_Component:
   - component: {fileID: 689900830}
   - component: {fileID: 689900832}
-  - component: {fileID: 689900831}
   m_Layer: 0
   m_Name: DayCamera
   m_TagString: Untagged
@@ -2809,25 +2808,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1817238673}
   m_LocalEulerAnglesHint: {x: 62, y: 0, z: 0}
---- !u!114 &689900831
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 689900829}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b617507da6d07e749b7efdb34e1173e1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineFollow
-  TrackerSettings:
-    BindingMode: 4
-    PositionDamping: {x: 1, y: 1, z: 1}
-    AngularDampingMode: 0
-    RotationDamping: {x: 1, y: 1, z: 1}
-    QuaternionDamping: 1
-  FollowOffset: {x: 0, y: 15, z: -8}
 --- !u!114 &689900832
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3396,8 +3376,40 @@ Transform:
   - {fileID: 1982077100}
   - {fileID: 1091671150}
   - {fileID: 1936199416}
+  - {fileID: 1903344112}
   m_Father: {fileID: 1707517619}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1903344111
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1903344112}
+  m_Layer: 0
+  m_Name: DayViewpoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1903344112
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1903344111}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5150381, y: 0, z: 0, w: 0.8571673}
+  m_LocalPosition: {x: -2.4, y: 12, z: -2.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 945829124}
+  m_LocalEulerAnglesHint: {x: 62, y: 0, z: 0}
 --- !u!114 &945829125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3414,6 +3426,7 @@ MonoBehaviour:
   entryPoints:
   - {fileID: 1936199416}
   teamId: 1
+  dayViewpoint: {fileID: 1903344112}
   cookingStations:
   - {fileID: 2025226368}
   - {fileID: 1401013539}
@@ -9982,8 +9995,40 @@ Transform:
   - {fileID: 1788368703}
   - {fileID: 939167098}
   - {fileID: 430269816}
+  - {fileID: 1903344102}
   m_Father: {fileID: 1707517619}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1903344101
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1903344102}
+  m_Layer: 0
+  m_Name: DayViewpoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1903344102
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1903344101}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5150381, y: 0, z: 0, w: 0.8571673}
+  m_LocalPosition: {x: 2.4, y: 12, z: -2.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1629020117}
+  m_LocalEulerAnglesHint: {x: 62, y: 0, z: 0}
 --- !u!114 &1629020118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10000,6 +10045,7 @@ MonoBehaviour:
   entryPoints:
   - {fileID: 430269816}
   teamId: 0
+  dayViewpoint: {fileID: 1903344102}
   cookingStations:
   - {fileID: 140582996}
   - {fileID: 1607365339}
