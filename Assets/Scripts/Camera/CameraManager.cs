@@ -98,7 +98,8 @@ namespace RistoranteRumble
             if (dayCamera == null || restaurant == null || restaurant.DayViewpoint == null) return;
 
             restaurant.DayViewpoint.GetPositionAndRotation(out var position, out var rotation);
-            dayCamera.ForceCameraPosition(position, rotation);
+            dayCamera.transform.SetPositionAndRotation(position, rotation);
+            dayCamera.PreviousStateIsValid = false; // jump there, no damping
         }
 
         /// <summary>Called for the local player once it has spawned.</summary>
