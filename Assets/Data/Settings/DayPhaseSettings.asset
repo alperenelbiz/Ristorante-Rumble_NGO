@@ -14,5 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DayPhaseSettingsSO
   startingMoney: 200
   burnTimeAfterDone: 15
+  maxDishesOnCounter: 3
   customerSpawnInterval: 4
   maxCustomers: 8

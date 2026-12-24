@@ -463,6 +463,7 @@ SO sınıfları `Assets/Scripts/Data/`, asset'leri `Assets/Data/` altındadır.
 Assets/Scripts/Data/
 ├── RecipeSO.cs                    # Tarif: malzemeler, süre, istasyon, fiyat
 ├── IngredientSO.cs                # Malzeme: ad, ikon, alış fiyatı
+├── PlayerSettingsSO.cs            # Hareket, zıplama, etkileşim mesafesi
 ├── PhaseSettingsSO.cs             # Faz süreleri, min player
 └── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı ve aralığı
 
@@ -477,7 +478,8 @@ Assets/Data/
 │   └── Tomato.asset
 └── Settings/
     ├── PhaseSettings.asset
-    └── DayPhaseSettings.asset
+    ├── DayPhaseSettings.asset
+    └── PlayerSettings.asset
 ```
 
 ### ⬜ Planlanıyor

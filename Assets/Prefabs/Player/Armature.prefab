@@ -1207,10 +1207,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   ShowTopMostFoldoutHeaderGroup: 1
-  moveSpeed: 5
-  sprintSpeed: 8
-  rotationSpeed: 10
-  jumpForce: 5
+  settings: {fileID: 11400000, guid: 908cd503e4b3488f86ef84b58eb37c7d, type: 2}
   groundCheckDistance: 0.2
   groundLayer:
     serializedVersion: 2

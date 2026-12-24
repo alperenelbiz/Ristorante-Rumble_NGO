@@ -5,7 +5,7 @@ namespace RistoranteRumble
 {
     public class ServingCounter : NetworkBehaviour
     {
-        [SerializeField] private int maxDishes = 3;
+        [SerializeField] private DayPhaseSettingsSO settings;
 
         public int TeamId => restaurant != null ? restaurant.TeamId : -1;
 
@@ -45,7 +45,7 @@ namespace RistoranteRumble
         public bool AddDish(int recipeIndex)
         {
             if (!IsServer) return false;
-            if (platedDishes.Count >= maxDishes) return false;
+            if (platedDishes.Count >= settings.maxDishesOnCounter) return false;
 
             platedDishes.Add(recipeIndex);
             Debug.Log($"[ServingCounter] Dish added: recipe {recipeIndex} (total: {platedDishes.Count})");
