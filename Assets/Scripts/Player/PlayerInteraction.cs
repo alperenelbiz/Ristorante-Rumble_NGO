@@ -101,6 +101,8 @@ namespace RistoranteRumble
 
             if (closest == null) return;
 
+            if (TryGetComponent(out PlayerMovement movement)) movement.Face(closest.transform.position);
+
             // CookingStation interaction
             if (closest.TryGetComponent(out CookingStation station))
             {

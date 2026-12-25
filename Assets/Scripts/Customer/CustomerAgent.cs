@@ -5,6 +5,14 @@ using UnityEngine.AI;
 
 namespace RistoranteRumble
 {
+    public enum CustomerState : byte
+    {
+        Walking,
+        Seated,
+        Eating,
+        Leaving,
+    }
+
     [RequireComponent(typeof(NetworkObject))]
     [RequireComponent(typeof(NavMeshAgent))]
     public class CustomerAgent : NetworkBehaviour
@@ -29,7 +37,6 @@ namespace RistoranteRumble
         private const float ENTRY_ARRIVE_THRESHOLD = 1.25f;
 
         private NavMeshAgent _agent;
-        private Animator _animator;
         private SeatAnchor _reservedSeat;
         private Restaurant _targetRestaurant;
         private float _seatSearchStart;
@@ -38,12 +45,19 @@ namespace RistoranteRumble
 
         private ulong _netObjectId;
 
+        private readonly NetworkVariable<CustomerState> _state = new();
+        private readonly NetworkVariable<NetworkBehaviourReference> _seat = new();
+
+        public CustomerState State => _state.Value;
+
+        /// <summary>The seat this customer sat down on, on every computer. Null before that.</summary>
+        public SeatAnchor Seat => _seat.Value.TryGet(out SeatAnchor seat) ? seat : null;
+
         private static readonly WaitForSeconds _seatRetryWait = new WaitForSeconds(0.5f);
 
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
-            _animator = GetComponent<Animator>();
         }
 
         /// <summary>Server only: call before Spawn. Without an exit point the customer despawns where it stands.</summary>
@@ -239,7 +253,8 @@ namespace RistoranteRumble
                     _agent.isStopped = true;
                     transform.rotation = _reservedSeat.SitPoint.rotation;
 
-                    SitClientRpc(true);
+                    _seat.Value = _reservedSeat;
+                    _state.Value = CustomerState.Seated;
                     yield break;
                 }
 
@@ -260,7 +275,8 @@ namespace RistoranteRumble
                 yield return null;
             }
 
-            yield return new WaitForSeconds(settings.eatingDuration);
+            _state.Value = CustomerState.Eating;
+            yield return new WaitForSeconds(Mathf.Max(0f, settings.eatingDuration - settings.standUpDuration));
         }
 
         private void CancelOpenOrder()
@@ -272,8 +288,8 @@ namespace RistoranteRumble
         {
             CancelOpenOrder();
 
-            // Stand up (client anim)
-            SitClientRpc(false);
+            bool wasSeated = State == CustomerState.Seated || State == CustomerState.Eating;
+            _state.Value = CustomerState.Leaving;
 
             // Release seat before leaving so others can use it
             if (_reservedSeat != null)
@@ -281,6 +297,9 @@ namespace RistoranteRumble
                 _reservedSeat.ReleaseServer(_netObjectId);
                 _reservedSeat = null;
             }
+
+            if (wasSeated)
+                yield return new WaitForSeconds(settings.standUpDuration);
 
             if (_exitPoint == null)
             {
@@ -322,13 +341,6 @@ namespace RistoranteRumble
                 }
                 yield return null;
             }
-        }
-
-        [ClientRpc]
-        private void SitClientRpc(bool isSitting)
-        {
-            if (_animator != null)
-                _animator.SetBool("IsSitting", isSitting);
         }
 
         private void OnDayPhaseCleanup()

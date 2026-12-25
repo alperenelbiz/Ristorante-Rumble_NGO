@@ -47,11 +47,7 @@ namespace RistoranteRumble
         private bool TryGetOrder(out OrderData order)
         {
             order = default;
-            if (!customer.IsSpawned) return false;
-
-            foreach (var restaurant in RestaurantRegistry.All)
-                if (restaurant.TryGetOrder(customer.NetworkObjectId, out order)) return true;
-            return false;
+            return customer.IsSpawned && RestaurantRegistry.TryGetOrder(customer.NetworkObjectId, out order);
         }
     }
 }

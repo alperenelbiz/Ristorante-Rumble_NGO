@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
   recipeName: Burger
   icon: {fileID: 0}
+  model: {fileID: 3399172882748888326, guid: ca5899052530d4dc4b810be51a1419a1, type: 3}
   requiredIngredients:
   - ingredient: {fileID: 11400000, guid: fdb1495f8c521a348b158861be206053, type: 2}
     amount: 1

@@ -9,12 +9,15 @@ namespace RistoranteRumble
 
         [SerializeField] private Transform sitPoint;
         [SerializeField] private Restaurant restaurant;
+        [Tooltip("Moves to the table while someone sits on it. Only for show.")]
+        [SerializeField] private Transform chair;
 
         // Occupancy state replicated to all clients.
         // Stores the NetworkObjectId of the occupant, or EMPTY_SEAT if unoccupied.
         private NetworkVariable<ulong> _occupantNetworkObjectId = new NetworkVariable<ulong>(
             EMPTY_SEAT, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        public Transform Chair => chair;
         public Transform SitPoint => sitPoint != null ? sitPoint : transform;
 
         private void Reset()

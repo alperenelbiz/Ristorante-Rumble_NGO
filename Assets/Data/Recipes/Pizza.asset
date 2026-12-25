@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
   recipeName: Pizza
   icon: {fileID: 0}
+  model: {fileID: 5689536883878521319, guid: ffbc8d00882cd49a691bd0e5c4256ac4, type: 3}
   requiredIngredients:
   - ingredient: {fileID: 11400000, guid: fdb1495f8c521a348b158861be206053, type: 2}
     amount: 1
