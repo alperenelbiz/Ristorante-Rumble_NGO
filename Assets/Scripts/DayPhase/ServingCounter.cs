@@ -68,6 +68,25 @@ namespace RistoranteRumble
             return false;
         }
 
+        /// <summary>Takes the dish that the most impatient customer of this restaurant wants, or else the oldest one.</summary>
+        public bool TryTakeDish(out int recipeIndex)
+        {
+            recipeIndex = -1;
+            if (!IsServer || platedDishes.Count == 0) return false;
+
+            recipeIndex = platedDishes[0];
+            double soonest = double.MaxValue;
+            for (int i = 0; restaurant != null && i < restaurant.OrderCount; i++)
+            {
+                var order = restaurant.GetOrder(i);
+                if (order.ExpiresAtServerTime >= soonest || !HasDish(order.RecipeIndex)) continue;
+
+                soonest = order.ExpiresAtServerTime;
+                recipeIndex = order.RecipeIndex;
+            }
+            return RemoveDish(recipeIndex);
+        }
+
         public void ClearAll()
         {
             if (!IsServer) return;

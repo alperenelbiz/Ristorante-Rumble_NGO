@@ -520,7 +520,8 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **Başlangıç ekipmanı** - Her restoran bir fırın ve bir ızgarayla başlar ✅
 - **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
-- **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır)
+- **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır). Boş elle E, sabrı en az kalan müşterinin yemeğini verir, istenen yemek yoksa en eskisini
+- **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
 - **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
 - **Sabır** - Yemeği 45 saniyede gelmeyen müşteri ödemeden kalkar. Süre bütün müşterilerde aynıdır ✅ (Aşama 1'de ayarlanır)
