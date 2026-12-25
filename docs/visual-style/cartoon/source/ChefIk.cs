@@ -13,6 +13,8 @@ public class ChefIk : MonoBehaviour
     [SerializeField] private float extraWidth;
     [Tooltip("How much further from the body the hands go than in the clip, in metres")]
     [SerializeField, Min(0f)] private float extraReach;
+    [Tooltip("How much higher the item and the hands are than in the clip, in metres")]
+    [SerializeField] private float extraHeight;
     [Tooltip("How far a shoulder may turn after the hand when the arm is too short, in degrees")]
     [SerializeField, Range(0f, 60f)] private float maxShoulderTurn = 35f;
 
@@ -39,6 +41,8 @@ public class ChefIk : MonoBehaviour
     private Quaternion propToBody;
     private Quaternion propAnimated;
     private Quaternion propWritten;
+    private Vector3 propPlaceAnimated;
+    private Vector3 propPlaceWritten;
     private Limb leftArm;
     private Limb rightArm;
     private Limb leftLeg;
@@ -47,6 +51,7 @@ public class ChefIk : MonoBehaviour
     public float CarryWeight { get => carryWeight; set => carryWeight = Mathf.Clamp01(value); }
     public float ExtraWidth { get => extraWidth; set => extraWidth = value; }
     public float ExtraReach { get => extraReach; set => extraReach = Mathf.Max(0f, value); }
+    public float ExtraHeight { get => extraHeight; set => extraHeight = value; }
     public float FootWeight { get => footWeight; set => footWeight = Mathf.Clamp01(value); }
     public Transform LookTarget { get => lookTarget; set => lookTarget = value; }
 
@@ -68,6 +73,7 @@ public class ChefIk : MonoBehaviour
         Quaternion upright = Quaternion.FromToRotation(prop.up, transform.up) * prop.rotation;
         propToBody = Quaternion.Inverse(upright) * transform.rotation;
         propAnimated = propWritten = prop.localRotation;
+        propPlaceAnimated = propPlaceWritten = prop.localPosition;
         leftArm = FindLimb("LeftUpperArm", "LeftLowerArm", "LeftHand");
         rightArm = FindLimb("RightUpperArm", "RightLowerArm", "RightHand");
         leftLeg = FindLimb("LeftUpperLeg", "LeftLowerLeg", "LeftFoot");
@@ -124,6 +130,9 @@ public class ChefIk : MonoBehaviour
         if (prop.localRotation == propWritten)
             prop.localRotation = propAnimated;
         propAnimated = prop.localRotation;
+        if (prop.localPosition == propPlaceWritten)
+            prop.localPosition = propPlaceAnimated;
+        propPlaceAnimated = prop.localPosition;
 
         Matrix4x4 toProp = Matrix4x4.TRS(prop.position, prop.rotation, Vector3.one).inverse;
         Vector3 leftGrip = toProp.MultiplyPoint3x4(leftArm.End.position);
@@ -134,6 +143,8 @@ public class ChefIk : MonoBehaviour
         Quaternion level = Quaternion.FromToRotation(prop.up, Vector3.up) * prop.rotation;
         prop.rotation = Quaternion.Slerp(prop.rotation, level, carryWeight);
         propWritten = prop.localRotation;
+        prop.position += Vector3.up * (extraHeight * carryWeight);
+        propPlaceWritten = prop.localPosition;
 
         Quaternion facing = prop.rotation * propToBody;
         Vector3 apart = facing * Vector3.right * (extraWidth * 0.5f * carryWeight);
