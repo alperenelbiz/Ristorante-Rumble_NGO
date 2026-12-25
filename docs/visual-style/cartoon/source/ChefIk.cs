@@ -9,6 +9,12 @@ public class ChefIk : MonoBehaviour
 {
     [Header("Carrying")]
     [SerializeField, Range(0f, 1f)] private float carryWeight;
+    [Tooltip("How much further apart the hands go than in the clip, in metres")]
+    [SerializeField] private float extraWidth;
+    [Tooltip("How much further from the body the hands go than in the clip, in metres")]
+    [SerializeField, Min(0f)] private float extraReach;
+    [Tooltip("How far a shoulder may turn after the hand when the arm is too short, in degrees")]
+    [SerializeField, Range(0f, 60f)] private float maxShoulderTurn = 35f;
 
     [Header("Feet")]
     [SerializeField, Range(0f, 1f)] private float footWeight = 1f;
@@ -30,17 +36,25 @@ public class ChefIk : MonoBehaviour
     private Transform hips;
     private Transform head;
     private Transform prop;
+    private Quaternion propToBody;
+    private Quaternion propAnimated;
+    private Quaternion propWritten;
     private Limb leftArm;
     private Limb rightArm;
     private Limb leftLeg;
     private Limb rightLeg;
 
     public float CarryWeight { get => carryWeight; set => carryWeight = Mathf.Clamp01(value); }
+    public float ExtraWidth { get => extraWidth; set => extraWidth = value; }
+    public float ExtraReach { get => extraReach; set => extraReach = Mathf.Max(0f, value); }
     public float FootWeight { get => footWeight; set => footWeight = Mathf.Clamp01(value); }
     public Transform LookTarget { get => lookTarget; set => lookTarget = value; }
 
     /// <summary>The bone a carried plate hangs on.</summary>
     public Transform Prop => prop;
+
+    /// <summary>Turns an item on the Prop bone so that it faces the way the chef does.</summary>
+    public Quaternion PropToBody => propToBody;
 
     private void Awake() => FindBones();
 
@@ -51,6 +65,9 @@ public class ChefIk : MonoBehaviour
         hips = Bone("Hips");
         head = Bone("Head");
         prop = Bone("Prop");
+        Quaternion upright = Quaternion.FromToRotation(prop.up, transform.up) * prop.rotation;
+        propToBody = Quaternion.Inverse(upright) * transform.rotation;
+        propAnimated = propWritten = prop.localRotation;
         leftArm = FindLimb("LeftUpperArm", "LeftLowerArm", "LeftHand");
         rightArm = FindLimb("RightUpperArm", "RightLowerArm", "RightHand");
         leftLeg = FindLimb("LeftUpperLeg", "LeftLowerLeg", "LeftFoot");
@@ -103,6 +120,11 @@ public class ChefIk : MonoBehaviour
     // The hands keep the grip the animation gave them, so a new carry pose needs no change here
     private void HoldLevel()
     {
+        // A clip that never turns this bone does not write it either: then our own turn of the last frame is still on it
+        if (prop.localRotation == propWritten)
+            prop.localRotation = propAnimated;
+        propAnimated = prop.localRotation;
+
         Matrix4x4 toProp = Matrix4x4.TRS(prop.position, prop.rotation, Vector3.one).inverse;
         Vector3 leftGrip = toProp.MultiplyPoint3x4(leftArm.End.position);
         Vector3 rightGrip = toProp.MultiplyPoint3x4(rightArm.End.position);
@@ -111,9 +133,45 @@ public class ChefIk : MonoBehaviour
 
         Quaternion level = Quaternion.FromToRotation(prop.up, Vector3.up) * prop.rotation;
         prop.rotation = Quaternion.Slerp(prop.rotation, level, carryWeight);
+        propWritten = prop.localRotation;
 
-        Reach(leftArm, prop.position + prop.rotation * leftGrip, prop.rotation * leftTurn);
-        Reach(rightArm, prop.position + prop.rotation * rightGrip, prop.rotation * rightTurn);
+        Quaternion facing = prop.rotation * propToBody;
+        Vector3 apart = facing * Vector3.right * (extraWidth * 0.5f * carryWeight);
+        Vector3 away = facing * Vector3.forward * (extraReach * carryWeight);
+        Vector3 leftTarget = prop.position + prop.rotation * leftGrip - apart + away;
+        Vector3 rightTarget = prop.position + prop.rotation * rightGrip + apart + away;
+        TurnShoulder(leftArm, leftTarget);
+        TurnShoulder(rightArm, rightTarget);
+        Reach(leftArm, leftTarget, prop.rotation * leftTurn);
+        Reach(rightArm, rightTarget, prop.rotation * rightTurn);
+    }
+
+    // Turns the shoulder towards the target, only as far as the arm needs to get there with a slight bend left
+    private void TurnShoulder(Limb arm, Vector3 target)
+    {
+        const float USED = 0.98f;
+        const int STEPS = 6;
+
+        Transform shoulder = arm.Upper.parent;
+        float length = Vector3.Distance(arm.Upper.position, arm.Lower.position) + Vector3.Distance(arm.Lower.position, arm.End.position);
+        Vector3 bone = arm.Upper.position - shoulder.position;
+        Vector3 toTarget = target - shoulder.position;
+        if ((toTarget - bone).magnitude <= length * USED)
+            return;
+
+        float enough = maxShoulderTurn;
+        float tooLittle = 0f;
+        for (int i = 0; i < STEPS; i++)
+        {
+            float angle = (enough + tooLittle) * 0.5f;
+            Vector3 turned = Vector3.RotateTowards(bone, toTarget, angle * Mathf.Deg2Rad, 0f);
+            if ((toTarget - turned).magnitude <= length * USED)
+                enough = angle;
+            else
+                tooLittle = angle;
+        }
+        Vector3 end = Vector3.RotateTowards(bone, toTarget, enough * Mathf.Deg2Rad, 0f);
+        shoulder.rotation = Quaternion.FromToRotation(bone, end) * shoulder.rotation;
     }
 
     // Two bones and a target: the triangle gives the bend, the joint stays on the side the animation bent it to

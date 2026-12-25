@@ -307,7 +307,7 @@ def rot(x,y,z): return (Matrix.Rotation(z*D,3,'Z')@Matrix.Rotation(y*D,3,'Y')@Ma
 def V(*a): return Vector(a)
 def base():
     d={'hip':V(0,0,-.022),'hipR':V(0,0,0),'spine':V(0,0,0),'chest':V(0,0,0),'neck':V(0,0,0),'head':V(0,0,0),'hat':V(0,0,0),'prop':V(0,0,0),'propR':V(0,0,0),'lid':0.0,'brow':0.0,'browR':0.0,'mouth':0.0,'tache':0.0}
-    for s in 'LR': d['f'+s]=V(.13,.01,.09); d['fr'+s]=V(0,0,8); d['toe'+s]=0.0; d['h'+s]=V(.385,-.05,.575); d['hf'+s]=V(.22,-.18,-1); d['hp'+s]=V(-1,-.12,-.1); d['sh'+s]=0.0; d['el'+s]=V(0,0,0); d['ca'+s]=V(20,16,24); d['cb'+s]=V(26,22,30); d['th'+s]=V(12,14,0)
+    for s in 'LR': d['f'+s]=V(.13,.01,.09); d['fr'+s]=V(0,0,8); d['toe'+s]=0.0; d['h'+s]=V(.385,-.05,.575); d['hf'+s]=V(.22,-.18,-1); d['hp'+s]=V(-1,-.12,-.1); d['sh'+s]=0.0; d['sp'+s]=0.0; d['el'+s]=V(0,0,0); d['ca'+s]=V(20,16,24); d['cb'+s]=V(26,22,30); d['th'+s]=V(12,14,0)
     return d
 def mk(**k):
     d=base()
@@ -330,7 +330,7 @@ def put(n,loc,R3,frame,scale=None):
     if loc is not None: b.location=r.transposed()@loc; b.keyframe_insert('location',frame=frame)
     if scale is not None: b.scale=scale; b.keyframe_insert('scale',frame=frame)
 LAST={}
-OPEN={'ca':V(-6,-8,-6),'cb':V(2,0,2),'th':V(-8,0,0)}; LOOSE={'ca':V(52,54,56),'cb':V(58,60,62),'th':V(38,34,0)}; PLATE={'ca':V(6,4,8),'cb':V(10,8,14),'th':V(34,-46,0)}; CLAW={'ca':V(34,30,38),'cb':V(48,44,52),'th':V(22,24,0)}
+OPEN={'ca':V(-6,-8,-6),'cb':V(2,0,2),'th':V(-8,0,0)}; LOOSE={'ca':V(52,54,56),'cb':V(58,60,62),'th':V(38,34,0)}; PLATE={'ca':V(6,4,8),'cb':V(10,8,14),'th':V(34,-46,0)}; UNDER={'ca':V(4,4,4),'cb':V(4,4,6),'th':V(74,-6,0)}; CLAW={'ca':V(34,30,38),'cb':V(48,44,52),'th':V(22,24,0)}
 I3=Matrix.Identity(3)
 TAX=Vector((.76,.65,0)).normalized()
 TAX2=Matrix.Rotation(-75*D,3,TAX)@Vector((0,-1,0))
@@ -385,7 +385,7 @@ def key(d,frame):
         put(n+'Eyelid',V(0,0,0),I3,frame,e); put(n+'Brow',V(0,0,.03*d['brow']),rot(0,g*d['browR'],0),frame)
         A=rot(*d['fr'+s]); p=d['f'+s].copy(); H=handR(d['hf'+s],d['hp'+s]); h=d['h'+s].copy(); el=d['el'+s].copy()
         if g<0: A=MX@A@MX; H=MX@H@MX; p.x*=-1; h.x*=-1; el.x*=-1
-        put('CTRL_'+n+'Foot',p-V(g*.125,.01,.09),A,frame); put('CTRL_'+n+'Hand',h-V(g*.62,.01,.93),H,frame); put('CTRL_'+n+'Elbow',el,I3,frame); put(n+'Toes',None,rot(-d['toe'+s],0,0),frame); put(n+'Shoulder',None,rot(0,-g*d['sh'+s],0),frame); fingers(n,g,d['ca'+s],d['cb'+s],d['th'+s],frame)
+        put('CTRL_'+n+'Foot',p-V(g*.125,.01,.09),A,frame); put('CTRL_'+n+'Hand',h-V(g*.62,.01,.93),H,frame); put('CTRL_'+n+'Elbow',el,I3,frame); put(n+'Toes',None,rot(-d['toe'+s],0,0),frame); put(n+'Shoulder',None,rot(0,-g*d['sh'+s],-g*d['sp'+s]),frame); fingers(n,g,d['ca'+s],d['cb'+s],d['th'+s],frame)
 def wave(x): return math.sin(2*math.pi*x)
 def bell(u,a,b): return math.sin(math.pi*max(0,min(1,(u-a)/(b-a))))
 # one step cycle. The foot on the ground goes back exactly as fast as the body goes forward, so nothing slides
@@ -424,6 +424,13 @@ def loops(name,ph):
         d=mk(hip=V(0,0,.0),spine=V(4,0,0),head=V(-8,0,0),hat=V(-7+2*w,0,0),h=V(.50,-.10,1.05),hf=V(.8,-.25,.75),hp=V(0,-1,.2),sh=14,brow=1.0,mouth=1.0,fr=V(28,0,8)); d['fL']=V(.13,-.07,.215+.012*w); d['fR']=V(.13,.07,.235-.012*w); d['frL']=V(6,0,8); d['frR']=V(48,0,8)
         d['hL']+=V(.02*c,.03*w,.035*w); d['hR']+=V(.02*c,-.03*w,-.035*w); return d
     if name=='Carry': d=mk(**HOLD); d['prop']=V(0,0,.004*w); d['hL']=d['hL']+d['prop']; d['hR']=d['hR']+d['prop']; return d
+    if name in ('CarryUnder','CarryHandles'):
+        lift=V(0,0,.004*w)
+        if name=='CarryUnder':   # made for a box 44 cm wide: the fingers go under it, the thumbs up its sides
+            at=V(0,-.445,.745); f=V(-.55,-.80,0).normalized(); p=V(0,0,1); hand=V(.22+.015,at.y+.125,at.z-.042); e=V(.10,-.10,-.05); sp=8
+        else:                    # made for handles 48 cm apart: the fists hook over them from above, where the arms reach furthest
+            at=V(0,-.45,.80); f=V(-.20,-.20,-1).normalized(); p=(V(-1,0,0)-f*f.dot(V(-1,0,0))).normalized(); hand=V(.24,at.y,at.z)-f*.0992-p*.058; e=V(.15,-.10,.0); sp=30
+        d=mk(h=hand+lift,hf=f,hp=p,el=e,sp=sp); d['prop']=at-V(0,-.47,.86)+lift; return d
     if name=='Stir': d=mk(spine=V(7,0,2*w),chest=V(5,0,3*w),head=V(12,3*w,0),hat=V(0,2*wave(ph-.12),0),h=V(.27,-.30,.80)); d['hR']=V(.13-.065*w,-.355-.05*c,.92); d['hfR']=V(-.45,-1,-.05); d['hpR']=V(-1,.45,0); d['hfL']=V(-.3,-1,0); d['hpL']=V(-.8,-.2,.4); return d
 HOLD={'h':V(.225,-.325,.815),'hf':V(-.45,-1,.10),'hp':V(-.45,.0,1),'el':V(.1,-.15,-.1),'chest':V(-4,0,0),'head':V(3,0,0)}
 def poses(name):
@@ -443,9 +450,9 @@ def poses(name):
     if name=='Cheer':
         a=mk(hip=V(0,0,-.10),spine=V(8,0,0),chest=V(4,0,0),head=V(-4,0,0),h=V(.34,-.20,.80),hf=V(-.2,-.6,.8),mouth=.4); b=mk(hip=V(0,0,.13),spine=V(-6,0,0),chest=V(-5,0,0),head=V(-8,0,0),hat=V(6,0,0),h=V(.40,-.08,1.24),hf=V(.35,-.1,1),hp=V(0,-1,0),sh=18,f=V(.15,.02,.25),fr=V(35,0,12),mouth=1.0,brow=.9); return [(0,a),(12,b),(17,b),(27,a),(36,a)]
 THIN=fit(.018); THICK=fit(.042)
-CYC={'Walk':30,'Run':24,'Sprint':18,'RunBack':24,'StrafeLeft':24,'StrafeRight':24,'RunForwardLeft':24,'RunForwardRight':24,'RunBackLeft':24,'RunBackRight':24,'Sneak':48}; LOOP={'Idle':180,'InAir':36,'Carry':60,'Stir':48}; ONE=('Jump','Land','Chop','PickUp','Swing','Hit','KnockedOut','Cheer')
+CYC={'Walk':30,'Run':24,'Sprint':18,'RunBack':24,'StrafeLeft':24,'StrafeRight':24,'RunForwardLeft':24,'RunForwardRight':24,'RunBackLeft':24,'RunBackRight':24,'Sneak':48}; LOOP={'Idle':180,'InAir':36,'Carry':60,'CarryUnder':60,'CarryHandles':60,'Stir':48}; ONE=('Jump','Land','Chop','PickUp','Swing','Hit','KnockedOut','Cheer')
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
-N=(None,None); O=(OPEN,OPEN); HANDS={'InAir':O,'Carry':(PLATE,PLATE),'Stir':(CLAW,THIN)}
+N=(None,None); O=(OPEN,OPEN); HANDS={'InAir':O,'Carry':(PLATE,PLATE),'CarryUnder':(UNDER,UNDER),'CarryHandles':(THIN,THIN),'Stir':(CLAW,THIN)}
 ONEH={'Jump':[(LOOSE,LOOSE),O,O],'Land':[O,O,N,N],'Chop':[(CLAW,THIN)],'PickUp':[N,O,O,(PLATE,PLATE)],'Swing':[(None,THIN),(LOOSE,THIN),(LOOSE,THIN),(LOOSE,THIN),(LOOSE,THIN),(None,THIN)],'Hit':[N,O,N,N],'KnockedOut':[N,O,N,N,N],'Cheer':[(LOOSE,LOOSE),O,O,(LOOSE,LOOSE),(LOOSE,LOOSE)]}
 rig.animation_data_create(); ACT={}
 def start(name):

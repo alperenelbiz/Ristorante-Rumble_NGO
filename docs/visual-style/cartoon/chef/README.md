@@ -14,9 +14,18 @@ A trial for stage 5, not part of the game yet.
 - Move the `CTRL_` bones in Blender. Hands and feet are IK targets, elbows and knees are poles.
 - Extra bones: eyelids, brows, mouth, moustache, hat, and `Prop` for carried things.
 - Each hand has three fingers and a thumb with two joints each, and a `Grip` bone in the palm.
-- 23 moves and two hand shapes at 60 fps, all in place (`clips.jpg`). Walk is made for 1.4 m/s, Run and its eight directions for 5 m/s, Sprint for 8 m/s, as in `PlayerSettings`.
+- 25 moves and two hand shapes at 60 fps, all in place (`clips.jpg`). Walk is made for 1.4 m/s, Run and its eight directions for 5 m/s, Sprint for 8 m/s, as in `PlayerSettings`.
 - `source/ChefIk.cs` runs after the animation: keeps the plate level with the hands on it, sets the feet on steps, turns the head.
-- `source/ChefHands.cs` puts an item in a hand (`Hold`) and closes the fingers (`hands.jpg`). `chef_rig.py` fits the finger angles to a thin (18 mm) and a thick (42 mm) handle; the script blends between them by the radius of the item. Plates use the hands of the `Carry` clip.
+- `source/ChefHands.cs` puts an item in a hand (`Hold`) and closes the fingers (`hands.jpg`). `chef_rig.py` fits the finger angles to a thin (18 mm) and a thick (42 mm) handle; the script blends between them by the radius of the item. 
+- `ChefHands.Carry` holds an item in front with both hands (`wide.jpg`). Give it the grip, the width and the depth: the hands open to the width, a deep item is held further from the body, and the shoulders help when the arms are too short.
+
+  | Grip | For | Hands |
+  | --- | --- | --- |
+  | `Plate` | plates | fingers under, thumbs over the rim |
+  | `Under` | crates, boxes | fingers under, thumbs up the sides |
+  | `Handles` | pots | a fist hooked over each handle |
+
+  Measured standing and running: hands within 1 mm for a 36 and 46 cm crate, a 60 cm box and a pot with handles 40 and 48 cm apart; 12 mm for a pot with handles 54 cm apart, which is as far as the arms go. None of them goes into the body.
 - `Controller` in `source/Editor/ChefRigShots.cs` builds the Animator Controller: movement, plus one layer for carrying and one for work and hits, and one for each hand.
 
 Measured in Unity, driven through the controller:
@@ -34,8 +43,8 @@ Measured in Unity, driven through the controller:
 
 | Version | Extra frame time |
 | --- | --- |
-| First version (remeshed, 960 renderers) | 13.3 ms |
-| This mesh (80 renderers) | 3.7 ms |
+| First version (remeshed, 960 renderers) | 12.6 ms |
+| This mesh (80 renderers) | 3.3 ms |
 | This mesh with animator, IK and hands | 3.8 ms |
 
 Not done: LODs, footstep events, a test in a real build or over the network. `KnockedOut` and `Jump` go 1.5 cm into the floor. The speed test also needs the first version as `ChefOld.fbx`, which is not kept here.
