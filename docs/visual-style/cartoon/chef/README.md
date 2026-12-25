@@ -13,9 +13,11 @@ A trial for stage 5, not part of the game yet.
 
 - Move the `CTRL_` bones in Blender. Hands and feet are IK targets, elbows and knees are poles.
 - Extra bones: eyelids, brows, mouth, moustache, hat, and `Prop` for carried things.
-- 23 clips at 60 fps, all in place (`clips.jpg`). Walk is made for 1.4 m/s, Run and its eight directions for 5 m/s, Sprint for 8 m/s, as in `PlayerSettings`.
+- Each hand has three fingers and a thumb with two joints each, and a `Grip` bone in the palm.
+- 23 moves and two hand shapes at 60 fps, all in place (`clips.jpg`). Walk is made for 1.4 m/s, Run and its eight directions for 5 m/s, Sprint for 8 m/s, as in `PlayerSettings`.
 - `source/ChefIk.cs` runs after the animation: keeps the plate level with the hands on it, sets the feet on steps, turns the head.
-- `Controller` in `source/Editor/ChefRigShots.cs` builds the Animator Controller: movement, plus one layer for carrying and one for work and hits.
+- `source/ChefHands.cs` puts an item in a hand (`Hold`) and closes the fingers (`hands.jpg`). `chef_rig.py` fits the finger angles to a thin (18 mm) and a thick (42 mm) handle; the script blends between them by the radius of the item. Plates use the hands of the `Carry` clip.
+- `Controller` in `source/Editor/ChefRigShots.cs` builds the Animator Controller: movement, plus one layer for carrying and one for work and hits, and one for each hand.
 
 Measured in Unity, driven through the controller:
 
@@ -28,12 +30,12 @@ Measured in Unity, driven through the controller:
 
 ## Cost
 
-40 chefs, 1080p, play mode in the Unity 6000.6 editor on an Apple M5, over an empty scene (1.9 ms):
+40 chefs, 1080p, play mode in the Unity 6000.6 editor on an Apple M5, over an empty scene (2.1 ms):
 
 | Version | Extra frame time |
 | --- | --- |
-| First version (remeshed, 960 renderers) | 11.8 ms |
-| This mesh (80 renderers) | 2.9 ms |
-| This mesh with animator and IK | 3.3 ms |
+| First version (remeshed, 960 renderers) | 13.3 ms |
+| This mesh (80 renderers) | 3.7 ms |
+| This mesh with animator, IK and hands | 3.8 ms |
 
-Not done: LODs, footstep events, a test in a real build or over the network. `KnockedOut` sinks 4 cm into the floor. The speed test also needs the first version as `ChefOld.fbx`, which is not kept here.
+Not done: LODs, footstep events, a test in a real build or over the network. `KnockedOut` and `Jump` go 1.5 cm into the floor. The speed test also needs the first version as `ChefOld.fbx`, which is not kept here.

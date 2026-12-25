@@ -107,7 +107,16 @@ def wMouth(c): return {'Mouth':1}
 def wTache(c): return {'Moustache':1}
 def wMid(c): return wTorso(Vector((0,c.y,c.z)))
 def wNeck(c): t=ss(.98,1.06,c.z); return {'Neck':t,'Chest':1-t}
-def wHand(c): return {side(c.x)+'Hand':1}
+FING=(('Index',-.0365,.045,-.014),('Middle',.0111,.062,.0),('Little',.0582,.043,.014))
+TB=Vector((.6725,-.055,.93)); TD=Vector((.074,-.086,-.010)).normalized()
+def wHand(c):
+    s=side(c.x); p=Vector((abs(c.x),c.y,c.z)); k=(p-TB).dot(TD)
+    if p.y<-.066 and p.x<.775 and k>0: a=ss(.004,.036,k); b=ss(.050,.074,k); return {s+'Hand':1-a,s+'Thumb1':a*(1-b),s+'Thumb2':a*b}
+    best=None
+    for n,y,e,yo in FING:
+        t=(p.x-.75)/(e*1.25); d=abs(p.y-y-yo*max(t,0))
+        if best is None or d<best[0]: best=(d,n,t)
+    d,n,t=best; a=ss(-.22,.22,t); b=ss(.42,.72,t); return {s+'Hand':1-a,s+n+'1':a*(1-b),s+n+'2':a*b}
 def wFore(c): return {side(c.x)+'LowerArm':1}
 def wHeadSkin(c): t=ss(1.0,1.09,c.z); return {'Head':t,'Neck':1-t}
 
@@ -140,7 +149,7 @@ def hand(bm):
         prev=nx
     bm.faces.new((prev[3],prev[2],prev[1],prev[0]))
 B_=bmesh.new(); hand(B_); bmesh.ops.recalc_face_normals(B_,faces=B_.faces[:]); part('Hands','Skin',B_,'wHand',1,True)
-def cuff(bm): rings(bm,[[Vector((x,.01+r*math.cos(2*math.pi*k/14),.93+r*math.sin(2*math.pi*k/14))) for k in range(14)] for x,r in ((.562,.078),(.566,.096),(.58,.102),(.62,.102),(.634,.094),(.632,.055))])
+def cuff(bm): rings(bm,[[Vector((x,.01+r*math.cos(2*math.pi*k/14),.93+r*math.sin(2*math.pi*k/14))) for k in range(14)] for x,r in ((.562,.078),(.566,.096),(.58,.102),(.62,.102),(.634,.094),(.632,.055),(.628,.028))],False,True)
 B_=bmesh.new(); cuff(B_); part('Cuffs','Team',B_,'wFore',0,True)
 # --- head and neck are one piece of loops; the part under the hat is left out
 def env(z):
@@ -221,6 +230,10 @@ for s,n in ((1,'Left'),(-1,'Right')):
     bone(n+'Shoulder',(s*.04,.01,.93),(s*.17,.01,.93),'Chest'); bone(n+'UpperArm',(s*.17,.01,.93),(s*.42,.022,.93),n+'Shoulder'); bone(n+'LowerArm',(s*.42,.022,.93),(s*.62,.01,.93),n+'UpperArm'); bone(n+'Hand',(s*.62,.01,.93),(s*.80,.01,.93),n+'LowerArm')
     bone(n+'UpperLeg',(s*.115,0,.48),(s*.12,-.014,.28),'Hips'); bone(n+'LowerLeg',(s*.12,-.014,.28),(s*.125,.01,.09),n+'UpperLeg'); bone(n+'Foot',(s*.125,.01,.09),(s*.13,-.115,.03),n+'LowerLeg'); bone(n+'Toes',(s*.13,-.115,.03),(s*.13,-.20,.03),n+'Foot')
     bone(n+'Eyelid',(s*.103,-.246,1.506),(s*.103,-.246,1.60),'Head'); bone(n+'Brow',(s*.105,-.285,1.51),(s*.105,-.285,1.60),'Head')
+    for f,y,e,yo in FING: j=.57; bone(n+f+'1',(s*.75,y,.928),(s*(.75+e*1.25*j),y+yo*j,.926),n+'Hand'); bone(n+f+'2',(s*(.75+e*1.25*j),y+yo*j,.926),(s*(.75+e*1.6),y+yo*1.25,.920),n+f+'1')
+    a=TB.copy(); b=TB+TD*.060; c=TB+TD*.118
+    for v in (a,b,c): v.x*=s
+    bone(n+'Thumb1',a,b,n+'Hand'); bone(n+'Thumb2',b,c,n+'Thumb1'); bone(n+'Grip',(s*.730,.01,.890),(s*.730,-.07,.890),n+'Hand')
     # controls: these are what you move, the limbs follow
     bone('CTRL_'+n+'Foot',(s*.125,.01,.09),(s*.125,.21,.09),'Root'); bone('CTRL_'+n+'Knee',(s*.14,-.70,.32),(s*.14,-.80,.32),'Root'); bone('CTRL_'+n+'Hand',(s*.62,.01,.93),(s*.62,.21,.93),'Chest'); bone('CTRL_'+n+'Elbow',(s*.75,.55,.55),(s*.75,.65,.55),'Chest')
 for b in arm.edit_bones:
@@ -283,6 +296,9 @@ bpy.ops.object.mode_set(mode='OBJECT')
 for b in PB: b.rotation_mode='QUATERNION'
 g1=arm.collections.new('Controls'); g2=arm.collections.new('Skeleton')
 for b in arm.bones: (g1 if b.name.startswith('CTRL_') or b.name in ('Root','Hips','Spine','Chest','Neck','Head','Prop','Hat') else g2).assign(b)
+g3=arm.collections.new('Fingers')
+for b in arm.bones:
+    if b.name[-1] in '12': g3.assign(b)
 
 # ================= animation, 60 keys a second. The chef looks to -Y, his left is +X
 sc=bpy.context.scene; sc.render.fps=60
@@ -291,7 +307,7 @@ def rot(x,y,z): return (Matrix.Rotation(z*D,3,'Z')@Matrix.Rotation(y*D,3,'Y')@Ma
 def V(*a): return Vector(a)
 def base():
     d={'hip':V(0,0,-.022),'hipR':V(0,0,0),'spine':V(0,0,0),'chest':V(0,0,0),'neck':V(0,0,0),'head':V(0,0,0),'hat':V(0,0,0),'prop':V(0,0,0),'propR':V(0,0,0),'lid':0.0,'brow':0.0,'browR':0.0,'mouth':0.0,'tache':0.0}
-    for s in 'LR': d['f'+s]=V(.13,.01,.09); d['fr'+s]=V(0,0,8); d['toe'+s]=0.0; d['h'+s]=V(.385,-.05,.575); d['hf'+s]=V(.22,-.18,-1); d['hp'+s]=V(-1,-.12,-.1); d['sh'+s]=0.0; d['el'+s]=V(0,0,0)
+    for s in 'LR': d['f'+s]=V(.13,.01,.09); d['fr'+s]=V(0,0,8); d['toe'+s]=0.0; d['h'+s]=V(.385,-.05,.575); d['hf'+s]=V(.22,-.18,-1); d['hp'+s]=V(-1,-.12,-.1); d['sh'+s]=0.0; d['el'+s]=V(0,0,0); d['ca'+s]=V(20,16,24); d['cb'+s]=V(26,22,30); d['th'+s]=V(12,14,0)
     return d
 def mk(**k):
     d=base()
@@ -314,7 +330,52 @@ def put(n,loc,R3,frame,scale=None):
     if loc is not None: b.location=r.transposed()@loc; b.keyframe_insert('location',frame=frame)
     if scale is not None: b.scale=scale; b.keyframe_insert('scale',frame=frame)
 LAST={}
+OPEN={'ca':V(-6,-8,-6),'cb':V(2,0,2),'th':V(-8,0,0)}; LOOSE={'ca':V(52,54,56),'cb':V(58,60,62),'th':V(38,34,0)}; PLATE={'ca':V(6,4,8),'cb':V(10,8,14),'th':V(34,-46,0)}; CLAW={'ca':V(34,30,38),'cb':V(48,44,52),'th':V(22,24,0)}
 I3=Matrix.Identity(3)
+TAX=Vector((.76,.65,0)).normalized()
+TAX2=Matrix.Rotation(-75*D,3,TAX)@Vector((0,-1,0))
+# the tip of the thumb bends across to the fingers; below zero it bends over the palm, as on the rim of a plate
+def tip(b): return Matrix.Rotation(b*D,3,TAX2) if b>=0 else Matrix.Rotation(-b*D,3,TAX)
+def fingers(n,g,ca,cb,th,frame):
+    for i in range(3): put(n+FING[i][0]+'1',None,rot(0,g*ca[i],0),frame); put(n+FING[i][0]+'2',None,rot(0,g*cb[i],0),frame)
+    for i in (0,1):
+        T3=tip(th[1]) if i else rot(0,0,-th[2])@Matrix.Rotation(th[0]*D,3,TAX)
+        put(n+'Thumb'+str(i+1),None,T3 if g>0 else MX@T3@MX,frame)
+# close the hand until every part of a finger just touches a round handle of this size
+def fit(r):
+    body=bpy.data.objects['Chef_Body']; gn={v.index:v.name for v in body.vertex_groups}; grp={}
+    for v in body.data.vertices:
+        if v.co.x>.66 and v.groups:
+            w=max((x.weight,gn[x.group]) for x in v.groups)
+            if w[0]>.75: grp.setdefault(w[1],[]).append(v.index)
+    best={}; cx,cz=.730-r*.6,.890-r
+    for a in range(10,106,8):
+        for b in range(0,116,8):
+            for f,_,_,_ in FING:
+                PB['Left'+f+'1'].rotation_mode='QUATERNION'; q=arm.bones['Left'+f+'1'].matrix_local.to_3x3(); PB['Left'+f+'1'].rotation_quaternion=(q.transposed()@rot(0,a,0)@q).to_quaternion(); q=arm.bones['Left'+f+'2'].matrix_local.to_3x3(); PB['Left'+f+'2'].rotation_quaternion=(q.transposed()@rot(0,b,0)@q).to_quaternion()
+            bpy.context.view_layer.update(); ev=body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=ev.to_mesh()
+            for f in ('Index','Middle','Little'):
+                e=[min(math.hypot(m.vertices[i].co.x-cx,m.vertices[i].co.z-cz) for i in grp['Left'+f+j])-r for j in '12']; sc_=sum(abs(x)+4*max(0,-x-.003) for x in e)+.00005*abs(b-(75 if r<.03 else 45))
+                if f not in best or sc_<best[f][0]: best[f]=(sc_,a,b,e)
+            ev.to_mesh_clear()
+    for b in PB: b.rotation_quaternion=(1,0,0,0)
+    q1=arm.bones['LeftThumb1'].matrix_local.to_3x3(); q2=arm.bones['LeftThumb2'].matrix_local.to_3x3()
+    for sp in (-20,0,20,40):
+        for a in range(4,101,12):
+            for b in range(0,91 if r<.03 else 50,15):
+                PB['LeftThumb1'].rotation_quaternion=(q1.transposed()@rot(0,0,-sp)@Matrix.Rotation(a*D,3,TAX)@q1).to_quaternion(); PB['LeftThumb2'].rotation_quaternion=(q2.transposed()@tip(b)@q2).to_quaternion()
+                bpy.context.view_layer.update(); ev=body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=ev.to_mesh()
+                e=[min(math.hypot(m.vertices[i].co.x-cx,m.vertices[i].co.z-cz) for i in grp['LeftThumb'+j])-r for j in '12']; sc_=sum(abs(x)+4*max(0,-x-.003) for x in e)-.00008*(a+b)
+                if 'Thumb' not in best or sc_<best['Thumb'][0]: best['Thumb']=(sc_,a,b,e,sp)
+                ev.to_mesh_clear()
+    for b in PB: b.rotation_quaternion=(1,0,0,0)
+    print('GRIP radius',r,{k:(v[1:3],v[4:],[round(x*1000,1) for x in v[3]]) for k,v in best.items()},'mm off the handle')
+    return {'ca':V(*[best[f[0]][1] for f in FING]),'cb':V(*[best[f[0]][2] for f in FING]),'th':V(best['Thumb'][1],best['Thumb'][2],best['Thumb'][4])}
+def hands(d,l=None,r=None):
+    for s,g in (('L',l),('R',r)):
+        if g:
+            for k,v in g.items(): d[k+s]=v.copy()
+    return d
 def key(d,frame):
     put('Hips',d['hip'],rot(*d['hipR']),frame); put('Spine',None,rot(*d['spine']),frame); put('Chest',None,rot(*d['chest']),frame); put('Neck',None,rot(*d['neck']),frame); put('Head',None,rot(*d['head']),frame); put('Hat',None,rot(*d['hat']),frame); put('Prop',d['prop'],rot(*d['propR']),frame)
     put('Moustache',V(0,0,d['tache']),I3,frame); m=d['mouth']; put('Mouth',V(0,0,-.012*m),I3,frame,V(1+.15*m,1,1+1.3*m))
@@ -324,7 +385,7 @@ def key(d,frame):
         put(n+'Eyelid',V(0,0,0),I3,frame,e); put(n+'Brow',V(0,0,.03*d['brow']),rot(0,g*d['browR'],0),frame)
         A=rot(*d['fr'+s]); p=d['f'+s].copy(); H=handR(d['hf'+s],d['hp'+s]); h=d['h'+s].copy(); el=d['el'+s].copy()
         if g<0: A=MX@A@MX; H=MX@H@MX; p.x*=-1; h.x*=-1; el.x*=-1
-        put('CTRL_'+n+'Foot',p-V(g*.125,.01,.09),A,frame); put('CTRL_'+n+'Hand',h-V(g*.62,.01,.93),H,frame); put('CTRL_'+n+'Elbow',el,I3,frame); put(n+'Toes',None,rot(-d['toe'+s],0,0),frame); put(n+'Shoulder',None,rot(0,-g*d['sh'+s],0),frame)
+        put('CTRL_'+n+'Foot',p-V(g*.125,.01,.09),A,frame); put('CTRL_'+n+'Hand',h-V(g*.62,.01,.93),H,frame); put('CTRL_'+n+'Elbow',el,I3,frame); put(n+'Toes',None,rot(-d['toe'+s],0,0),frame); put(n+'Shoulder',None,rot(0,-g*d['sh'+s],0),frame); fingers(n,g,d['ca'+s],d['cb'+s],d['th'+s],frame)
 def wave(x): return math.sin(2*math.pi*x)
 def bell(u,a,b): return math.sin(math.pi*max(0,min(1,(u-a)/(b-a))))
 # one step cycle. The foot on the ground goes back exactly as fast as the body goes forward, so nothing slides
@@ -363,38 +424,45 @@ def loops(name,ph):
         d=mk(hip=V(0,0,.0),spine=V(4,0,0),head=V(-8,0,0),hat=V(-7+2*w,0,0),h=V(.50,-.10,1.05),hf=V(.8,-.25,.75),hp=V(0,-1,.2),sh=14,brow=1.0,mouth=1.0,fr=V(28,0,8)); d['fL']=V(.13,-.07,.215+.012*w); d['fR']=V(.13,.07,.235-.012*w); d['frL']=V(6,0,8); d['frR']=V(48,0,8)
         d['hL']+=V(.02*c,.03*w,.035*w); d['hR']+=V(.02*c,-.03*w,-.035*w); return d
     if name=='Carry': d=mk(**HOLD); d['prop']=V(0,0,.004*w); d['hL']=d['hL']+d['prop']; d['hR']=d['hR']+d['prop']; return d
-    if name=='Stir': d=mk(spine=V(7,0,2*w),chest=V(5,0,3*w),head=V(12,3*w,0),hat=V(0,2*wave(ph-.12),0),h=V(.27,-.30,.80)); d['hR']=V(.13-.065*w,-.355-.05*c,.92); d['hfR']=V(-.35,-.75,-.25); d['hpR']=V(-.6,.1,-.8); d['hfL']=V(-.3,-1,0); d['hpL']=V(-.8,-.2,.4); return d
+    if name=='Stir': d=mk(spine=V(7,0,2*w),chest=V(5,0,3*w),head=V(12,3*w,0),hat=V(0,2*wave(ph-.12),0),h=V(.27,-.30,.80)); d['hR']=V(.13-.065*w,-.355-.05*c,.92); d['hfR']=V(-.45,-1,-.05); d['hpR']=V(-1,.45,0); d['hfL']=V(-.3,-1,0); d['hpL']=V(-.8,-.2,.4); return d
 HOLD={'h':V(.225,-.325,.815),'hf':V(-.45,-1,.10),'hp':V(-.45,.0,1),'el':V(.1,-.15,-.1),'chest':V(-4,0,0),'head':V(3,0,0)}
 def poses(name):
     st=base(); hold=mk(**HOLD)
     if name=='Jump': return [(0,mk(hip=V(0,.01,-.13),spine=V(14,0,0),chest=V(8,0,0),head=V(-12,0,0),h=V(.40,.12,.62),hf=V(.3,.4,-1),lid=.4)),(6,mk(hip=V(0,0,.0),spine=V(-5,0,0),head=V(-10,0,0),hat=V(8,0,0),h=V(.44,-.10,1.12),hf=V(.5,-.2,1),hp=V(0,-1,.2),f=V(.13,.03,.20),fr=V(44,0,8),sh=16,brow=.8,mouth=.6)),(18,loops('InAir',0))]
     if name=='Land': return [(0,loops('InAir',0)),(4,mk(hip=V(0,0,-.165),spine=V(16,0,0),chest=V(8,0,0),head=V(-10,0,0),hat=V(10,0,0),h=V(.46,-.12,.62),hf=V(.6,-.4,-.5),f=V(.165,.0,.09),fr=V(0,0,16),lid=1.0,sh=-6,tache=-.012)),(11,mk(hip=V(0,0,-.012),spine=V(-3,0,0),chest=V(-2,0,0),hat=V(-7,0,0),h=V(.40,-.05,.60),tache=.01,f=V(.145,.01,.09),fr=V(0,0,11))),(18,st)]
     if name=='Chop':
-        a=mk(spine=V(8,0,-3),chest=V(6,0,-4),head=V(14,0,3),h=V(.22,-.35,.83)); a['hfL']=V(-.6,-.9,-.15); a['hpL']=V(-.2,0,-1); b=mix(a,a,0); a['hR']=V(.16,-.33,1.03); a['hfR']=V(-.3,-.9,.45); a['hpR']=V(-1,.2,0); b['hR']=V(.15,-.36,.855); b['hfR']=V(-.3,-1,-.12); b['hpR']=V(-1,.2,0); b['chest']=V(9,0,-1); b['hat']=V(4,0,0); b['tache']=-.006; return [(0,a),(8,b),(11,b),(24,a)]
+        a=mk(spine=V(8,0,-3),chest=V(6,0,-4),head=V(14,0,3),h=V(.22,-.35,.83)); a['hfL']=V(-.6,-.9,-.15); a['hpL']=V(-.2,0,-1); b=mix(a,a,0); a['hR']=V(.19,-.28,1.02); a['hfR']=V(-.12,-.85,-.35); a['hpR']=V(-1,.1,0); b['hR']=V(.18,-.31,.93); b['hfR']=V(-.12,-.85,-.72); b['hpR']=V(-1,.1,0); b['chest']=V(9,0,-1); b['hat']=V(4,0,0); b['tache']=-.006; return [(0,a),(8,b),(11,b),(24,a)]
     if name=='PickUp': return [(0,st),(12,mk(hip=V(0,.03,-.10),spine=V(20,0,0),chest=V(16,0,0),head=V(-6,0,0),h=V(.21,-.36,.76),hf=V(-.35,-1,-.1),hp=V(-.5,0,1),hat=V(3,0,0))),(16,mk(hip=V(0,.03,-.10),spine=V(20,0,0),chest=V(16,0,0),head=V(-6,0,0),h=V(.20,-.36,.77),hf=V(-.35,-1,-.1),hp=V(-.5,0,1))),(30,hold)]
     if name=='Swing':
-        a=mk(hip=V(-.03,.02,-.05),hipR=V(0,0,-18),spine=V(-3,0,-16),chest=V(-4,0,-22),head=V(0,0,38),browR=-14,mouth=.5); a['hR']=V(.40,.10,1.12); a['hfR']=V(.3,.3,1); a['hpR']=V(-.4,-1,.2); a['hL']=V(.30,-.26,.80); a['hfL']=V(-.4,-.8,.4); a['fL']=V(.14,-.09,.09); a['fR']=V(.14,.08,.09); a['frR']=V(0,0,25)
-        b=mk(hip=V(.02,-.06,-.075),hipR=V(6,0,18),spine=V(10,0,16),chest=V(8,0,24),head=V(-8,0,-34),browR=-14,mouth=1.0,hat=V(0,-8,0)); b['hR']=V(.06,-.365,.81); b['hfR']=V(-.7,-1,-.1); b['hpR']=V(-.9,.4,-.2); b['hL']=V(.38,.08,.70); b['hfL']=V(.2,.3,-1); b['fL']=a['fL']; b['fR']=V(.14,.08,.145); b['frR']=V(20,0,10); return [(0,st),(9,a),(12,a),(17,b),(21,b),(33,st)]
+        a=mk(hip=V(-.03,.02,-.05),hipR=V(0,0,-18),spine=V(-3,0,-16),chest=V(-4,0,-22),head=V(0,0,38),browR=-14,mouth=.5); a['hR']=V(.36,.02,1.17); a['hfR']=V(-.15,-.85,.5); a['hpR']=V(-1,.15,0); a['hL']=V(.30,-.26,.80); a['hfL']=V(-.4,-.8,.4); a['fL']=V(.14,-.09,.09); a['fR']=V(.14,.08,.09); a['frR']=V(0,0,25)
+        b=mk(hip=V(.02,-.06,-.075),hipR=V(6,0,18),spine=V(10,0,16),chest=V(8,0,24),head=V(-8,0,-34),browR=-14,mouth=1.0,hat=V(0,-8,0)); b['hR']=V(.09,-.36,.84); b['hfR']=V(-.25,-.45,-1); b['hpR']=V(-1,.1,.1); b['hL']=V(.38,.08,.70); b['hfL']=V(.2,.3,-1); b['fL']=a['fL']; b['fR']=V(.14,.08,.145); b['frR']=V(20,0,10); return [(0,st),(9,a),(12,a),(17,b),(21,b),(33,st)]
     if name=='Hit': return [(0,st),(4,mk(hip=V(0,.05,-.06),hipR=V(-8,0,0),spine=V(-14,0,8),chest=V(-10,0,10),head=V(-14,0,-12),hat=V(16,0,0),h=V(.47,-.22,.80),hf=V(.5,-.8,.5),hp=V(0,-1,0),lid=1.0,mouth=1.0,brow=.6,browR=12)),(12,mk(hip=V(0,.02,-.05),spine=V(8,0,-3),chest=V(4,0,0),head=V(6,0,0),hat=V(-8,0,0),lid=.6,browR=8)),(22,st)]
     if name=='KnockedOut':
-        dn=mk(hip=V(0,.17,-.18),hipR=V(-86,0,0),spine=V(2,0,0),chest=V(0,0,0),neck=V(4,0,0),head=V(3,0,7),h=V(.54,-.01,.80),hf=V(1,.1,-.25),hp=V(0,-1,0),lid=1.0,mouth=1.0,browR=12,f=V(.17,-.20,.13),fr=V(-58,0,28)); up=mix(dn,dn,0); up['hip']=V(0,.17,-.14); up['fL']=V(.17,-.20,.24); up['fR']=V(.17,-.20,.24)
+        dn=mk(hip=V(0,.17,-.18),hipR=V(-86,0,0),spine=V(2,0,0),chest=V(0,0,0),neck=V(4,0,0),head=V(3,0,7),h=V(.54,-.01,.80),hf=V(1,.1,-.25),hp=V(0,-1,0),lid=1.0,mouth=1.0,browR=12,f=V(.17,-.20,.175),fr=V(-58,0,28)); up=mix(dn,dn,0); up['hip']=V(0,.17,-.14); up['fL']=V(.17,-.20,.28); up['fR']=V(.17,-.20,.28)
         return [(0,st),(9,mk(hip=V(0,.05,-.10),hipR=V(-22,0,0),spine=V(-12,0,0),chest=V(-8,0,0),head=V(-10,0,0),hat=V(8,0,0),h=V(.50,-.25,.95),hf=V(.5,-.6,.8),hp=V(0,-1,0),mouth=1.0,brow=1.0)),(22,dn),(27,up),(34,dn),(48,dn)]
     if name=='Cheer':
         a=mk(hip=V(0,0,-.10),spine=V(8,0,0),chest=V(4,0,0),head=V(-4,0,0),h=V(.34,-.20,.80),hf=V(-.2,-.6,.8),mouth=.4); b=mk(hip=V(0,0,.13),spine=V(-6,0,0),chest=V(-5,0,0),head=V(-8,0,0),hat=V(6,0,0),h=V(.40,-.08,1.24),hf=V(.35,-.1,1),hp=V(0,-1,0),sh=18,f=V(.15,.02,.25),fr=V(35,0,12),mouth=1.0,brow=.9); return [(0,a),(12,b),(17,b),(27,a),(36,a)]
+THIN=fit(.018); THICK=fit(.042)
 CYC={'Walk':30,'Run':24,'Sprint':18,'RunBack':24,'StrafeLeft':24,'StrafeRight':24,'RunForwardLeft':24,'RunForwardRight':24,'RunBackLeft':24,'RunBackRight':24,'Sneak':48}; LOOP={'Idle':180,'InAir':36,'Carry':60,'Stir':48}; ONE=('Jump','Land','Chop','PickUp','Swing','Hit','KnockedOut','Cheer')
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
+N=(None,None); O=(OPEN,OPEN); HANDS={'InAir':O,'Carry':(PLATE,PLATE),'Stir':(CLAW,THIN)}
+ONEH={'Jump':[(LOOSE,LOOSE),O,O],'Land':[O,O,N,N],'Chop':[(CLAW,THIN)],'PickUp':[N,O,O,(PLATE,PLATE)],'Swing':[(None,THIN),(LOOSE,THIN),(LOOSE,THIN),(LOOSE,THIN),(LOOSE,THIN),(None,THIN)],'Hit':[N,O,N,N],'KnockedOut':[N,O,N,N,N],'Cheer':[(LOOSE,LOOSE),O,O,(LOOSE,LOOSE),(LOOSE,LOOSE)]}
 rig.animation_data_create(); ACT={}
 def start(name):
     LAST.clear(); a=bpy.data.actions.new(name); a.use_fake_user=True; rig.animation_data.action=a; ACT[name]=a
 for n,l in CYC.items():
     start(n)
-    for f in range(l+1): key(cycle(n,(f/l)%1),f)
+    h=None if n=='Walk' else CLAW if n=='Sneak' else LOOSE
+    for f in range(l+1): key(hands(cycle(n,(f/l)%1),h,h),f)
 for n,l in LOOP.items():
     start(n); step=3 if n=='Idle' else 2
-    for f in range(0,l+1,step): key(loops(n,(f/l)%1),f)
+    for f in range(0,l+1,step): key(hands(loops(n,(f/l)%1),*HANDS.get(n,(None,None))),f)
 for n in ONE:
     start(n)
-    for f,d in poses(n): key(d,f)
+    for i,(f,d) in enumerate(poses(n)): key(hands(d,*ONEH[n][min(i,len(ONEH[n])-1)]),f)
+for n,h in (('HoldThin',THIN),('HoldThick',THICK)):
+    start(n)
+    for f in (0,6): key(hands(base(),h,h),f)
 for n,a in ACT.items(): a.use_frame_range=True; a.frame_start=0; a.frame_end=a.curve_frame_range[1]; a.use_cyclic=n in CYC or n in LOOP or n in ('Chop','Cheer')
 # --- checks: do the limbs reach their control, does a foot slide, does anything go under the floor
 SPD={'Walk':(30,1.4,.5,0,-1),'Run':(24,5,1/6,0,-1),'Sprint':(18,8,1/6,0,-1),'RunBack':(24,5,1/6,0,1),'StrafeLeft':(24,5,1/6,1,0),'StrafeRight':(24,5,1/6,-1,0),'Sneak':(48,.9,.5,0,-1)}
