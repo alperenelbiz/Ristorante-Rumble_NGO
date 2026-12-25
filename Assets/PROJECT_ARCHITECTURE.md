@@ -76,7 +76,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- `EconomyManager` takım parasını tutar ve senkronlar, ama oyunda henüz hiçbir şey para kazandırmaz veya harcatmaz.
+- `EconomyManager` takım parasını tutar ve senkronlar. Teslim edilen sipariş, tarifin fiyatını takıma ekler. Henüz hiçbir şey para harcatmaz.
 - Lobi `LobbyManager`, Relay bağlantısı `RelayManager` içindedir. İkisi de ✅.
 
 ### 2.2 Day Phase Systems (Gündüz Fazı Sistemleri)
@@ -199,7 +199,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 ### 4.1 Para Kaynakları
 | Kaynak | Açıklama | Durum |
 |--------|----------|-------|
-| Müşteri siparişi | Başarılı teslimat = para + itibar | ⬜ Para Aşama 1, itibar Aşama 4 |
+| Müşteri siparişi | Başarılı teslimat = para + itibar | 🔶 Para ✅, itibar Aşama 4 |
 | Çalınan para | Gece fazında düşman kasasından | ⬜ Aşama 3 |
 | Düşman ölümü | Direkt para yok, sadece itibar etkisi | ⬜ Aşama 4 |
 
