@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text;
 using Unity.Netcode;
 using UnityEngine;
 using TMPro;
@@ -18,12 +20,21 @@ namespace RistoranteRumble
         [SerializeField] private Image carriedItemIcon;
         [SerializeField] private TMP_Text carriedItemName;
 
+        [Header("Orders")]
+        [SerializeField] private DayPhaseSettingsSO settings;
+        [SerializeField] private TMP_Text ordersText;
+
         [Header("Phase Timer")]
         [SerializeField] private TMP_Text timerText;
 
         private PlayerInteraction localPlayer;
         private int shownTeam = -1;
         private int shownSeconds = -1;
+
+        private const float ORDERS_REFRESH_INTERVAL = 0.25f;
+        private float nextOrdersRefresh;
+        private readonly List<OrderData> orders = new();
+        private readonly StringBuilder ordersBuilder = new();
 
         // Hidden until GameManager reports the day phase
         private void Awake()
@@ -57,6 +68,28 @@ namespace RistoranteRumble
 
             UpdateTeam();
             UpdateCarriedItem();
+            UpdateOrders();
+        }
+
+        // Most urgent first, so the next dish to cook is always at the top
+        private void UpdateOrders()
+        {
+            if (ordersText == null || Time.unscaledTime < nextOrdersRefresh) return;
+            nextOrdersRefresh = Time.unscaledTime + ORDERS_REFRESH_INTERVAL;
+
+            orders.Clear();
+            var restaurant = RestaurantRegistry.GetByTeamId(shownTeam);
+            for (int i = 0; restaurant != null && i < restaurant.OrderCount; i++)
+                orders.Add(restaurant.GetOrder(i));
+            orders.Sort((a, b) => a.ExpiresAtServerTime.CompareTo(b.ExpiresAtServerTime));
+
+            ordersBuilder.Clear();
+            foreach (var order in orders)
+            {
+                int seconds = Mathf.CeilToInt(order.SecondsLeft(NetworkManager.Singleton.ServerTime.Time));
+                ordersBuilder.AppendLine(OrderText.Describe(order, seconds, settings, "  "));
+            }
+            ordersText.SetText(ordersBuilder);
         }
 
         // The team is assigned after the first money event, so show the balance once it is known

@@ -46,6 +46,7 @@ namespace RistoranteRumble
             {
                 TeamAMoney.Value = settings.startingMoney;
                 TeamBMoney.Value = settings.startingMoney;
+                GameEvents.OnOrderCompleted += OnOrderCompleted;
                 Debug.Log($"[EconomyManager] Starting money: {settings.startingMoney}");
             }
         }
@@ -54,6 +55,13 @@ namespace RistoranteRumble
         {
             TeamAMoney.OnValueChanged -= onTeamAMoneyChanged;
             TeamBMoney.OnValueChanged -= onTeamBMoneyChanged;
+            GameEvents.OnOrderCompleted -= OnOrderCompleted;
+        }
+
+        // Raised once per order, by the restaurant that served it
+        private void OnOrderCompleted(int teamId, OrderData order)
+        {
+            AddMoney(teamId, RecipeDatabase.Instance.GetRecipe(order.RecipeIndex).sellPrice);
         }
 
         // Returns null for anything but a real team: GetPlayerTeam gives -1 for a player without one

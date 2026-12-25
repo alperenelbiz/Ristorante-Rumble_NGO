@@ -42,8 +42,7 @@ namespace RistoranteRumble
             }
         }
 
-        private static bool IsOpen =>
-            GameManager.Instance == null || GameManager.Instance.CurrentState.Value == GameState.DayPhase;
+        private static bool IsOpen => GameManager.Instance.CurrentState.Value == GameState.DayPhase;
 
         private IEnumerator SpawnLoop()
         {

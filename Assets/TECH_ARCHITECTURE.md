@@ -151,7 +151,7 @@ GECE (3rd Person Shooter):
   - Server-authoritative hit detection + hasar
 ```
 
-**Bugün kodda:** ✅ Tek `PlayerMovement.cs` iki fazda da aynı çalışır: WASD dünya eksenlerine göre hareket, Shift sprint, Space zıplama. Zıplama, `Ground` layer'ındaki zemini raycast ile kontrol eder. Etkileşim `PlayerInteraction.cs` içindedir ve sadece gündüz çalışır: E ile al, pişir ve koy, Q ile bırak. Etkileşilebilir objeler `Interactable` layer'ındadır.
+**Bugün kodda:** ✅ Tek `PlayerMovement.cs` iki fazda da aynı çalışır: WASD dünya eksenlerine göre hareket, Shift sprint, Space zıplama. Zıplama, `Ground` layer'ındaki zemini raycast ile kontrol eder. Oyuncular birbirini itmez, içinden geçer: herkes diğerini biraz gecikmeli gördüğü için itiş ikisini birden haritadan kaydırıyordu. Etkileşim `PlayerInteraction.cs` içindedir ve sadece gündüz çalışır: E ile al, pişir ve koy, Q ile bırak. Etkileşilebilir objeler `Interactable` layer'ındadır.
 
 **Hedef (Aşama 2):**
 - ⬜ `PlayerMovement.cs` → faz bazlı input mapping değişimi
@@ -204,7 +204,7 @@ Assets/Scripts/Data/
 ├── ✅ IngredientSO.cs
 ├── ✅ PlayerSettingsSO.cs               # Hareket, zıplama, etkileşim mesafesi
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
-├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı ve aralığı
+├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ⬜ ReputationSettingsSO.cs           # İtibar formülleri
@@ -297,15 +297,15 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - ✅ `GameManager` (NetworkBehaviour)
 - ✅ `TeamManager` (NetworkBehaviour)
 - ✅ `PlayerSpawnManager` (NetworkBehaviour)
-- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası var, kazanç ve harcama yok
+- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası ve sipariş kazancı var, harcama yok
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
 - ⬜ `CombatManager` (NetworkBehaviour) — gece fazı
 - ⬜ `ReputationManager` (NetworkBehaviour) — itibar
 
 **Manager'ı olmayan sistemler:**
 - ✅ Mutfak: `CookingStation` ve `ServingCounter` kendi durumlarını tutar
-- ✅ Restoranlar: her `Restaurant` (NetworkBehaviour) kendini statik `RestaurantRegistry` sınıfına kaydeder, kayıt sadece server'dadır
-- 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece gündüz gelirler, henüz sipariş vermezler
+- ✅ Restoranlar: her `Restaurant` (NetworkBehaviour) kendini statik `RestaurantRegistry` sınıfına kaydeder, kayıt her peer'da vardır
+- 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece gündüz gelir, sipariş verir ve sabırları bitince kalkarlar. Oyuncu servisi henüz yok
 
 ---
 
@@ -617,7 +617,6 @@ Assets/
 ├── Scenes/
 │   ├── ✅ MainMenu.unity              # Menü + Lobi UI
 │   ├── ✅ Game.unity                  # Ana oyun sahnesi (tek sahne)
-│   ├── ✅ CustomerScene.unity         # Müşteri prototipi, build'de yok
 │   └── ✅ Tests/                      # Tek kişilik test sahneleri, build'de yok
 │
 ├── Scripts/                           # RistoranteRumble assembly'si
@@ -638,7 +637,7 @@ Assets/
 │   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
 │   │   ├── ✅ TeamManager.cs
 │   │   ├── ✅ LightingManager.cs
-│   │   ├── 🔶 EconomyManager.cs       # Takım parası var, kazanç ve harcama yok
+│   │   ├── 🔶 EconomyManager.cs       # Takım parası ve sipariş kazancı var, harcama yok
 │   │   └── ⬜ ReputationManager.cs
 │   │
 │   ├── Player/
@@ -752,7 +751,7 @@ Her sistemin network authority modeli:
 | Hit Detection | **Server** | Server-side raycast/collision | Anti-cheat | ⬜ |
 | Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ⬜ |
 | Müşteri spawn | **Server** | Server spawn | NPC yönetimi | ✅ |
-| Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | 🔶 Müşteri henüz sipariş vermiyor |
+| Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | ✅ |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
 | Kasa (safe) | **Server** | NetworkVariable<int> | Soygun miktarını server hesaplar | ⬜ |
@@ -807,7 +806,7 @@ Cursor.lockState = CursorLockMode.Locked; // Gece: mouse look. ✅ Bugün Camera
 
 ## 7. Sahne Mimarisi
 
-İşaretsiz satırlar sahnede mevcuttur, ⬜ satırlar hedeftir. `CustomerScene.unity` ve `Tests/` sahneleri build'e girmez.
+İşaretsiz satırlar sahnede mevcuttur, ⬜ satırlar hedeftir. `Tests/` sahneleri build'e girmez.
 
 ```
 KARAR: 2 sahne (basit)
