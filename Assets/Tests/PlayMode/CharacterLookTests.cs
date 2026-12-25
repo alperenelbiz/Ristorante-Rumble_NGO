@@ -14,6 +14,8 @@ namespace RistoranteRumble.Tests
     public class CharacterLookTests
     {
         private DayPhaseSettingsSO settings;
+        private PhaseSettingsSO phases;
+        private float dayLength;
         private float patience;
         private float eating;
 
@@ -21,6 +23,8 @@ namespace RistoranteRumble.Tests
         public IEnumerator SetUp()
         {
             settings = AssetDatabase.LoadAssetAtPath<DayPhaseSettingsSO>("Assets/Data/Settings/DayPhaseSettings.asset");
+            phases = AssetDatabase.LoadAssetAtPath<PhaseSettingsSO>("Assets/Data/Settings/PhaseSettings.asset");
+            dayLength = phases.dayPhaseDuration;
             patience = settings.customerPatience;
             eating = settings.eatingDuration;
             yield return StartHost("Assets/Scenes/Game.unity");
@@ -30,6 +34,7 @@ namespace RistoranteRumble.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            phases.dayPhaseDuration = dayLength;
             settings.customerPatience = patience;
             settings.eatingDuration = eating;
             yield return Stop();
@@ -96,6 +101,24 @@ namespace RistoranteRumble.Tests
 
             string model = RecipeDatabase.Instance.GetRecipe(1).model.name;
             Assert.That(Plates.Select(t => t.name), Is.EqualTo(new[] { $"{model}(Clone)" }));
+        }
+
+        [UnityTest]
+        public IEnumerator CarriedItem_AtTheEndOfTheDay_IsGoneWithoutAMove()
+        {
+            phases.dayPhaseDuration = 1.5f;
+            GameManager.Instance.DebugForceState(GameState.DayPhase);
+            yield return Carry(CarriedItemType.Dish, 0);
+            Assert.That(Plate, Is.Not.Null, "nothing to clean up");
+
+            yield return WaitUntil(() => GameManager.Instance.CurrentState.Value == GameState.Transition, "the end of the day");
+            yield return null;
+            Assert.That(Player.CarriedItem.Value.IsEmpty, "the day did not clean up");
+            Assert.That(Plate, Is.Null, "still in the hands");
+
+            yield return new WaitForSeconds(0.2f);
+            var animator = Player.GetComponentInChildren<Animator>();
+            Assert.That(animator.GetCurrentAnimatorStateInfo(animator.GetLayerIndex("Hands")).IsName("Put"), Is.False, "puts down nothing");
         }
 
         [UnityTest]
