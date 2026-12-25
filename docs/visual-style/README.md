@@ -1,64 +1,78 @@
-# Görsel stil seçenekleri
+# Görsel stil: cartoon
 
-Roadmap 5.1 için üç renk paleti ve bir ölçü önerisi. **Henüz karar değil.** Biri seçilince diğer ikisi bu klasörden silinir.
-
-Yön zaten belli: stilize low-poly. Buradaki resimler Unity küpleri ve küreleriyle yapıldı, model kalitesini değil renk ve ışığı gösterir. Üç örnekte de aynı köşe ve aynı ışık açısı var.
-
-## Palet A: Trattoria
-
-Sıcak, tanıdık İtalyan lokantası.
+Roadmap 5.1'in kararı. Şekiller cartoon, ışık ve malzeme zengin. Yer, su kenarında bir İtalyan lokantası.
 
 | Gündüz | Gece |
 | --- | --- |
-| ![A gündüz](A_trattoria_day.jpg) | ![A gece](A_trattoria_night.jpg) |
+| ![Gündüz](day.jpg) | ![Gece](night.jpg) |
+| ![Gündüz yakın](day_close.jpg) | ![Gece yakın](night_close.jpg) |
 
-## Palet B: Noir
+Yukarıdan bakan gündüz kamerası:
 
-Koyu bordo ve pirinç. Mafya filmi havası, geceye en yakın olan.
+![Oyun kamerası](day_game.jpg)
 
-| Gündüz | Gece |
+Resimler Unity'de, projenin render ayarlarıyla alındı. Modeller kodla üretildi ve deneme amaçlı, oyuna girmeyecek. Kaynağı `prototype/cartoon-look` branch'inde.
+
+## Şekil kuralları
+
+- Köşeler yuvarlak, parçalar kalın ve tombul. İnce ve keskin parça yok.
+- Kafa büyük, gövde küçük. Karakteri şapka, bıyık ve önlük tanıtır.
+- Siyah kontur yok. Kenarı rim light ayırır.
+- Desen iri tutulur, gündüz kamerasından seçilmeyen detay eklenmez.
+
+## Efektler
+
+| Efekt | Nerede |
 | --- | --- |
-| ![B gündüz](B_noir_day.jpg) | ![B gece](B_noir_night.jpg) |
+| Procedural noise, normal map, roughness map | Bütün yüzeyler |
+| Ambient occlusion | Bütün sahne |
+| Soft directional shadows | Güneş ve ay |
+| Subsurface scattering | Ten, yemek, yaprak, kumaş, mum |
+| Planar reflection, water caustics | Su ve suya yakın yüzeyler |
+| Fresnel rim light | Karakterler ve eşyalar |
+| Volumetric fog | Gün ışığı ve fenerler |
+| Emissive bloom | Fener, mum, fırın, gece pencereleri |
+| ACES filmic tone mapping | Bütün görüntü |
 
-## Palet C: Pop
+![Efektler kapalı ve açık](effects.jpg)
 
-Parlak, oyuncak gibi. Parti oyunu olduğu ilk bakışta anlaşılır.
+## Hız
 
-| Gündüz | Gece |
-| --- | --- |
-| ![C gündüz](C_pop_day.jpg) | ![C gece](C_pop_night.jpg) |
+Ölçüm: Apple M5, 1920x1080, editör, 942 ayrı parça, Unity 6000.6.0f1. Bir karenin süresi, üç ölçümün en düşüğü ve en yükseği. 60 FPS için sınır 16,7 ms.
+
+| Ayar | Gündüz | Gece |
+| --- | --- | --- |
+| Hepsi açık | 27-29 ms | 27-30 ms |
+| Yansıma yarım boy | 20-27 ms | 23-29 ms |
+| Yansıma ve fog kapalı | 13-15 ms | 14-21 ms |
+
+**Bu hâliyle 60 FPS'e ulaşmıyor.** Oyuna takılırken (5.3) şunlar gerekir:
+
+- Sabit parçalar birleştirilir, her karede 942 parça ayrı ayrı çizilmez.
+- Yansıma yarım boy olur. Yansıma ve fog, ayarlar ekranından kapatılabilir.
+- Fenerler gölge çizmez.
+- Gündüz kamerasını kapatan pergola ve sarmaşık gündüz gizlenir.
 
 ## Renkler
 
-| Parça | A | B | C |
-| --- | --- | --- | --- |
-| Takım 1 | `#D6453A` | `#C22F42` | `#FF5A5F` |
-| Takım 2 | `#1F6FA8` | `#3A82C4` | `#3D7BFF` |
-| Zemin, açık | `#E9D3B0` | `#EFE7D6` | `#FFE8B8` |
-| Zemin, koyu | `#DDAE86` | `#2B2A2E` | `#FFC65C` |
-| Duvar | `#F4E4C8` | `#5B1F2A` | `#4FC3C7` |
-| Pervaz | `#7A8B4F` | `#C39A4A` | `#FFFFFF` |
-| Ahşap | `#9A5B34` | `#4A2C22` | `#E08A4C` |
-| Metal | `#C9A24B` | `#C39A4A` | `#7E6BD9` |
-| Bitki | `#6E8F3E` | `#2F5A46` | `#57C46B` |
-| Gece ortam ışığı | `#2A2B45` | `#1B1A30` | `#352C6B` |
-| Lamba | `#FFB45E` | `#FFA24A` | `#FF9DE2` |
+| Yer | Renk |
+| --- | --- |
+| Takım 1 | `#F03E3E` |
+| Takım 2 | `#2F7BFF` |
+| Karo, açık ve koyu | `#FFE9C2`, `#F3A468` |
+| Duvar | `#FFC98A` |
+| Ahşap kaplama | `#1FA6A0` |
+| Ahşap | `#B5652F`, `#6B3420` |
+| Çatı ve saksı | `#E5673A` |
+| Pirinç | `#F7A23A` |
+| Yaprak | `#2F9E4F` ile `#9BDB55` arası |
+| Gökyüzü, gündüz | `#1787E8` ile `#A9E4FF` arası |
+| Gökyüzü, gece | `#101546` ile `#7A4A9A` arası |
+| Fener ışığı | `#FFB050` |
 
-## Takımlar ayırt ediliyor mu?
+Takım renkleri birbirinden her görme türünde ayrılıyor (CIE76 farkı 122, kırmızı ve yeşili ya da maviyi ayıramayanlarda en az 95). Kırmızı takım koyu karoda (en az 17), mavi takım yeşil kaplamada (en az 19) zayıf kalabiliyor. Bu yüzden takım, renge ek olarak şapka veya önlük deseniyle de belli edilir.
 
-İki rengin birbirinden ne kadar farklı göründüğü (CIE76 renk farkı, büyük olan iyi). Kırmızı ve yeşili ayıramayan oyuncular için de hesaplandı.
-
-| Karşılaştırma | A | B | C |
-| --- | --- | --- | --- |
-| Takım 1 ile Takım 2 | 96, en kötü 61 | 89, en kötü 54 | 110, en kötü 85 |
-| Takım 1 ile koyu zemin | 52, en kötü 26 | 69, en kötü 23 | 64, en kötü 29 |
-| Takım 2 ile koyu zemin | 72, en kötü 64 | 52, en kötü 52 | 135, en kötü 129 |
-| Takım 1 ile açık zemin | 67, en kötü 39 | 77, en kötü 49 | 70, en kötü 30 |
-| Takım 2 ile açık zemin | 70, en kötü 65 | 64, en kötü 59 | 108, en kötü 99 |
-
-Takım rengi üç palette de her görme türünde ayrılıyor. En zayıf nokta kırmızı takımın koyu zemindeki hâli. Bu yüzden hangi palet seçilirse seçilsin takım, renge ek olarak bir işaretle de belli edilmeli (örneğin şapka veya önlük deseni).
-
-## Ölçü önerisi
+## Ölçü kuralı
 
 Sahnede bugün geçerli olan ölçülerden çıkarıldı. 1 Unity birimi 1 metredir.
 
@@ -78,9 +92,3 @@ Sahnede bugün geçerli olan ölçülerden çıkarıldı. 1 Unity birimi 1 metre
 
 1. **Gündüz kamerası 12 metre yukarıda.** Bir yemek veya malzeme oradan tanınmıyorsa detay eklenmez, büyütülür.
 2. **Çarpışma ölçüsü modelden bağımsızdır.** Model değişince mutfağın oynanışı değişmez.
-
-## Karar için
-
-- [ ] Palet seçildi
-- [ ] Ölçü tablosu uygun
-- [ ] Seçilen palet roadmap 5.1'e yazıldı
