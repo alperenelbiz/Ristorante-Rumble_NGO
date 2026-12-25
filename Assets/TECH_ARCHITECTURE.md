@@ -119,12 +119,11 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 - ✅ `CameraManager.cs` — Faz geçişinde kamera modunu değiştirir
 - ✅ İki ayrı `CinemachineCamera` (gündüz + gece), priority swap ile smooth geçiş
 - ✅ Geçiş ve gece fazında cursor lock, gündüz cursor free
-- 🔶 Gündüz kamerası sabit değildir, kendi oyuncunu yukarıdan (62°) takip eder
+- ✅ Gündüz kamerası sabittir ve kendi restoranının tamamını gösterir (62°). Yeri her `Restaurant` altındaki `DayViewpoint`'tir, restoran büyürse o taşınır
 - 🔶 Gece kamerası oyuncuyu arkadan takip eder, ama fareyle bakış yoktur
 
 **Hedef:**
 - ⬜ Gece fazında mouse look (Aşama 2)
-- ⬜ Gündüz kamerası oyuncuyu takip etmek yerine kendi restoranının tamamını gösterir (Aşama 1)
 
 ### 2.3 Movement Sistemi (Çift Mod)
 
@@ -636,7 +635,6 @@ Assets/
 │   │
 │   ├── Camera/
 │   │   ├── ✅ CameraManager.cs        # Faz bazlı kamera swap
-│   │   ├── ⬜ DayCameraController.cs  # Top-down kamera ayarları
 │   │   └── ⬜ NightCameraController.cs # 3rd person kamera ayarları
 │   │
 │   ├── Restaurants/
@@ -812,7 +810,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── EconomyManager
 │   ├── LightingManager
 │   ├── CameraManager
-│   │   ├── DayCamera (CinemachineCamera — top down, oyuncuyu takip eder)
+│   │   ├── DayCamera (CinemachineCamera — top down, takımın DayViewpoint noktasında sabit)
 │   │   └── NightCamera (CinemachineCamera — 3rd person, gündüz düşük priority)
 │   └── ⬜ ReputationManager
 ├── RecipeDatabase

@@ -516,7 +516,7 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 
 ### Oyun Kuralları
 - **Etkileşim tuşu E** - Gündüz ve gece aynı. Space iki fazda da zıplama ✅
-- **Gündüz kamerası sabit** - Her takım kendi restoranının tamamını görür, kamera oyuncuyu takip etmez ⬜ Aşama 1
+- **Gündüz kamerası sabit** - Her takım kendi restoranının tamamını görür, kamera oyuncuyu takip etmez ✅
 - **Başlangıç ekipmanı** - Her restoran bir fırın ve bir ızgarayla başlar ✅
 - **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
