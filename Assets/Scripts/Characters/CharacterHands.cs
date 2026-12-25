@@ -40,6 +40,7 @@ namespace RistoranteRumble
 
         private Animator animator;
         private int carryLayer;
+        private int handsLayer;
         private Transform item;
         private bool inHands;
         private Vector3 grabbedAt;
@@ -57,6 +58,7 @@ namespace RistoranteRumble
         {
             animator = GetComponent<Animator>();
             carryLayer = animator.GetLayerIndex("Carry");
+            handsLayer = animator.GetLayerIndex("Hands");
             Quaternion upright = Quaternion.FromToRotation(plateBone.up, transform.up) * plateBone.rotation;
             plateToBody = Quaternion.Inverse(upright) * transform.rotation;
             boneAnimated = boneWritten = plateBone.localRotation;
@@ -65,7 +67,7 @@ namespace RistoranteRumble
         /// <summary>Takes a copy of the model from the counter in front.</summary>
         public void Take(GameObject model)
         {
-            Clear();
+            Drop();
             if (model == null) return;
 
             item = Instantiate(model, transform).transform;
@@ -84,6 +86,17 @@ namespace RistoranteRumble
 
         /// <summary>Lets go at once, without a move.</summary>
         public void Clear()
+        {
+            if (move != Move.None)
+            {
+                animator.ResetTrigger(TAKE);
+                animator.ResetTrigger(PUT);
+                animator.CrossFadeInFixedTime("None", CLOSE_TIME, handsLayer);
+            }
+            Drop();
+        }
+
+        private void Drop()
         {
             if (item != null) Destroy(item.gameObject);
             item = null;
