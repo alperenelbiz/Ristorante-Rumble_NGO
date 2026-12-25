@@ -5,10 +5,15 @@ on:
     branches: [dev, test, prod]
   push:
     # dev: checks the merged result and refreshes the Library cache PRs start from.
-    # test: also builds the Windows development player.
+    # test: also builds the Windows and macOS development players.
     branches: [dev, test]
   # Promote and Back-sync start CI this way: pushes made with GITHUB_TOKEN do not trigger it.
   workflow_dispatch:
+    inputs:
+      build:
+        description: Also build the Windows and macOS development players
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,6 +70,9 @@ jobs:
     concurrency:
       group: unity-license
       queue: max
+    outputs:
+      version: ${{ steps.unity.outputs.version }}
+      editor: ${{ steps.unity.outputs.editor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,10 +80,11 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/unity
+        id: unity
         with:
           unity-email: ${{ secrets.UNITY_EMAIL }}
           unity-password: ${{ secrets.UNITY_PASSWORD }}
-          build: ${{ github.ref == 'refs/heads/test' && 'development' || '' }}
+          build: ${{ (github.ref == 'refs/heads/test' || inputs.build) && 'development' || '' }}
 
       # The container outlives a cancelled step. Stopping only the editor lets the
       # container's own script return the Unity seat before the runner goes away.
@@ -88,3 +97,99 @@ jobs:
             sleep 5
           done
           echo "::warning::The Unity seat may still be held. See docs/CI.md."
+
+  mac-build:
+    name: macOS build
+    needs: unity
+    if: github.ref == 'refs/heads/test' || inputs.build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency:
+      group: unity-license
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore Library cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-${{ needs.unity.outputs.editor }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ needs.unity.outputs.editor }}-
+
+      - name: Build macOS player
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: v0.1.85
+          customImage: unityci/editor:ubuntu-${{ needs.unity.outputs.editor }}-mac-mono-4
+          targetPlatform: StandaloneOSX
+          buildName: RistoranteRumble
+          versioning: Custom
+          version: ${{ needs.unity.outputs.version }}
+          customParameters: -Development
+
+      # Artifacts lose the executable bit, a tar keeps it.
+      - name: Pack
+        run: tar -C build/StandaloneOSX -cf mac-unsigned.tar RistoranteRumble.app
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-unsigned
+          path: mac-unsigned.tar
+          overwrite: true
+          retention-days: 1
+
+      - name: Return the Unity seat after a cancel
+        if: cancelled()
+        run: |
+          for _ in $(seq 24); do
+            [ -n "$(docker ps -q)" ] || exit 0
+            sudo pkill -f '[-]customBuildPath' || true
+            sleep 5
+          done
+          echo "::warning::The Unity seat may still be held. See docs/CI.md."
+
+  # Apple Silicon refuses to start an app without a valid signature, and only macOS can make one.
+  mac-package:
+    name: macOS package
+    needs: [unity, mac-build]
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      NAME: RistoranteRumble-${{ needs.unity.outputs.version }}-macos-development
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mac-unsigned
+
+      # Ad-hoc: valid, but from no known developer, so macOS asks before the first start.
+      - name: Sign
+        run: |
+          tar -xf mac-unsigned.tar
+          codesign --force --deep --sign - RistoranteRumble.app
+          codesign --verify --deep --strict RistoranteRumble.app
+
+      - name: Check that it starts
+        run: |
+          game=$(find RistoranteRumble.app/Contents/MacOS -type f | head -1)
+          lipo -archs "$game"
+          "$game" -batchmode -nographics -logFile player.log &
+          pid=$!
+          sleep 20
+          cat player.log
+          kill "$pid" || { echo "::error::The game stopped within 20 seconds."; exit 1; }
+
+      - name: Pack
+        run: ditto -c -k --keepParent RistoranteRumble.app "$NAME.zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ env.NAME }}.zip
+          archive: false
+          overwrite: true
+          retention-days: 3

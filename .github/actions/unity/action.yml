@@ -18,6 +18,9 @@ outputs:
   version:
     description: MAJOR.MINOR of bundleVersion plus the commit count, e.g. 0.1.42
     value: ${{ steps.project.outputs.version }}
+  editor:
+    description: Unity version of the project, e.g. 6000.3.9f1
+    value: ${{ steps.project.outputs.unity }}
 
 runs:
   using: composite
