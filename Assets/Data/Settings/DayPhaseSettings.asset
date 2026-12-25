@@ -16,3 +16,5 @@ MonoBehaviour:
   burnTimeAfterDone: 15
   customerSpawnInterval: 4
   maxCustomers: 8
+  customerPatience: 45
+  eatingDuration: 6

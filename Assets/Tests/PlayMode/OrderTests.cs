@@ -98,6 +98,16 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Complete_AfterPatienceRanOut_IsRefused()
+        {
+            own.TryCreateOrder(CUSTOMER, PIZZA, 0f);
+
+            Assert.That(own.TryCompleteOrder(CUSTOMER, PIZZA), Is.False);
+            Assert.That(own.TryCancelOrder(CUSTOMER), Is.True);
+            yield break;
+        }
+
+        [UnityTest]
         public IEnumerator Cancel_RemovesTheOrderWithoutCompletingIt()
         {
             own.TryCreateOrder(CUSTOMER, PIZZA, PATIENCE);

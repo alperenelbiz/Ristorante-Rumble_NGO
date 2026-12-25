@@ -17,8 +17,8 @@ namespace RistoranteRumble
         [Header("Behavior")]
         [SerializeField] private float giveUpIfNoSeatAfterSeconds = 10f;
 
-        [Header("Seated Timer")]
-        [SerializeField] private float seatedDurationSeconds = 12f;
+        [Header("Ordering")]
+        [SerializeField] private DayPhaseSettingsSO settings;
 
         [Header("Exit")]
         [SerializeField] private float maxExitTravelSeconds = 20f;
@@ -27,7 +27,6 @@ namespace RistoranteRumble
         [SerializeField] private float maxWaitUntilReachedSeconds = 30f;
 
         private const float ENTRY_ARRIVE_THRESHOLD = 1.25f;
-        private const float MIN_SEATED_DURATION = 0.1f;
 
         private NavMeshAgent _agent;
         private Animator _animator;
@@ -72,6 +71,7 @@ namespace RistoranteRumble
             if (IsServer)
             {
                 GameEvents.OnDayPhaseCleanup -= OnDayPhaseCleanup;
+                CancelOpenOrder();
 
                 if (_mainRoutine != null)
                 {
@@ -111,8 +111,7 @@ namespace RistoranteRumble
             // Move to seat
             yield return MoveToSeatRoutine();
 
-            // Seated timer
-            yield return SeatedRoutine();
+            yield return OrderAndEatRoutine();
 
             // Leave through the exit point and despawn
             yield return LeaveAndDespawnRoutine();
@@ -248,18 +247,31 @@ namespace RistoranteRumble
             }
         }
 
-        private IEnumerator SeatedRoutine()
+        private IEnumerator OrderAndEatRoutine()
         {
-            // Stay seated for duration
-            float end = Time.time + Mathf.Max(MIN_SEATED_DURATION, seatedDurationSeconds);
-            while (Time.time < end)
+            if (_reservedSeat == null || RecipeDatabase.Instance == null) yield break;
+
+            int recipe = Random.Range(0, RecipeDatabase.Instance.RecipeCount);
+            if (!_targetRestaurant.TryCreateOrder(_netObjectId, recipe, settings.customerPatience)) yield break;
+
+            while (_targetRestaurant.TryGetOrder(_netObjectId, out var order))
             {
+                if (order.SecondsLeft(NetworkManager.ServerTime.Time) <= 0f) yield break;
                 yield return null;
             }
+
+            yield return new WaitForSeconds(settings.eatingDuration);
+        }
+
+        private void CancelOpenOrder()
+        {
+            if (_targetRestaurant != null) _targetRestaurant.TryCancelOrder(_netObjectId);
         }
 
         private IEnumerator LeaveAndDespawnRoutine()
         {
+            CancelOpenOrder();
+
             // Stand up (client anim)
             SitClientRpc(false);
 
