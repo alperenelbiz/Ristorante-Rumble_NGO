@@ -19,4 +19,5 @@ MonoBehaviour:
   maxCustomers: 8
   customerPatience: 45
   eatingDuration: 6
+  standUpDuration: 1
   hurryBelowSeconds: 10

@@ -7,6 +7,8 @@ namespace RistoranteRumble
     {
         public string recipeName;
         public Sprite icon;
+        [Tooltip("What a player carries and a customer eats. Its origin is the bottom of the plate.")]
+        public GameObject model;
 
         [Header("Ingredients")]
         public IngredientAmount[] requiredIngredients;

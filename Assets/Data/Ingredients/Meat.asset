@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
   ingredientName: Meat
   icon: {fileID: 0}
+  model: {fileID: 5439917719537834191, guid: 39ff80dbb368d4a16a785b8b7438b42d, type: 3}
   purchasePrice: 10

@@ -44,6 +44,16 @@ namespace RistoranteRumble
             return null;
         }
 
+        /// <summary>The open order of a customer, whichever restaurant it sits in.</summary>
+        public static bool TryGetOrder(ulong customerId, out OrderData order)
+        {
+            foreach (var restaurant in All)
+                if (restaurant.TryGetOrder(customerId, out order)) return true;
+
+            order = default;
+            return false;
+        }
+
         private static readonly System.Predicate<Restaurant> _isNull = r => r == null;
 
         public static IReadOnlyList<Restaurant> All

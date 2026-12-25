@@ -323,9 +323,9 @@ NetworkObjects:
 │   ├── NetworkObject
 │   ├── ClientNetworkTransform (owner-authoritative)
 │   ├── NetworkRigidbody
-│   ├── OwnerNetworkAnimator (client-auth anim sync)
 │   ├── PlayerMovement (NetworkBehaviour)
-│   └── PlayerInteraction (NetworkVariable - eldeki eşya)
+│   ├── PlayerInteraction (NetworkVariable - eldeki eşya)
+│   └── PlayerLook (takım rengi, eldeki eşya; ağdan ek veri göndermez)
 │
 ├── GameManager (NetworkVariable - state, timer, round)
 ├── TeamManager (NetworkList - takım oyuncuları)
@@ -410,8 +410,14 @@ Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı
 ### ✅ Mevcut Prefab'lar
 ```
 Prefabs/
+├── Characters/
+│   ├── Chef.prefab                # Oyuncunun modeli
+│   └── Guest.prefab               # Müşterinin modeli (aynı model, bereli)
+│
+├── Food/                          # Taşınan malzemeler ve yemekler (RecipeSO/IngredientSO.model)
+│
 ├── Player/
-│   ├── Player Animated.prefab     # Aktif player — NetworkObject + ClientNetworkTransform + OwnerNetworkAnimator
+│   ├── Player Animated.prefab     # Aktif player — NetworkObject + ClientNetworkTransform, içinde Chef.prefab
 │   └── Armature.prefab            # Model/armature, sahnelerde kullanılmıyor
 │
 ├── Customer/

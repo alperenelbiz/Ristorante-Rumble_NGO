@@ -640,10 +640,15 @@ Assets/
 │   │   ├── 🔶 EconomyManager.cs       # Takım parası ve sipariş kazancı var, harcama yok
 │   │   └── ⬜ ReputationManager.cs
 │   │
+│   ├── Characters/
+│   │   ├── ✅ CharacterBody.cs        # Yürüme/koşma, kıyafet rengi
+│   │   ├── ✅ CharacterHands.cs       # Tabağı alma, düz taşıma, bırakma
+│   │   ├── ✅ PlayerLook.cs           # Takım rengi, eldeki eşya
+│   │   └── ✅ CustomerLook.cs         # Oturma, sipariş, yeme, kalkma
+│   │
 │   ├── Player/
 │   │   ├── ✅ PlayerMovement.cs       # Bugünkü tek hareket script'i
 │   │   ├── ✅ PlayerInteraction.cs    # Gündüz etkileşim (al, pişir, tezgaha koy)
-│   │   ├── ✅ OwnerNetworkAnimator.cs
 │   │   ├── ✅ PlayerSpawnManager.cs
 │   │   ├── ⬜ PlayerController.cs     # Ana entry point, faz yönetimi
 │   │   ├── ⬜ DayMovement.cs          # Top-down hareket
@@ -740,7 +745,7 @@ Her sistemin network authority modeli:
 | Sistem | Authority | Sync Yöntemi | Açıklama | Durum |
 |--------|-----------|-------------|----------|-------|
 | Player Movement | **Owner (Client)** | ClientNetworkTransform | Responsive hareket, host-mode'da kabul edilebilir | ✅ |
-| Player Animation | **Owner (Client)** | OwnerNetworkAnimator | Client kontrollü smooth animasyon | ✅ |
+| Karakter görünüşü | **Herkes kendi hesaplar** | Yok | Pozlar konumdan, eldeki eşyadan, `CustomerState`'ten ve siparişten çıkar, animasyon ağdan gönderilmez | ✅ |
 | Health/HP | **Server** | NetworkVariable<int> | Hile koruması | ⬜ |
 | Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative | ✅ |
 | İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative | ⬜ |

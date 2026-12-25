@@ -11,7 +11,7 @@ Yukarıdan bakan gündüz kamerası:
 
 ![Oyun kamerası](day_game.jpg)
 
-Resimler Unity'de, projenin render ayarlarıyla alındı. Modeller kodla üretildi ve deneme amaçlı, oyuna girmeyecek. Kaynağı `prototype/cartoon-look` branch'inde.
+Resimler Unity'de, projenin render ayarlarıyla alındı. Modeller kodla üretildi ve deneme amaçlı. Oyuna sadece karakterler girdi (`Assets/Art/Chef`), gerisi hâlâ küp. Kaynağı `prototype/cartoon-look` branch'inde.
 
 ## Şekil kuralları
 
@@ -81,9 +81,9 @@ Sahnede bugün geçerli olan ölçülerden çıkarıldı. 1 Unity birimi 1 metre
 | Oyuncu | 1,75 m boy, 0,6 m en | Aynı |
 | Müşteri | 1,6 m boy, 0,6 m en | Aynı |
 | Zemin karesi | 1 x 1 m, her şey bu ızgaraya oturur | Kare yok |
-| İstasyon ve malzeme kutusu | 1 x 1 m taban, 0,9 m tezgâh yüksekliği | 0,8 m küp, yarısı zeminin altında |
+| İstasyon ve malzeme kutusu | 1 x 1 m taban, 0,9 m tezgâh yüksekliği | 0,87 m küp |
 | Masa | 1 x 1 m taban, 0,8 m yükseklik | Aynı |
-| Sandalye | 0,5 x 0,5 m taban, oturma yüksekliği 0,45 m | 0,4 m küp |
+| Sandalye | 0,5 x 0,5 m taban, oturma yüksekliği 0,45 m | 0,53 m küp, karakterin oturma animasyonu buna göre |
 | Tezgâh üstü ve elde taşınan eşya | Gerçeğin yaklaşık 1,5 katı | Yok |
 | İki eşya arası yol | En az 1 m | Aynı |
 | Kapı ve geçit | En az 1,5 m en, 2,4 m yükseklik | Yok |

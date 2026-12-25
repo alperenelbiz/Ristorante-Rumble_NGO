@@ -16,9 +16,9 @@ namespace RistoranteRumble
         private const float GROUND_CHECK_OFFSET = 0.1f;
 
         private Rigidbody rb;
-        private Animator animator;
 
         private Vector2 moveInput;
+        private Vector3 facing;
         private bool jumpRequested;
         private bool isSprinting;
         private bool isGrounded;
@@ -36,10 +36,7 @@ namespace RistoranteRumble
             }
 
             rb = GetComponent<Rigidbody>();
-            animator = GetComponentInChildren<Animator>();
-            // Playback speed of the locomotion state; its default of 0 freezes the clips
-            if (animator != null)
-                animator.SetFloat("MotionSpeed", 1f);
+            facing = transform.forward;
 
             moveAction = InputSystem.actions.FindAction("Move");
             jumpAction = InputSystem.actions.FindAction("Jump");
@@ -79,27 +76,23 @@ namespace RistoranteRumble
             // Rotation — smooth via MoveRotation
             Vector3 moveDir = new Vector3(moveInput.x, 0f, moveInput.y);
             if (moveDir.sqrMagnitude > MIN_MOVE_SQR_MAGNITUDE)
-            {
-                Quaternion target = Quaternion.LookRotation(moveDir);
-                rb.MoveRotation(Quaternion.Slerp(rb.rotation, target, settings.rotationSpeed * Time.fixedDeltaTime));
-            }
+                facing = moveDir;
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, Quaternion.LookRotation(facing), settings.rotationSpeed * Time.fixedDeltaTime));
 
             // Jump
             if (jumpRequested && isGrounded)
                 rb.linearVelocity = new Vector3(rb.linearVelocity.x, settings.jumpForce, rb.linearVelocity.z);
             jumpRequested = false;
-
-            // Animator
-            if (animator != null)
-            {
-                float hSpeed = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z).magnitude;
-                animator.SetFloat("Speed", hSpeed);
-            }
         }
 
-        // Receivers for events in the walk, run and land clips. Footstep sounds go here later.
-        private void OnFootstep(AnimationEvent animationEvent) { }
-        private void OnLand(AnimationEvent animationEvent) { }
+        /// <summary>Turns to a point, unless the player walks another way.</summary>
+        public void Face(Vector3 point)
+        {
+            Vector3 direction = point - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > MIN_MOVE_SQR_MAGNITUDE)
+                facing = direction;
+        }
 
         private void GroundCheck()
         {
