@@ -254,7 +254,30 @@ def takes(name):
     k,w=TAKES['Take'+name[4:] if name[:3]!='Put' else 'Take'+name[3:]]; l=plate(w) if k=='P' else take(k,w)
     return l if name[:4]=='Take' else [(l[-1][0]-f,d) for f,d in reversed(l)]
 def right_only(d,h,hf,hp): return right(d,h,hf,hp)
+# --- the pistol: out of the holster on the right hip, back again, and a new magazine
+def pistol(h,pitch):   # where the hand, the middle of its handle, its barrel and its up axis are, all as if it were in the left hand
+    q=rot(-pitch,0,0); f=q@V(.015,-1,.07); f.normalize(); p=q@V(-1,-.015,0); p.normalize(); return f,p,h+f*.0992+p*.058,p.cross(f)
+def magazine(d,G,b,up,down,back=0,x=0):   # the left fist, this far below the handle
+    c=V(-G.x+x,G.y,G.z)-up*down-b*back; p=V(-1,0,0); return left(d,c-b*.0992-p*.058,b,p)
+def draw():
+    hip=(V(.392,.035,.715),V(-.06,-.10,-1).normalized(),V(-1,0,.06).normalized()); N=(None,OPEN); T=(None,THIN)
+    a=mk(spine=V(2,-3,-6),chest=V(2,-3,-8),head=V(5,0,16),browR=-6,lid=.15,shR=3.0); a['shL']=0.0; b=mix(a,a,0); c=mix(a,a,0); e=aim(0)
+    right(a,hip[0]+V(.04,0,.045),hip[1],hip[2]); right(b,*hip); right(c,hip[0]+V(.015,-.02,.17),V(-.05,-.55,-.85).normalized(),hip[2]); a['elR']=b['elR']=c['elR']=V(.10,.35,.05)
+    m=mix(e,e,0); right(m,V(.17,-.33,.88),V(-.02,-1,-.12).normalized(),V(-1,0,0)); left(m,V(.15,-.27,.80),V(-.6,-.8,.1),V(-.8,.6,.2)); m['elR']=V(.12,.05,0)
+    return [(0,base(),(None,None)),(7,a,N),(10,b,T),(12,b,T),(17,c,T),(23,m,(OPEN,THIN)),(30,e,(CUP,THIN))]
+def reload():
+    e=aim(0); T=THIN; h=V(.10,-.30,.865); f,p,G,up=pistol(h,32); W=(None,THIN)
+    def gun(dz=0,**k): d=mk(spine=V(3,0,0),chest=V(4,0,0),head=V(11,0,3),sp=18,lid=.2,browR=-5,**k); right(d,h+V(0,0,dz),f,p); d['elR']=V(.14,-.05,-.1); return d
+    out_=magazine(gun(),G,f,up,.10,0,.10); belt=gun(); left(belt,V(.36,-.12,.70),V(-.15,-.35,-1).normalized(),V(-1,0,.1).normalized()); belt['spine']=V(3,2,5); belt['head']=V(12,0,14); belt['elL']=V(.12,.25,0)
+    under=magazine(gun(),G,f,up,.20); near=magazine(gun(),G,f,up,.135); push=magazine(gun(.022,mouth=.3),G+V(0,0,.022),f,up,.100); push['hat']=V(-3,0,0); fell=gun(-.012); fell=magazine(fell,G,f,up,.13,0,.05)
+    def rack(back):
+        d=gun(mouth=.35); c=V(-G.x,G.y,G.z)+up*.088+f*(.055-back); hf=V(-1,0,0); return left(d,c-hf*.085+up*.030,hf,-up)
+    over=rack(0); over['hL']=over['hL']+up*.05+V(.05,0,0)
+    return [(0,e,(CUP,T)),(9,out_,(OPEN,T)),(13,fell,(OPEN,T)),(25,belt,(T,T)),(28,belt,(T,T)),(39,under,(T,T)),(44,near,(T,T)),(48,push,(T,T)),(51,push,(OPEN,T)),(58,over,(OPEN,T)),(62,rack(0),(CUP,T)),(68,rack(.055),(CUP,T)),(72,over,(OPEN,T)),(84,e,(CUP,T))]
 def ones(name):
+    if name=='Draw': return [(f,hands(mix(d,d,0),*h)) for f,d,h in draw()]
+    if name=='Holster': return [(30-f,hands(mix(d,d,0),*h)) for f,d,h in reversed(draw())]
+    if name=='Reload': return [(f,hands(mix(d,d,0),*h)) for f,d,h in reload()]
     st=base(); L=(LOOSE,LOOSE); N_=(None,None); O=(OPEN,OPEN); T=(None,THIN); out=None
     if name=='Shoot': out=[(0,aim(0),T),(2,aim(0,0,11),T),(5,aim(0,0,4),T),(12,aim(0),T)]; out=[(f,d,(CUP,THIN)) for f,d,_ in out]
     if name=='Deposit':     # swings the sack from the shoulder and empties it in front
@@ -285,8 +308,8 @@ def ones(name):
     if name=='SitAngry':    # both fists on the table
         s0=loops2('SitIdle',0); a=sit(spine=V(-3,0,0),chest=V(-4,0,0),head=V(-7,0,0),browR=-20,mouth=.9,h=V(.24,-.27,.985),hf=V(-.25,-.8,.55),hp=V(-1,0,.1)); b=sit(spine=V(9,0,0),chest=V(7,0,0),head=V(-9,0,0),browR=-20,mouth=.5,h=V(.205,-.385,.875),hf=V(-.25,-1,.0),hp=V(-1,.2,0),hat=V(9,0,0),hip=V(0,.03,SEAT+.012)); out=[(0,s0,N_),(9,a,L),(14,b,L),(17,b,L),(26,a,L),(31,b,L),(34,b,L),(56,s0,N_)]
     return [(f,hands(mix(d,d,0),*h)) for f,d,h in out]
-ONES=('Shoot','Deposit','GetUp','Throw','Deny','Wave','Fidget','SitDown','StandUp','SitOrder','SitHappy','SitAngry')
-UPPER=('TakePlateCounter','PutPlateCounter','TakePlateOven','PutPlateOven','Flip','Knead','Throw','Deposit','Deny','Wave','Fidget')
+ONES=('Draw','Holster','Reload','Shoot','Deposit','GetUp','Throw','Deny','Wave','Fidget','SitDown','StandUp','SitOrder','SitHappy','SitAngry')
+UPPER=('Draw','Holster','Reload','TakePlateCounter','PutPlateCounter','TakePlateOven','PutPlateOven','Flip','Knead','Throw','Deposit','Deny','Wave','Fidget')
 def poses(name):
     l=poses_(name)
     if name in UPPER:
