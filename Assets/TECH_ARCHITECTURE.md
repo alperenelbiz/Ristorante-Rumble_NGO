@@ -252,7 +252,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Malzemenin adı, ikonu, alış fiyatı | `Ingredients/<malzeme>` |
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
-| Yürüme, koşma, zıplama, etkileşim mesafesi | `Settings/PlayerSettings` |
+| Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
 
 - **Yeni tarif veya malzeme:** Project penceresinde Create > RistoranteRumble ile asset oluştur, `Game.unity` içindeki `RecipeDatabase` listesine ekle. Malzemenin mutfakta alınabilmesi için bir `IngredientSource` da gerekir.
 - **Sahneye özel olanlar sahnede kalır:** istasyon, masa ve doğma noktalarının yeri ve sayısı, ışık ve kamera.
