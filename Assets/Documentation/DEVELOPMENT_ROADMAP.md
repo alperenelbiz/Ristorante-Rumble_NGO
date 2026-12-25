@@ -149,9 +149,9 @@ Bu aşamanın sonunda **demo özellikleri tamamdır**. Sonrasında yeni özellik
 
 | # | İş | Kim | Bekler | Kabul kriteri |
 | --- | --- | --- | --- | --- |
-| 5.1 | Görsel stil kararı | Alperen | - | Tek köşelik örnek sahne, renk paleti ve ölçü kuralı onaylandı. Yön: stilize low-poly |
+| 5.1 | Görsel stil kararı | Alperen | - | Tek köşelik örnek sahne, renk paleti ve ölçü kuralı onaylandı. Karar: cartoon, `docs/visual-style` |
 | 5.2 | Hazır asset listesi | Alperen | 5.1 | Her model ve ses için "yap" veya "hazır al" kararı. Lisansları demo ve public repo için uygun |
-| 5.3 | Restoran ve mutfak | Alperen | 5.2, Aşama 4 | Küpler kalkar. Her istasyon uzaktan ayırt edilir |
+| 5.3 | Restoran ve mutfak | Alperen | 5.2, Aşama 4 | Küpler kalkar. Her istasyon uzaktan ayırt edilir. Seçilen stil hedef bilgisayarda 60 FPS çalışır |
 | 5.4 | Müşteri, yemek ve silah | Alperen | 5.3 | Yemekler gündüz kamerasından tanınır. Takımlar gece ayırt edilir |
 | 5.5 | Gece haritası | Alperen | 5.3 | Siperler ve yollar Aşama 3'teki ölçüleri korur |
 | 5.6 | Ses altyapısı ve sesler | Tuna | 5.2 | Pişme, servis, para, atış, faz geçişi ve ayak sesi. Üç müzik: menü, gündüz, gece |
