@@ -1,4 +1,4 @@
-Shader "Rumble/Toon" { Properties{ _BaseColor("c",Color)=(1,1,1,1) _Color2("c2",Color)=(1,1,1,1) _Checker("ch",Float)=0 [NoScaleOffset]_Nrm("n",2D)="bump"{} [NoScaleOffset]_Mask("m",2D)="gray"{} _Tile("tile",Float)=1 _Bump("b",Float)=1 _Rough("r",Range(0,1))=.6 _Metal("metal",Float)=0 _SSS("sss",Float)=0 _SSSColor("sc",Color)=(1,.3,.2,1) [HDR]_Emit("e",Color)=(0,0,0,0) _Var("v",Float)=.12 _Cutoff("co",Float)=.5 _Rim("rim",Float)=1 }
+Shader "Rumble/Toon" { Properties{ _BaseColor("c",Color)=(1,1,1,1) _Color2("c2",Color)=(1,1,1,1) _Checker("ch",Float)=0 [NoScaleOffset]_Nrm("n",2D)="bump"{} [NoScaleOffset]_Mask("m",2D)="gray"{} _Tile("tile",Float)=1 _Bump("b",Float)=1 _Rough("r",Range(0,1))=.6 _Metal("metal",Float)=0 _SSS("sss",Float)=0 _SSSColor("sc",Color)=(1,.3,.2,1) [HDR]_Emit("e",Color)=(0,0,0,0) _Var("v",Float)=.12 _Cutoff("co",Float)=.5 _Rim("rim",Float)=1 _Rest("rest",Float)=0 }
 SubShader{ Tags{"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
 Pass{ Name "FWD" Tags{"LightMode"="UniversalForward"}
 HLSLPROGRAM
@@ -12,10 +12,10 @@ HLSLPROGRAM
 #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
 #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
 #include "ToonCommon.hlsl"
-CBUFFER_START(UnityPerMaterial) float4 _BaseColor,_Color2,_SSSColor,_Emit; float _Checker,_Tile,_Bump,_Rough,_Metal,_SSS,_Var,_Cutoff,_Rim; CBUFFER_END
+CBUFFER_START(UnityPerMaterial) float4 _BaseColor,_Color2,_SSSColor,_Emit; float _Checker,_Tile,_Bump,_Rough,_Metal,_SSS,_Var,_Cutoff,_Rim,_Rest; CBUFFER_END
 TEXTURE2D(_Nrm); TEXTURE2D(_Mask); SAMPLER(sampler_Nrm);
-struct A{ float4 p:POSITION; float3 n:NORMAL; }; struct V{ float4 cs:SV_POSITION; float3 ws:TEXCOORD0; float3 n:TEXCOORD1; float3 os:TEXCOORD2; float3 on:TEXCOORD3; };
-V vert(A i){ V o; o.ws=TransformObjectToWorld(i.p.xyz); o.cs=TransformWorldToHClip(o.ws); o.n=TransformObjectToWorldNormal(i.n); o.os=i.p.xyz; o.on=i.n; return o; }
+struct A{ float4 p:POSITION; float3 n:NORMAL; float3 rp:TEXCOORD2; float3 rn:TEXCOORD3; }; struct V{ float4 cs:SV_POSITION; float3 ws:TEXCOORD0; float3 n:TEXCOORD1; float3 os:TEXCOORD2; float3 on:TEXCOORD3; };
+V vert(A i){ V o; o.ws=TransformObjectToWorld(i.p.xyz); o.cs=TransformWorldToHClip(o.ws); o.n=TransformObjectToWorldNormal(i.n); o.os=_Rest>0?i.rp:i.p.xyz; o.on=_Rest>0?i.rn:i.n; return o; }
 float bands(float x,float w){ float s=smoothstep(-.12-w,.75,x); float t=smoothstep(-.04-w,.1,x)*.62+smoothstep(.38,.55,x)*.38; return lerp(s,t,.6); }
 float3 lit(float3 base,float3 N,float3 Vd,float3 L,float3 lc,float sh,float rough,float sss){
   float nl=dot(N,L); float3 c=base*bands(nl,sss*.12)*sh*lc;
@@ -30,7 +30,7 @@ float4 frag(V i,bool ff:SV_IsFrontFace):SV_Target{
   float3 dn=float3(0,nx.y,nx.x)*w.x+float3(ny.x,0,ny.y)*w.y+float3(nz.x,nz.y,0)*w.z;
   float3 Ng=N; N=normalize(N+TransformObjectToWorldDir(dn+1e-6,false)*_Bump*_FxNormal);
   float3 base=_BaseColor.rgb; if(_Checker>0){ float2 k=floor(i.os.xz/_Checker+.001); base=fmod(abs(k.x+k.y),2)<.5?base:_Color2.rgb; }
-  float n=fbm2(i.ws*1.7)*.65+vnoise(i.ws*8)*.35; base*=1+(_Var*(n-.5)*3.2+(m.z-.5)*_Var*2.2)*_FxNoise; base=lerp(base,base*base*float3(1,.92,.95),saturate(.5-n)*_Var*3*_FxNoise);
+  float3 np=_Rest>0?i.os+5:i.ws; float n=fbm2(np*1.7)*.65+vnoise(np*8)*.35; base*=1+(_Var*(n-.5)*3.2+(m.z-.5)*_Var*2.2)*_FxNoise; base=lerp(base,base*base*float3(1,.92,.95),saturate(.5-n)*_Var*3*_FxNoise);
   float cav=lerp(1,saturate(.45+m.y),_FxNormal*saturate(_Bump)); base*=lerp(.72,1,cav);
   float rough=lerp(.62,saturate(_Rough+(m.x-.5)*.75),_FxRough);
   InputData inputData=(InputData)0; inputData.positionWS=i.ws; inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.cs); 

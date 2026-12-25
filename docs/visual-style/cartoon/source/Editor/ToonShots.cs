@@ -1,5 +1,5 @@
 using System.Collections.Generic; using System.IO; using System.Linq; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.Rendering; using UnityEngine.Rendering.Universal; using K=ToonKit;
-public static class ToonShots {
+public static partial class ToonShots {
   static Color H(string h){ ColorUtility.TryParseHtmlString("#"+h,out var c); return c; }
   static Transform root; static readonly Dictionary<string,Material> mats=new(); static bool night; static GameObject water,fog;
   static readonly Color Cream=H("FFE9C2"),Terra=H("E5673A"),Teal=H("1FA6A0"),Wood=H("B5652F"),Dark=H("6B3420"),Brass=H("F7A23A"),Red=H("F03E3E"),Blue=H("2F7BFF"),Green=H("4DB84A"),Skin=H("FFBE93"),White=H("FFF8EC"),Ink=H("2A2036");
@@ -52,9 +52,9 @@ public static class ToonShots {
     B(2.3f,2.95f,3.5f,.01f,.01f,.01f,tr,.001f); B(-1.7f,2.35f,3.55f,2.1f,.08f,.36f,WoodM(Wood),.03f); for(int i=0;i<6;i++) if(i%3!=2) Bottle(-2.5f+i*.32f,2.39f,3.55f,i%2==0?H("2E9A4A"):H("C4263A")); else L(-2.5f+i*.32f,2.39f,3.55f,M(i==2?Red:Brass,"skin",.2f),null,null,0,0,.11f,.02f,.13f,.12f,.08f,.2f,.09f,.25f,0,.25f);
     Crate(-4.45f,1.35f,90,0); Crate(-4.45f,.25f,90,1); Crate(-4.45f,-.85f,90,2);
     Table(-1.75f,-.7f,Red,0,1); Table(2.05f,-1.1f,H("2F9E97"),1,2); Chair(-3,-.75f,90,Cream); Chair(-.5f,-.7f,-90,Cream); Chair(.8f,-1.15f,90,Cream); Chair(3.3f,-1.1f,-90,Cream);
-    Person(.15f,1.35f,168,H("FFF4E4"),"chef"); Person(-3.02f,-.72f,105,H("8A5AD0"),"guest",.94f); Person(3.32f,-1.08f,-125,H("FF8FB0"),"lady",.94f); Person(4.35f,.65f,-140,H("3A3566"),"boss",1.08f);
+    if(!RealChef) Person(.15f,1.35f,168,H("FFF4E4"),"chef"); Person(-3.02f,-.72f,105,H("8A5AD0"),"guest",.94f); Person(3.32f,-1.08f,-125,H("FF8FB0"),"lady",.94f); Person(4.35f,.65f,-140,H("3A3566"),"boss",1.08f);
     // the plate the chef carries
-    Plate(.05f,1.02f,.72f,1); Pot(4.85f,0,3,1.25f,0); Pot(-4.85f,0,2.45f,.8f,0); Pot(-5,.02f,-3.1f,1,1); Pot(5,.02f,-3.1f,1,1); Pot(-2.2f,.02f,-3.35f,.62f,1); Pot(.3f,.02f,-3.35f,.62f,1);
+    if(!RealChef) Plate(.05f,1.02f,.72f,1); Pot(4.85f,0,3,1.25f,0); Pot(-4.85f,0,2.45f,.8f,0); Pot(-5,.02f,-3.1f,1,1); Pot(5,.02f,-3.1f,1,1); Pot(-2.2f,.02f,-3.35f,.62f,1); Pot(.3f,.02f,-3.35f,.62f,1);
     // pergola and lights over the quay
     foreach(var x in new[]{-5.2f,5.2f}){ B(x,1.7f,-3.2f,.2f,3.4f,.2f,WoodM(Dark),.05f); } if(Pergola){ B(0,3.45f,-3.2f,11.2f,.2f,.2f,WoodM(Dark),.05f); for(int i=0;i<9;i++) B(-5+i*1.25f,3.6f,-2.2f,.12f,.14f,2.6f,WoodM(Wood),.04f); for(int i=0;i<26;i++) if(i%9!=7) S(-5.3f+i*.42f+Mathf.Sin(i*3)*.1f,3.62f+Mathf.Sin(i*2.3f)*.12f,-3.05f+Mathf.Cos(i*4)*.35f,.36f,.2f+.05f*Mathf.Sin(i*1.9f),.32f,Leaf(Color.Lerp(H("2F9E4F"),H("9BDB55"),(i%5)/4f)),null,.22f,4,i);
     foreach(var x in new[]{-3.6f,-.9f,1.7f,4.1f}) Lantern(x,2.8f,-3.1f,1.15f); }
@@ -63,7 +63,7 @@ public static class ToonShots {
     foreach(var x in new[]{-4.2f,-.5f,4.9f}) for(int j=0;j<6;j++) Cyl(x,-1.9f+j*.45f,-4.5f,.13f,.46f,M(j%2==0?Red:White,"wood",.4f,.4f,.8f),null,null,.02f); foreach(var x in new[]{-4.2f,-.5f,4.9f}) S(x,.71f,-4.5f,.17f,.15f,.17f,Met(Brass));
     House(-9.5f,9,4,5.2f,H("FF9E7A"),0); House(-4.6f,10,4.6f,6.3f,H("FFD27A"),1); House(.6f,9.5f,4.4f,5.4f,H("8FD0C0"),2); House(5.6f,10,4.6f,6.8f,H("FF8C8C"),3); House(10.4f,9,4.2f,5.2f,H("FFE0A0"),4); S(-12,0,22,12,7,5,Leaf(H("6BBF7A")),null,.15f,2); S(9,0,24,14,8.5f,5,Leaf(H("5FB08A")),null,.15f,2,3); B(0,-1.2f,12,40,1.4f,14,stone,.1f); }
   static void Env(){ night=Night; RenderSettings.fog=false; Shader.SetGlobalFloat("_Night",night?1:0); void C(string n,string h,float m)=>Shader.SetGlobalVector(n,(Vector4)(H(h).linear*m)); if(night){ C("_AmbSky","5560C8",.62f); C("_AmbEq","6A4A9A",.42f); C("_AmbGnd","3A2A58",.4f); C("_SkyTop","101546",1); C("_SkyHor","7A4A9A",.75f); C("_FogSun","6F8CFF",.10f); C("_FogAmb","4A3C8A",.13f); } else { C("_AmbSky","A8D8FF",.62f); C("_AmbEq","FFD9C0",.44f); C("_AmbGnd","D08A78",.4f); C("_SkyTop","1787E8",1); C("_SkyHor","A9E4FF",1.05f); C("_FogSun","FFC46A",.85f); C("_FogAmb","9CCBF5",.2f); } Shader.SetGlobalFloat("_FogD",night?.055f:.026f); Shader.SetGlobalFloat("_WaterY",-.62f); Shader.SetGlobalFloat("_T",3.2f); }
-  static bool Night,Pergola=true; static Light sun; static readonly List<Light> pts=new(); static VolumeProfile vp;
+  static bool Night,Pergola=true,RealChef; static Light sun; static readonly List<Light> pts=new(); static VolumeProfile vp;
   static void Setup(){ EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); mats.Clear(); pts.Clear(); Env(); Build(); RenderSettings.skybox=new Material(Shader.Find("Rumble/Sky")); RenderSettings.ambientMode=AmbientMode.Flat; RenderSettings.ambientLight=Color.black;
     sun=new GameObject("Sun").AddComponent<Light>(); sun.type=LightType.Directional; sun.shadows=LightShadows.Soft; sun.transform.rotation=Quaternion.Euler(night?46:43,night?48:56,0); sun.color=night?H("7F97FF"):H("FFE0A8"); sun.intensity=night?.55f:2.1f; sun.gameObject.AddComponent<UniversalAdditionalLightData>().softShadowQuality=SoftShadowQuality.High;
     void Pt(float x,float y,float z,string c,float i,float r,bool sh){ var l=new GameObject("P").AddComponent<Light>(); l.type=LightType.Point; l.color=H(c); l.intensity=i; l.range=r; l.shadows=sh?LightShadows.Soft:LightShadows.None; l.transform.position=new Vector3(x,y,z); pts.Add(l); }
