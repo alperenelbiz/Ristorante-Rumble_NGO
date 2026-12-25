@@ -17,3 +17,4 @@ MonoBehaviour:
   startCountdown: 5
   transitionDuration: 3
   minPlayersToStart: 2
+  loadTimeout: 30

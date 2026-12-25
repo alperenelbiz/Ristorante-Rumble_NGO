@@ -13,5 +13,7 @@ namespace RistoranteRumble
 
         [Header("Players")]
         public int minPlayersToStart = 2;
+        [Tooltip("Stop waiting for lobby members who have not loaded after this many seconds.")]
+        public float loadTimeout = 30f;
     }
 }

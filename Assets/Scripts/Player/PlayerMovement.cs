@@ -6,13 +6,9 @@ namespace RistoranteRumble
 {
     public class PlayerMovement : NetworkBehaviour
     {
-        [Header("Movement")]
-        [SerializeField] private float moveSpeed = 5f;
-        [SerializeField] private float sprintSpeed = 8f;
-        [SerializeField] private float rotationSpeed = 10f;
+        [SerializeField] private PlayerSettingsSO settings;
 
-        [Header("Jump")]
-        [SerializeField] private float jumpForce = 5f;
+        [Header("Ground Check")]
         [SerializeField] private float groundCheckDistance = 0.2f;
         [SerializeField] private LayerMask groundLayer;
 
@@ -76,7 +72,7 @@ namespace RistoranteRumble
             GroundCheck();
 
             // Movement — preserve Y (gravity/jump)
-            float speed = isSprinting ? sprintSpeed : moveSpeed;
+            float speed = isSprinting ? settings.sprintSpeed : settings.moveSpeed;
             Vector3 move = new Vector3(moveInput.x, 0f, moveInput.y).normalized * speed;
             rb.linearVelocity = new Vector3(move.x, rb.linearVelocity.y, move.z);
 
@@ -85,12 +81,12 @@ namespace RistoranteRumble
             if (moveDir.sqrMagnitude > MIN_MOVE_SQR_MAGNITUDE)
             {
                 Quaternion target = Quaternion.LookRotation(moveDir);
-                rb.MoveRotation(Quaternion.Slerp(rb.rotation, target, rotationSpeed * Time.fixedDeltaTime));
+                rb.MoveRotation(Quaternion.Slerp(rb.rotation, target, settings.rotationSpeed * Time.fixedDeltaTime));
             }
 
             // Jump
             if (jumpRequested && isGrounded)
-                rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpForce, rb.linearVelocity.z);
+                rb.linearVelocity = new Vector3(rb.linearVelocity.x, settings.jumpForce, rb.linearVelocity.z);
             jumpRequested = false;
 
             // Animator

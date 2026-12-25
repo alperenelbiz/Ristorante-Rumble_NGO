@@ -202,6 +202,7 @@ SO sınıfları `Assets/Scripts/Data/`, asset'leri `Assets/Data/` altındadır. 
 Assets/Scripts/Data/
 ├── ✅ RecipeSO.cs
 ├── ✅ IngredientSO.cs
+├── ✅ PlayerSettingsSO.cs               # Hareket, zıplama, etkileşim mesafesi
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 ├── ⬜ WeaponSO.cs
@@ -225,7 +226,8 @@ Assets/Data/
 │
 ├── Settings/
 │   ├── ✅ PhaseSettings.asset
-│   └── ✅ DayPhaseSettings.asset
+│   ├── ✅ DayPhaseSettings.asset
+│   └── ✅ PlayerSettings.asset
 │
 ├── ⬜ Weapons/
 │   ├── ⬜ Weapon_Pistol.asset            # Varsayılan
@@ -239,6 +241,22 @@ Assets/Data/
     ├── ⬜ Upgrade_ExtraChair.asset
     └── ...
 ```
+
+**Ayar nereye yazılır:**
+
+Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan, `Assets/Data` altındaki asset seçilip Inspector'dan değiştirilir ve bütün sahnelerde geçerli olur.
+
+| Ne değişecek | Asset |
+|---|---|
+| Tarifin malzemeleri, miktarları, süresi, fiyatı | `Recipes/<tarif>` |
+| Malzemenin adı, ikonu, alış fiyatı | `Ingredients/<malzeme>` |
+| Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
+| Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
+| Yürüme, koşma, zıplama, etkileşim mesafesi | `Settings/PlayerSettings` |
+
+- **Yeni tarif veya malzeme:** Project penceresinde Create > RistoranteRumble ile asset oluştur, `Game.unity` içindeki `RecipeDatabase` listesine ekle. Malzemenin mutfakta alınabilmesi için bir `IngredientSource` da gerekir.
+- **Sahneye özel olanlar sahnede kalır:** istasyon, masa ve doğma noktalarının yeri ve sayısı, ışık ve kamera.
+- **Teknik sabitler kodda kalır:** ağa gönderme aralığı veya mesafe toleransı gibi, oyun dengesiyle ilgisi olmayan değerler.
 
 **Network'te SO Kullanımı:**
 - SO'lar network'te GÖNDERILMEZ

@@ -8,7 +8,6 @@ namespace RistoranteRumble
         public static GameManager Instance { get; private set; }
 
         [SerializeField] private PhaseSettingsSO settings;
-        [SerializeField] private float loadTimeout = 30f; // stop waiting for lobby members who have not loaded
 
         public NetworkVariable<GameState> CurrentState = new(
             GameState.WaitingForPlayers,
@@ -119,7 +118,7 @@ namespace RistoranteRumble
 
             // Wait for everyone who was in the lobby, but not forever for someone who never loads
             int lobbyPlayers = LobbyManager.Instance != null ? LobbyManager.Instance.MatchPlayerCount : 0;
-            int required = waitingTime < loadTimeout
+            int required = waitingTime < settings.loadTimeout
                 ? Mathf.Max(settings.minPlayersToStart, lobbyPlayers)
                 : settings.minPlayersToStart;
 

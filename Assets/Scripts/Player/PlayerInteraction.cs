@@ -6,7 +6,7 @@ namespace RistoranteRumble
 {
     public class PlayerInteraction : NetworkBehaviour
     {
-        [SerializeField] private float interactRange = 2.5f;
+        [SerializeField] private PlayerSettingsSO settings;
         [SerializeField] private LayerMask interactLayer;
 
         public NetworkVariable<CarriedItemData> CarriedItem = new(
@@ -80,7 +80,7 @@ namespace RistoranteRumble
         {
             if (!IsDayPhase()) return;
 
-            Collider[] hits = Physics.OverlapSphere(transform.position, interactRange, interactLayer);
+            Collider[] hits = Physics.OverlapSphere(transform.position, settings.interactRange, interactLayer);
             if (hits.Length == 0) return;
 
             // Find closest
@@ -179,7 +179,7 @@ namespace RistoranteRumble
         /// <summary>Same limit the server checks, so UI can close once a request would be refused.</summary>
         public bool IsInReach(Vector3 targetPos)
         {
-            return Vector3.Distance(transform.position, targetPos) <= interactRange * PROXIMITY_TOLERANCE;
+            return Vector3.Distance(transform.position, targetPos) <= settings.interactRange * PROXIMITY_TOLERANCE;
         }
 
         private static bool IsDayPhase()
@@ -213,7 +213,7 @@ namespace RistoranteRumble
             var playerObj = NetworkManager.SpawnManager.GetPlayerNetworkObject(OwnerClientId);
             if (playerObj == null) return false;
             float dist = Vector3.Distance(playerObj.transform.position, targetPos);
-            return dist <= interactRange * PROXIMITY_TOLERANCE;
+            return dist <= settings.interactRange * PROXIMITY_TOLERANCE;
         }
 
         private Restaurant OwnRestaurant() => TeamManager.Instance != null

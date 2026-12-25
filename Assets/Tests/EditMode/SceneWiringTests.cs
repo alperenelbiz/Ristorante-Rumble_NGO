@@ -83,6 +83,7 @@ namespace RistoranteRumble.Tests
                     Assert.That(item.gameObject.layer, Is.EqualTo(interactable), $"{label} is on the wrong layer");
                 }
 
+                Assert.That(Reference(restaurant.ServingCounter, "settings"), Is.Not.Null, $"{restaurant.name}: counter has no settings");
                 foreach (var station in restaurant.CookingStations)
                     Assert.That(Reference(station, "settings"), Is.Not.Null, $"{restaurant.name}/{station.name} has no settings");
             }

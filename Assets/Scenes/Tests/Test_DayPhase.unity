@@ -3322,7 +3322,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ServingCounter
   ShowTopMostFoldoutHeaderGroup: 1
-  maxDishes: 3
+  settings: {fileID: 11400000, guid: bbb06bdfacf27c34093dfd6180817f1a, type: 2}
   teamId: 0
 --- !u!65 &2017408162
 BoxCollider:
