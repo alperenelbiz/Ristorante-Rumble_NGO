@@ -11,7 +11,7 @@ Fixes come down:  hotfix/* PR -> prod -> Back-sync -> test -> Back-sync -> dev
 | Branch | How it moves | What CI does |
 | --- | --- | --- |
 | `dev` (default) | PRs from any branch cut from `dev` | On the PR and after the merge: integrity check, compile, EditMode and PlayMode tests |
-| `test` | Promote from `dev`, or a `fix/*` PR | The same, plus a Windows 64-bit development build kept as an artifact for 3 days |
+| `test` | Promote from `dev`, or a `fix/*` PR | The same, plus Windows 64-bit and macOS development builds kept as artifacts for 3 days |
 | `prod` | Promote from `test`, or a `hotfix/*` PR | On the PR the same checks. After the move: tests, Windows 64-bit release build, GitHub Release |
 
 **These rules block.** The repository is public, so its rulesets are free: `dev`, `test` and `prod` take changes only through a PR with green checks, and cannot be deleted or force-pushed. See [Enforcing the rules](#enforcing-the-rules).
@@ -24,6 +24,7 @@ Fixes come down:  hotfix/* PR -> prod -> Back-sync -> test -> Back-sync -> dev
 | Fix something found on `test` | `git fetch origin && git switch --no-track -c fix/name origin/test`, then a PR into `test`. Back-sync takes it to `dev` |
 | Fix something players have now | `git fetch origin && git switch --no-track -c hotfix/name origin/prod`, then a PR into `prod`. It is released on merge, and Back-sync takes it to `test` and `dev` |
 | Make a test build | Actions > Promote > `dev-to-test`, or `gh workflow run promote.yml -f route=dev-to-test` |
+| Make a test build of any branch | Actions > CI > Run workflow, choose the branch and tick the build box, or `gh workflow run ci.yml --ref feature/name -f build=true` |
 | Release | Actions > Promote > `test-to-prod`, or `gh workflow run promote.yml -f route=test-to-prod` |
 | Repair a red Branch rules check | Run the commands in the error message |
 | Resolve a back-sync conflict | Run the commands in the issue it opened. Merge that PR with **Create a merge commit** |
@@ -121,7 +122,17 @@ GitHub Free includes $12 of runner time a month for private repositories, which 
 
 20 PRs a month with two pushes each, 4 promotions to `test` and 2 to `prod` come to roughly 630 to 930 minutes with a warm cache.
 
-There is no macOS build. The game targets PC, macOS runners cost about ten times as much, and cross-building on Linux would add a second 6 GB image to every build for an unsigned app. On a Mac, build from the editor.
+## macOS build
+
+It is there so that people with a Mac can play test with people on Windows. Both builds come from the same commit and Unity version, and need it: the versions of the network packages must match. Releases stay Windows only.
+
+Linux builds the player after the tests, because all Unity jobs share one account. A macOS runner then signs it and checks that it starts. Standard runners, macOS included, are free for public repositories. In a private one, macOS minutes cost about ten times as much as Linux.
+
+The signature is ad-hoc, so macOS blocks the first start:
+
+1. Download `RistoranteRumble-<version>-macos-development.zip` from the run and unzip it.
+2. Open the app once and close the warning.
+3. Go to System Settings > Privacy & Security, scroll down and choose **Open Anyway**. Do this only for a build you downloaded from this repository.
 
 ## Integrity check
 
@@ -139,4 +150,4 @@ It takes a few seconds and needs only Git and Python 3.9 or newer (on Windows: `
 
 ## Upgrading Unity
 
-CI reads the version from `ProjectSettings/ProjectVersion.txt`. Before merging an upgrade, check that `ubuntu-<version>-windows-mono-4` exists on [Docker Hub](https://hub.docker.com/r/unityci/editor/tags).
+CI reads the version from `ProjectSettings/ProjectVersion.txt`. Before merging an upgrade, check that `ubuntu-<version>-windows-mono-4` and `ubuntu-<version>-mac-mono-4` exist on [Docker Hub](https://hub.docker.com/r/unityci/editor/tags).
