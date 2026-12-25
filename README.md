@@ -19,12 +19,12 @@ A multiplayer cooking and combat game inspired by Italian mafia films. Two teams
 - **Session start:** the host allocates a Relay session and all players load into the game scene
 - **Teams:** players are split automatically between two teams with separate spawn points
 - **Phase loop:** day (120 s), transition and night (60 s), repeating each round, with camera and lighting changes
+- **Customers:** arrive during the day, take a seat, order a random recipe, and leave when served or when their patience runs out. A bubble and the HUD show what they want and how long they wait
 - **Cooking:** pick up ingredients, choose a recipe at a station, wait for it to cook, collect the dish before it burns and place it on the serving counter
 
 ## In progress
 
-- **Customers:** arrive during the day, take a seat at either restaurant and leave. They do not order yet.
-- **Economy:** each team has a synced balance, but nothing in the game earns or spends money yet
+- **Economy:** a served order pays its price to the team, but there is nothing to spend money on yet
 - **Recipe costs:** cooking does not use up the ingredients players carry
 
 ## Planned

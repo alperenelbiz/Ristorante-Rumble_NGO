@@ -11,6 +11,8 @@ namespace RistoranteRumble
 
         [Header("Team")]
         [SerializeField] private int teamId;
+        [Tooltip("Where this team's fixed day camera stands. Move it when the restaurant gets bigger.")]
+        [SerializeField] private Transform dayViewpoint;
 
         [Header("Day Phase Equipment")]
         [SerializeField] private CookingStation[] cookingStations;
@@ -20,6 +22,7 @@ namespace RistoranteRumble
         private readonly List<SeatAnchor> _seats = new List<SeatAnchor>();
 
         public int TeamId => teamId;
+        public Transform DayViewpoint => dayViewpoint;
         public CookingStation[] CookingStations => cookingStations;
         public IngredientSource[] IngredientSources => ingredientSources;
         public ServingCounter ServingCounter => servingCounter;
@@ -98,6 +101,7 @@ namespace RistoranteRumble
         public bool TryCompleteOrder(ulong customerId, int recipeIndex)
         {
             if (!IsServer || !TryGetOrder(customerId, out var order) || order.RecipeIndex != recipeIndex) return false;
+            if (order.SecondsLeft(NetworkManager.ServerTime.Time) <= 0f) return false;
 
             _openOrders.Remove(order);
             GameEvents.OrderCompleted(teamId, order);

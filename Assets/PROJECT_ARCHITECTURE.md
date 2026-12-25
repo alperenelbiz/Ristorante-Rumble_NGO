@@ -76,7 +76,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- `EconomyManager` takım parasını tutar ve senkronlar, ama oyunda henüz hiçbir şey para kazandırmaz veya harcatmaz.
+- `EconomyManager` takım parasını tutar ve senkronlar. Teslim edilen sipariş, tarifin fiyatını takıma ekler. Henüz hiçbir şey para harcatmaz.
 - Lobi `LobbyManager`, Relay bağlantısı `RelayManager` içindedir. İkisi de ✅.
 
 ### 2.2 Day Phase Systems (Gündüz Fazı Sistemleri)
@@ -91,8 +91,8 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ 🔶 kısmen               │  │ 🔶 prototip             │        │
 │  │ • Pişirme ✅            │  │ • Müşteri spawn ✅      │        │
 │  │ • Malzeme alma ✅       │  │ • Koltuk ✅             │        │
-│  │ • İstasyonlar ✅        │  │ • Sipariş ⬜            │        │
-│  │ • Tarifler ✅           │  │ • Sabır süresi ⬜       │        │
+│  │ • İstasyonlar ✅        │  │ • Sipariş ✅            │        │
+│  │ • Tarifler ✅           │  │ • Sabır süresi ✅       │        │
 │  │ • Malzeme tüketimi ⬜   │  │ • Sahte müşteri: sonra  │        │
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
@@ -118,7 +118,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 "Sonra" yazan parçalar demodan sonradır.
 
 - **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek henüz malzeme harcamaz.
-- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Henüz sipariş vermez (Aşama 1).
+- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular henüz servis yapamaz (Aşama 1).
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
@@ -199,7 +199,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 ### 4.1 Para Kaynakları
 | Kaynak | Açıklama | Durum |
 |--------|----------|-------|
-| Müşteri siparişi | Başarılı teslimat = para + itibar | ⬜ Para Aşama 1, itibar Aşama 4 |
+| Müşteri siparişi | Başarılı teslimat = para + itibar | 🔶 Para ✅, itibar Aşama 4 |
 | Çalınan para | Gece fazında düşman kasasından | ⬜ Aşama 3 |
 | Düşman ölümü | Direkt para yok, sadece itibar etkisi | ⬜ Aşama 4 |
 
@@ -309,7 +309,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 | Sağlık/Hasar | Real-time | Yüksek | ⬜ |
 | Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
-| Sipariş durumu | Server-authoritative | Orta | 🔶 `Restaurant` açık siparişleri tutar, müşteri henüz sipariş vermiyor |
+| Sipariş durumu | Server-authoritative | Orta | ✅ `Restaurant` açık siparişleri tutar. Oyuncu servisi Aşama 1 |
 | Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
 | Müşteri spawn | Server-authoritative | Orta | ✅ |
 
@@ -336,7 +336,7 @@ NetworkObjects:
 │   ├── CookingStation (NetworkVariable - pişirme durumu)
 │   └── ServingCounter (NetworkList - hazır yemekler)
 │
-── 🔶 SİPARİŞ VERMİYOR ─────────────────────────
+── 🔶 SİPARİŞ VERİYOR, SERVİS YOK ─────────────
 
 ├── CustomerSpawner
 ├── Customer (Customer.prefab - CustomerAgent)
@@ -398,7 +398,6 @@ Scenes/
 │   ├── EventSystem
 │   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
 │
-├── CustomerScene.unity          # Müşteri prototipi, build'de yok
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
 
@@ -417,7 +416,7 @@ Prefabs/
 │
 ├── Customer/
 │   ├── Customer.prefab            # Müşteri (NavMesh), Interactable layer'ında
-│   └── DestroyCustomer.prefab     # Müşteri çıkış noktası — sadece CustomerScene
+│   └── DestroyCustomer.prefab     # Eski müşteri çıkış noktası, kullanılmıyor
 │
 ├── Restaurants/
 │   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
@@ -465,7 +464,7 @@ Assets/Scripts/Data/
 ├── IngredientSO.cs                # Malzeme: ad, ikon, alış fiyatı
 ├── PlayerSettingsSO.cs            # Hareket, zıplama, etkileşim mesafesi
 ├── PhaseSettingsSO.cs             # Faz süreleri, min player
-└── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı ve aralığı
+└── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 
 Assets/Data/
 ├── Recipes/
@@ -519,14 +518,15 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 
 ### Oyun Kuralları
 - **Etkileşim tuşu E** - Gündüz ve gece aynı. Space iki fazda da zıplama ✅
-- **Gündüz kamerası sabit** - Her takım kendi restoranının tamamını görür, kamera oyuncuyu takip etmez ⬜ Aşama 1
+- **Gündüz kamerası sabit** - Her takım kendi restoranının tamamını görür, kamera oyuncuyu takip etmez ✅
 - **Başlangıç ekipmanı** - Her restoran bir fırın ve bir ızgarayla başlar ✅
 - **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
 - **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır). Boş elle E, sabrı en az kalan müşterinin yemeğini verir, istenen yemek yoksa en eskisini
 - **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
-- **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ⬜ Aşama 1
+- **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
+- **Sabır** - Yemeği 45 saniyede gelmeyen müşteri ödemeden kalkar. Süre bütün müşterilerde aynıdır ✅ (Aşama 1'de ayarlanır)
 - **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ⬜ Aşama 4 (tarif miktarları ve taşıma sayısı o zaman ayarlanır)
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
