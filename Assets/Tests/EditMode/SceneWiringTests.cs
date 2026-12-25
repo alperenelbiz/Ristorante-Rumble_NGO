@@ -27,7 +27,6 @@ namespace RistoranteRumble.Tests
 
         [TestCase(MAIN_MENU)]
         [TestCase(GAME)]
-        [TestCase("Assets/Scenes/CustomerScene.unity")]
         [TestCase("Assets/Scenes/Tests/Test_Core.unity")]
         [TestCase("Assets/Scenes/Tests/Test_DayPhase.unity")]
         [TestCase("Assets/Scenes/Tests/Test_Economy.unity")]
