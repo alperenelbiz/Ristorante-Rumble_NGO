@@ -110,6 +110,36 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Serve_PicksTheCustomerWhoOrderedThisDishNotTheNearest()
+        {
+            var neighbour = SpawnCustomer(customer.transform.position + Vector3.right * 1.5f);
+            own.TryCreateOrder(customer.NetworkObjectId, BURGER, 30f);
+            own.TryCreateOrder(neighbour.NetworkObjectId, PIZZA, 30f);
+            Physics.SyncTransforms();
+            Hold(CarriedItemType.Dish, PIZZA);
+
+            Send("TryInteract");
+
+            Assert.That(!Player.IsCarrying);
+            Assert.That(own.TryGetOrder(customer.NetworkObjectId, out _), "the nearest one still waits");
+            Assert.That(own.TryGetOrder(neighbour.NetworkObjectId, out _), Is.False);
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Serve_OnlyWrongCustomersInReach_SaysSo()
+        {
+            own.TryCreateOrder(customer.NetworkObjectId, BURGER, 30f);
+            Hold(CarriedItemType.Dish, PIZZA);
+
+            Send("TryInteract");
+
+            Assert.That(Player.IsCarrying && own.OrderCount == 1);
+            Assert.That(NoticeUI.Instance.GetComponentsInChildren<TMPro.TMP_Text>()[0].text, Does.StartWith("Wrong dish"));
+            yield break;
+        }
+
+        [UnityTest]
         public IEnumerator Take_OnlyAPlatedDishFromTheOwnCounterWithEmptyHands()
         {
             StandAt(own.ServingCounter);

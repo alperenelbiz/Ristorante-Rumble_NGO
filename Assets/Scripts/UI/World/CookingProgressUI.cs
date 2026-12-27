@@ -24,7 +24,7 @@ namespace RistoranteRumble
             if (station == null) return;
 
             var state = station.StationState.Value;
-            bool showUI = state.Status != CookingStatus.Idle;
+            bool showUI = state.Status is not (CookingStatus.Idle or CookingStatus.Waiting);
 
             if (progressPanel.activeSelf != showUI)
                 progressPanel.SetActive(showUI);

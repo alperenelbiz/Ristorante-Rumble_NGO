@@ -18,7 +18,7 @@ MonoBehaviour:
   - id: 0
     text: 'A customer is waiting.
 
-      Come here and press E to cook.'
+      Press E here and choose a dish.'
   - id: 1
     text: 'The dish is ready.
 
@@ -35,3 +35,11 @@ MonoBehaviour:
     text: 'Your own vault.
 
       Press E to put the money in.'
+  - id: 5
+    text: 'The dish needs this.
+
+      Press E to take one.'
+  - id: 6
+    text: 'Bring it here.
+
+      Press E to put it in.'

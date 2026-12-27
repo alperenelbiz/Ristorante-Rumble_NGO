@@ -11,6 +11,8 @@ namespace RistoranteRumble
         Serve = 2,
         Steal = 3,
         BringHome = 4,
+        FetchIngredient = 5,
+        BringIngredient = 6,
     }
 
     [Serializable]

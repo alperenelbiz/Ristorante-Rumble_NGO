@@ -118,6 +118,14 @@ namespace RistoranteRumble.Tests
         }
 
         [Test]
+        public void Game_ShowsWhatStationsNeed()
+        {
+            EditorSceneManager.OpenScene(GAME);
+            var needs = FindAll<StationNeedsUI>().Single();
+            Assert.That(Reference(needs, "template"), Is.Not.Null);
+        }
+
+        [Test]
         public void Game_IngredientSourcesAreInTheDatabase()
         {
             EditorSceneManager.OpenScene(GAME);

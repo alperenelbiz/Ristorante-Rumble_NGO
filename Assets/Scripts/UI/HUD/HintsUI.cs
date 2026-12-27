@@ -25,10 +25,14 @@ namespace RistoranteRumble
         private CookingStation chosenStation;
         private bool hadDish;
         private bool hadLoot;
+        private bool hadIngredient;
+        private int knownDelivered;
         private int knownMoney;
         private float earnedAt = float.NegativeInfinity;
         private float dishGoneAt = float.NegativeInfinity;
         private float lootGoneAt = float.NegativeInfinity;
+        private float ingredientGoneAt = float.NegativeInfinity;
+        private float deliveredAt = float.PositiveInfinity;
 
         /// <summary>The hint on the screen, or null.</summary>
         public HintId? Shown { get; private set; }
@@ -97,15 +101,26 @@ namespace RistoranteRumble
             float now = Time.unscaledTime;
             bool hasDish = player.CarriedItem.Value.ItemType == CarriedItemType.Dish;
             bool hasLoot = heist.CarriedMoney.Value > 0;
+            bool hasIngredient = player.CarriedItem.Value.ItemType == CarriedItemType.Ingredient;
             int money = EconomyManager.Instance.GetMoney(own.TeamId);
+            int delivered = CountDelivered();
 
             if (money > knownMoney) earnedAt = now;
             if (hadDish && !hasDish) dishGoneAt = now;
             if (hadLoot && !hasLoot) lootGoneAt = now;
+            if (hadIngredient && !hasIngredient) ingredientGoneAt = now;
+            if (delivered > knownDelivered) deliveredAt = now;
 
-            if (chosenStation != null && chosenStation.IsCooking) Done(HintId.Cook);
+            if (chosenStation != null && (chosenStation.IsWaiting || chosenStation.IsCooking)) Done(HintId.Cook);
+            if (hasIngredient) Done(HintId.FetchIngredient);
             if (hasDish) Done(HintId.TakeDish);
             if (hasLoot) Done(HintId.Steal);
+            // Not when it went back into its box
+            if (Mathf.Abs(deliveredAt - ingredientGoneAt) <= TOGETHER)
+            {
+                Done(HintId.BringIngredient);
+                Done(HintId.Cook); // a fitting ingredient also chooses the recipe
+            }
             // Without the money the dish went to the counter, or the loot was lost
             if (Mathf.Abs(earnedAt - dishGoneAt) <= TOGETHER && Is(GameState.DayPhase)) Done(HintId.Serve);
             if (Mathf.Abs(earnedAt - lootGoneAt) <= TOGETHER && Is(GameState.NightPhase)) Done(HintId.BringHome);
@@ -113,7 +128,18 @@ namespace RistoranteRumble
             if (chosenStation != null && !chosenStation.IsIdle) chosenStation = null;
             hadDish = hasDish;
             hadLoot = hasLoot;
+            hadIngredient = hasIngredient;
+            knownDelivered = delivered;
             knownMoney = money;
+        }
+
+        private int CountDelivered()
+        {
+            int count = 0;
+            foreach (var station in own.CookingStations)
+                for (int bits = station.StationState.Value.Delivered; bits != 0; bits &= bits - 1)
+                    count++;
+            return count;
         }
 
         private static void Done(HintId hint)
@@ -137,25 +163,35 @@ namespace RistoranteRumble
             var item = player.CarriedItem.Value;
             if (item.ItemType == CarriedItemType.Dish)
                 return FindCustomerFor(item.ItemIndex, ref target) ? Open(HintId.Serve) : null;
-            if (!item.IsEmpty) return null;
+            if (item.ItemType == CarriedItemType.Ingredient)
+                return FindStation(station => station.Needs(item.ItemIndex), ref target) ? Open(HintId.BringIngredient) : null;
 
-            if (FindStation(CookingStatus.Done, ref target)) return Open(HintId.TakeDish);
-            return own.OrderCount > 0 && FindStation(CookingStatus.Idle, ref target) ? Open(HintId.Cook) : null;
+            if (FindStation(station => station.IsDone, ref target)) return Open(HintId.TakeDish);
+            if (!GameSettings.IsHintDone(HintId.FetchIngredient) && FindMissingIngredient(ref target)) return HintId.FetchIngredient;
+            return own.OrderCount > 0 && FindStation(station => station.IsIdle, ref target) ? Open(HintId.Cook) : null;
         }
 
         private static HintId? Open(HintId hint) => GameSettings.IsHintDone(hint) ? null : hint;
 
-        private bool FindStation(CookingStatus status, ref Vector3 target)
+        private bool FindStation(System.Predicate<CookingStation> fits, ref Vector3 target) =>
+            FindNearest(own.CookingStations, fits, ref target);
+
+        private bool FindMissingIngredient(ref Vector3 target) =>
+            FindNearest(own.IngredientSources, source =>
+                StockManager.Instance != null && StockManager.Instance.GetStock(own.TeamId, source.IngredientIndex) > 0 &&
+                System.Array.Exists(own.CookingStations, station => station.Needs(source.IngredientIndex)), ref target);
+
+        private bool FindNearest<T>(T[] places, System.Predicate<T> fits, ref Vector3 target) where T : Component
         {
             float nearest = float.MaxValue;
-            foreach (var station in own.CookingStations)
+            foreach (var place in places)
             {
-                if (station.StationState.Value.Status != status) continue;
+                if (!fits(place)) continue;
 
-                float distance = Vector3.Distance(station.transform.position, player.transform.position);
+                float distance = Vector3.Distance(place.transform.position, player.transform.position);
                 if (distance >= nearest) continue;
                 nearest = distance;
-                target = station.transform.position;
+                target = place.transform.position;
             }
             return nearest < float.MaxValue;
         }

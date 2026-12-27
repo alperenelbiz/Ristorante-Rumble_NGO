@@ -255,7 +255,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
-| Başlangıç stoku, sabah bedava tamamlanan stok, paket büyüklüğü, güçlendirme fiyatları ve etkileri | `Settings/ShopSettings` |
+| Malzeme elle mi taşınır, başlangıç stoku, sabah bedava tamamlanan stok, paket büyüklüğü, güçlendirme fiyatları ve etkileri | `Settings/ShopSettings` |
 | Her sesin klipleri, seviyesi, duyulma mesafesi, aynı anda kaç tane çalacağı, adım uzunluğu, müzik geçişi | `Settings/AudioLibrary` |
 | Ayarlar ekranının varsayılanları, hassasiyet sınırları, kalite seçenekleri | `Settings/GameOptions` |
 | İlk oyun ipuçlarının metinleri | `Settings/HintSettings` |
@@ -775,7 +775,7 @@ Her sistemin network authority modeli:
 | Health/HP | **Server** | NetworkVariable<int> | Hile koruması | ⬜ |
 | Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative | ✅ |
 | İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative | ⬜ |
-| Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar | ✅ |
+| Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar. `Waiting` durumunda `Delivered`, getirilen malzemeleri bit bit tutar | ✅ |
 | Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri | ✅ |
 | Eldeki eşya | **Server** | NetworkVariable<CarriedItemData> | Oyuncu tek eşya taşır | ✅ |
 | Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server hit detect yapar | ⬜ |

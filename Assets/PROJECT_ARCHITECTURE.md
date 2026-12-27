@@ -120,7 +120,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 "Sonra" yazan parçalar demodan sonradır.
 
-- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek tarifin malzemelerini takım stokundan düşer (`StockManager`), eksik varsa başlamaz.
+- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. İstasyonda tarif seçilir, malzemeler takım stokundan (`StockManager`) elle taşınır, sonuncusu gelince pişme başlar.
 - **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular henüz servis yapamaz (Aşama 1).
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
@@ -436,6 +436,9 @@ Prefabs/
 │   ├── Customer.prefab            # Müşteri (NavMesh), Interactable layer'ında
 │   └── DestroyCustomer.prefab     # Eski müşteri çıkış noktası, kullanılmıyor
 │
+├── Kitchen/
+│   └── StationNeeds.prefab        # Bekleyen istasyonların üstündeki malzeme listesi
+│
 ├── Restaurants/
 │   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
 │
@@ -541,11 +544,11 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
 - **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır). Boş elle E, sabrı en az kalan müşterinin yemeğini verir, istenen yemek yoksa en eskisini
-- **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅
+- **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅ E, yakındaki müşterilerden elindeki yemeği isteyeni seçer
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
 - **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
 - **Sabır** - Yemeği 45 saniyede gelmeyen müşteri ödemeden kalkar. Süre bütün müşterilerde aynıdır ✅ (Aşama 1'de ayarlanır)
-- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ⬜ Aşama 4 (tarif miktarları ve taşıma sayısı o zaman ayarlanır)
+- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ✅ Kutudan almak stoktan bir eksiltir; kutuya geri koymak, Q ile bırakmak, tarifi iptal etmek, günün bitmesi ve oyuncunun çıkması geri verir. Pişmeye başlayan malzeme geri gelmez. `ShopSettings.carryIngredients` kapatılırsa pişirmek malzemeyi doğrudan stoktan alır
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
 - **Friendly fire YOK** - Takım arkadaşına hasar verilemez
