@@ -179,7 +179,7 @@ SILAH SİSTEMİ:
 └────────────────────────────────────────────┘
 
 NETWORK AKIŞI:
-  Client: Ateş input → kendi atışını hemen gösterir → ShootRpc(çıkış noktası, nişan noktası) → Server
+  Client: Ateş input → kendi atışını hemen gösterir → ShootRpc(çıkış noktası, nişan noktası, rakip ve onu gördüğü yer) → Server
   Server: faz, can, şarjör, atış hızı ve çıkış noktasını denetler → kendi raycast'i → hasar → HP
   Server: ShotRpc → diğer client'lar, HitConfirmedRpc → sadece atan
 ```
@@ -188,7 +188,8 @@ NETWORK AKIŞI:
 - `PlayerCombat` — hitscan atış, şarjör, doldurma. Nişan ekranın ortasıdır ama mermi oyuncudan çıkar, yani önündeki duvarı geçemez
 - `PlayerHealth` — can, ölüm, kendi tarafında doğma. En yüksek can tek yerde: `MaxHealth`. Ölüm server'da bir kez `GameEvents.PlayerKilled` yayınlar
 - Hareket owner'da olduğu için doğma noktasına owner ışınlar, server oyuncuyu oraya varınca diriltir
-- Gecikme telafisi yok: server isabeti kendi gördüğü konumlara göre hesaplar
+- Gecikme telafisi: atan, rakibi ekranında nerede gördüğünü yollar. Server bu yeri rakibin kendi tuttuğu konum geçmişinde (`PositionHistory`) arar, bulduğu ana göre isabeti hesaplar. En çok `maxRewind` (0,3 sn) geriye gider; duvarlar bugünkü yerindedir, yeniden doğan oyuncunun geçmişi silinir
+- Atış hızı: `fireIntervalGrace` (0,3 sn) kayıp yüzünden birlikte gelen iki atışı kabul eder, ortalama hız artmaz
 - Görünüş: `PlayerCombatLook` ve `CharacterPistol` her client'ta ağdaki durumdan hesaplar. Klipler `ChefNight.fbx`, silah `Pistol.fbx`
 
 **Hedef (⬜, demodan sonra):** `WeaponSO` ve silah değiştirme
@@ -671,7 +672,8 @@ Assets/
 │   │   ├── ⬜ NightMovement.cs        # 3rd person shooter hareket
 │   │   ├── ⬜ PlayerInventory.cs      # Envanter (NetworkVariable)
 │   │   ├── ✅ PlayerHealth.cs         # Can, ölüm, yeniden doğma
-│   │   └── ✅ PlayerCombat.cs         # Atış ve şarjör
+│   │   ├── ✅ PlayerCombat.cs         # Atış ve şarjör
+│   │   └── ✅ PositionHistory.cs      # Gecikme telafisi için son konumlar
 │   │
 │   ├── Camera/
 │   │   ├── ✅ CameraManager.cs        # Faz bazlı kamera swap
