@@ -300,7 +300,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
   ikisi de sadece server'da, bir kez ve state değişmeden hemen önce
 ```
 
-Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür. Çöken bir host veya oyuncu 10 saniyede fark edilir: `MainMenu` sahnesindeki `UnityTransport`, Disconnect Timeout.
+Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Maç normal bitince `SceneController` herkesi lobi odasına, host çıkınca veya maç başlayamayınca bir mesajla ana menüye döndürür. Çöken bir host veya oyuncu 10 saniyede fark edilir: `MainMenu` sahnesindeki `UnityTransport`, Disconnect Timeout.
 
 **Singleton'lar (DontDestroyOnLoad):**
 - ✅ `NetworkManager` (Unity built-in)
