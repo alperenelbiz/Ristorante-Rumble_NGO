@@ -205,6 +205,7 @@ Assets/Scripts/Data/
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
 ├── ✅ ShopSettingsSO.cs                 # Başlangıç stoku, sabah tamamlaması, paket, güçlendirmeler
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
+├── ✅ HudStyleSO.cs                     # Arayüz renkleri, yazı boyları, bildirim süreleri
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ✅ MatchSettingsSO.cs                # İtibar miktarları, kazanma, maç sonu
@@ -228,6 +229,7 @@ Assets/Data/
 │   ├── ✅ PhaseSettings.asset
 │   ├── ✅ CombatSettings.asset
 │   ├── ✅ DayPhaseSettings.asset
+│   ├── ✅ HudStyle.asset
 │   ├── ✅ NightArenaLayout.asset
 │   └── ✅ PlayerSettings.asset
 │
@@ -295,7 +297,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
   ikisi de sadece server'da, bir kez ve state değişmeden hemen önce
 ```
 
-Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür.
+Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür. Çöken bir host veya oyuncu 10 saniyede fark edilir: `MainMenu` sahnesindeki `UnityTransport`, Disconnect Timeout.
 
 **Singleton'lar (DontDestroyOnLoad):**
 - ✅ `NetworkManager` (Unity built-in)
@@ -726,9 +728,11 @@ Assets/
 │   │   │   ├── ✅ DayPhaseHUD.cs      # Para, süre, eldeki eşya
 │   │   │   ├── ✅ RecipeSelectUI.cs   # Tarif seçim paneli
 │   │   │   ├── ✅ HintsUI.cs          # İlk oyun ipuçları, metinler HintSettings'te
-│   │   │   ├── ⬜ ReputationBarUI.cs
-│   │   │   ├── ⬜ HealthBarUI.cs      # Gece fazı
-│   │   │   └── ⬜ CrosshairUI.cs      # Gece fazı
+│   │   │   ├── ✅ MatchHud.cs         # Faz, itibar, son şans, faz duyurusu
+│   │   │   ├── ✅ NightHud.cs         # Can, mermi, isabet, para, kasa ipucu, ölüm ekranı
+│   │   │   ├── ✅ MatchEndScreen.cs   # Sonuç, birkaç sayı, menüye dönüş
+│   │   │   └── ✅ Views/              # Sadece verilen değeri gösteren küçük parçalar
+│   │   ├── ✅ Style/                  # HudStyle'ı uygulayan parçalar, oyuncuya görünen metinler
 │   │   └── World/
 │   │       ├── ✅ CookingProgressUI.cs
 │   │       ├── ⬜ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
@@ -775,7 +779,7 @@ Her sistemin network authority modeli:
 | Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative | ✅ |
 | İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative | ⬜ |
 | Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar. `Waiting` durumunda `Delivered`, getirilen malzemeleri bit bit tutar | ✅ |
-| Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri | ✅ |
+| Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri. Her yer için bir kayıt, boş yer -1. Liste boyu değişmez, çünkü değişim anında katılan client eklemeyi iki kez alır | ✅ |
 | Eldeki eşya | **Server** | NetworkVariable<CarriedItemData> | Oyuncu tek eşya taşır | ✅ |
 | Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server faz, şarjör, hız ve çıkış noktasını denetler | ✅ |
 | Hit Detection | **Server** | Server-side raycast | Anti-cheat | ✅ |
@@ -786,8 +790,8 @@ Her sistemin network authority modeli:
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
 | Kasa (safe) | **Server** | NetworkVariable<int> | `EconomyManager` gecelik sınırı tutar, `PlayerHeist` süreyi, mesafeyi ve fazı denetler | ✅ |
 | Düşen para | **Server** | NetworkObject + NetworkVariable<int> | `DroppedMoney`, toplayanı server mesafeyle bulur | ✅ |
+| Takım atama | **Server** | NetworkList<ulong> | Server belirler. Okuyanlar listeyi değil, tekrarsız yerel kopyayı kullanır | ✅ |
 | Spawn/Respawn | **Server** | Server spawn, respawn'da owner'a RPC | Yeri ve zamanı server seçer, owner ışınlar | ✅ |
-| Takım atama | **Server** | NetworkList<ulong> | Server belirler | ✅ |
 
 ---
 
@@ -881,7 +885,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── TeamA (TeamA_Spawn0-4)
 │   └── TeamB (TeamB_Spawn0-4)
 ├── EventSystem
-├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+├── GameCanvas (DayPhaseHUD, tarif seçim paneli, MatchHud, NightHud, MatchEndScreen)
 └── CustomerSpawner (Managers altında, gündüz fazında aktif)
 ```
 
@@ -893,7 +897,8 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 
 - Host `Game` sahnesini yükleyince Relay kodu lobiye yazılır ve **lobi kilitlenir**. Maç başladıktan sonra kimse katılamaz.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
-- Geri sayımda oyuncu sayısı 2'nin altına düşerse sayım iptal olur, beklemeye dönülür.
+- Geri sayımda oyuncu sayısı 2'nin altına düşerse veya bir takımda kimse kalmazsa sayım iptal olur, beklemeye dönülür.
+- İlk günden önce oyuncu yetmiyorsa ve **60 saniye** (`giveUpWaitingAfter`) kimse gelmezse host oturumu kapatır. Herkes menüde nedenini okur.
 - Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
 - Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.
 
@@ -935,7 +940,7 @@ ROUND DÖNGÜSÜ:
 │ • Cursor lock     │
 │ • Silah equip     │ ✅
 │ • Müşteriler çıkar│ ⬜
-│ • UI swap         │  (restoran HUD → combat HUD) 🔶 gündüz HUD'u kapanır
+│ • UI swap         │  (restoran HUD → combat HUD) ✅
 └────────┬─────────┘
          │
          ▼

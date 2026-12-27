@@ -53,7 +53,7 @@ namespace RistoranteRumble
             int maxPlayers = (int)maxPlayersSlider.value;
 
             bool success = await mainMenu.RunRequest(
-                LobbyManager.Instance.CreateLobby(lobbyName, maxPlayers), "Could not create the lobby.");
+                LobbyManager.Instance.CreateLobby(lobbyName, maxPlayers), "Could not create the lobby. Check your internet connection and try again.");
             if (success && this != null)
             {
                 createLobbyPanel.SetActive(false);

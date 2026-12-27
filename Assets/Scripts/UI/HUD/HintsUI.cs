@@ -65,7 +65,10 @@ namespace RistoranteRumble
                     Shown = FindHint(out target);
             }
 
-            bool show = Shown.HasValue && Camera.main != null;
+            // At a vault the night HUD says what to press
+            bool atVault = Shown is HintId.Steal or HintId.BringHome && player.IsInReach(target);
+            bool covered = BannerView.IsShowing || (ShopUI.Instance != null && ShopUI.Instance.IsOpen);
+            bool show = Shown.HasValue && !atVault && !covered && Camera.main != null;
             if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
             if (!show) return;
 
@@ -222,9 +225,9 @@ namespace RistoranteRumble
                 point.x = point.x < 0.5f ? 1f : 0f;
                 point.y = 0.5f;
             }
-            float margin = settings.screenMargin;
-            point.x = Mathf.Clamp(point.x, margin, 1f - margin);
-            point.y = Mathf.Clamp(point.y, margin, 1f - margin);
+            Rect area = Is(GameState.NightPhase) ? settings.nightArea : settings.dayArea;
+            point.x = Mathf.Clamp(point.x, area.xMin, area.xMax);
+            point.y = Mathf.Clamp(point.y, area.yMin, area.yMax);
             return new Vector3(point.x * Screen.width, point.y * Screen.height, 0f);
         }
     }

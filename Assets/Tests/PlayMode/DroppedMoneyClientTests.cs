@@ -3,7 +3,6 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using Unity.Netcode;
-using Unity.Netcode.Transports.UTP;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -19,27 +18,10 @@ namespace RistoranteRumble.Tests
         private GameObject floor;
         private GameObject game;
 
-        private static NetworkManager CreateManager(string name)
-        {
-            var go = new GameObject(name);
-            go.SetActive(false);
-            var transport = go.AddComponent<UnityTransport>();
-            transport.SetConnectionData("127.0.0.1", PORT);
-            var manager = go.AddComponent<NetworkManager>();
-            manager.NetworkConfig = new NetworkConfig { NetworkTransport = transport, EnableSceneManagement = false };
-            manager.NetworkConfig.Prefabs.NetworkPrefabsLists.Add(
-                AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(NETWORK_PREFABS));
-            go.SetActive(true);
-            return manager;
-        }
-
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            // Earlier tests leave their scene loaded, and a host spawns every network object it finds
-            foreach (var leftover in Object.FindObjectsByType<NetworkObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                Object.Destroy(leftover.gameObject);
-            yield return null;
+            yield return RemoveNetworkObjects();
 
             floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.transform.localScale = new Vector3(20f, 1f, 20f);

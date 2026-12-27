@@ -1,6 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
 using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -48,6 +49,15 @@ namespace RistoranteRumble.Tests
             EditorSceneManager.OpenScene(MAIN_MENU);
 
             Assert.That(FindAll<NetworkManager>().Single().NetworkConfig.NetworkTransport, Is.Not.Null);
+        }
+
+        // Longer, and a crashed player stands in the kitchen with the stolen money; shorter, and a long hitch throws a player out
+        [Test]
+        public void MainMenu_NoticesALostPlayerAfterTenSeconds()
+        {
+            EditorSceneManager.OpenScene(MAIN_MENU);
+
+            Assert.That(FindAll<UnityTransport>().Single().DisconnectTimeoutMS, Is.EqualTo(10_000));
         }
 
         [Test]

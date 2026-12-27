@@ -92,3 +92,10 @@ Sahnede bugün geçerli olan ölçülerden çıkarıldı. 1 Unity birimi 1 metre
 
 1. **Gündüz kamerası 12 metre yukarıda.** Bir yemek veya malzeme oradan tanınmıyorsa detay eklenmez, büyütülür.
 2. **Çarpışma ölçüsü modelden bağımsızdır.** Model değişince mutfağın oynanışı değişmez.
+
+## Arayüz
+
+- Renkler, yazı boyları ve bildirim süreleri `Assets/Data/Settings/HudStyle.asset` içinde. Yeni bir panel `HudStyled` ile oradan alır.
+- Paneller ve simgeler `uv run tools/make_ui_sprites.py` ile üretilir, `Assets/Art/UI` altına yazılır.
+- Açık krem panel seçim yapılan ekranlarda, koyu yarı saydam panel oyunun üstünde kullanılır.
+- Hiçbir bilgi sadece renkle verilmez: takımın adı, canın sayısı, acele siparişin `!` işareti her zaman yazılıdır.

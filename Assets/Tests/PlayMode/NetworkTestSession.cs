@@ -45,6 +45,28 @@ namespace RistoranteRumble.Tests
                                          manager.LocalClient?.PlayerObject != null, "player spawn");
         }
 
+        /// <summary>For a real host and a real client in one process, which only works without NGO's scene management.</summary>
+        public static NetworkManager CreateManager(string name)
+        {
+            var go = new GameObject(name);
+            go.SetActive(false);
+            var transport = go.AddComponent<UnityTransport>();
+            transport.SetConnectionData("127.0.0.1", PORT);
+            var manager = go.AddComponent<NetworkManager>();
+            manager.NetworkConfig = new NetworkConfig { NetworkTransport = transport, EnableSceneManagement = false };
+            manager.NetworkConfig.Prefabs.NetworkPrefabsLists.Add(AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(NETWORK_PREFABS));
+            go.SetActive(true);
+            return manager;
+        }
+
+        /// <summary>Earlier tests leave their scene loaded, and a host spawns every network object it finds.</summary>
+        public static IEnumerator RemoveNetworkObjects()
+        {
+            foreach (var leftover in UnityEngine.Object.FindObjectsByType<NetworkObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                UnityEngine.Object.Destroy(leftover.gameObject);
+            yield return null;
+        }
+
         /// <summary>Default settings, and nothing a test does is saved as what the player of this computer chose or learned.</summary>
         public static void UseTestSettings()
         {
