@@ -1,0 +1,1 @@
+{"name":"RR.Play.Editor","references":["RR.Play","Unity.Netcode.Runtime"],"includePlatforms":["Editor"],"autoReferenced":false}

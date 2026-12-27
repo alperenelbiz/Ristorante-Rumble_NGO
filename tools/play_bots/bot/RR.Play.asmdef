@@ -1,0 +1,1 @@
+{"name": "RR.Play", "rootNamespace": "RRPlay", "references": ["RistoranteRumble", "Unity.Netcode.Runtime", "Unity.Networking.Transport", "Unity.InputSystem", "Unity.TextMeshPro", "UnityEngine.UI", "Unity.Collections", "Unity.Cinemachine", "Unity.Services.Core", "Unity.Services.Authentication", "Unity.Services.Multiplayer"], "autoReferenced": false}
