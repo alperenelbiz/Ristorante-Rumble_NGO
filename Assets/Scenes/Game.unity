@@ -8865,9 +8865,6 @@ Transform:
   - {fileID: 35067062917673509}
   - {fileID: 27903399711456719}
   - {fileID: 58569195969824677}
-  - {fileID: 35067062917673509}
-  - {fileID: 27903399711456719}
-  - {fileID: 58569195969824677}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1707517620
