@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da13075e7c2d749e5a741792a2584a62, type: 3}
   m_Name: HintSettings
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.HintSettingsSO
-  height: 2.4
+  height: 3.4
   dayArea:
     serializedVersion: 2
     x: 0.14
     y: 0.18
     width: 0.72
-    height: 0.5
+    height: 0.575
   nightArea:
     serializedVersion: 2
     x: 0.14
