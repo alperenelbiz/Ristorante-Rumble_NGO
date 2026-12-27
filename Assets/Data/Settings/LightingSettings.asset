@@ -24,11 +24,11 @@ MonoBehaviour:
     clouds: {r: 1, g: 0.98, b: 0.95, a: 0.75}
     stars: 0
   night:
-    sunColor: {r: 0.49803922, g: 0.60784316, b: 1, a: 1}
-    sunIntensity: 0.55
+    sunColor: {r: 0.70588235, g: 0.70588235, b: 0.94117647, a: 1}
+    sunIntensity: 0.6
     sunAngles: {x: 46, y: 38}
     ambientSky: {r: 0.2627451, g: 0.29803923, b: 0.57254905, a: 1}
-    ambientHorizon: {r: 0.24313726, g: 0.21568628, b: 0.4117647, a: 1}
+    ambientHorizon: {r: 0.32941176, g: 0.25098039, b: 0.41568627, a: 1}
     ambientGround: {r: 0.15294118, g: 0.12156863, b: 0.23529412, a: 1}
     skyTop: {r: 0.039215688, g: 0.0627451, b: 0.21176471, a: 1}
     skyHorizon: {r: 0.23137255, g: 0.22745098, b: 0.47058824, a: 1}
