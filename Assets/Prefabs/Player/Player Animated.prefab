@@ -374,6 +374,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   settings: {fileID: 11400000, guid: 45797bc27ad24eeb87fca7998ff24e21, type: 2}
   moneyBag: {fileID: 7420000000000002}
+  droppedMoneyPrefab: {fileID: 154039931372640287, guid: ff6ee583f5e754e779d71ba7b24b0fdf, type: 3}
 --- !u!1 &7420000000000002
 GameObject:
   m_ObjectHideFlags: 0
