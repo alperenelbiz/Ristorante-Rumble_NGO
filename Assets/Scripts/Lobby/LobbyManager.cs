@@ -34,6 +34,7 @@ namespace RistoranteRumble
         private const float POLL_INTERVAL = 1.5f;
         private const int JOIN_ATTEMPTS = 3;
         private const int JOIN_RETRY_DELAY_MS = 3000;
+        private const int QUIT_WAIT_MS = 2000;
 
         public Lobby JoinedLobby => joinedLobby;
         // The Lobby service promotes another member when the host leaves, so never cache this
@@ -49,11 +50,17 @@ namespace RistoranteRumble
             {
                 Instance = this;
                 DontDestroyOnLoad(gameObject);
+                Application.wantsToQuit += OnWantsToQuit;
             }
             else
             {
                 Destroy(gameObject);
             }
+        }
+
+        private void OnDestroy()
+        {
+            Application.wantsToQuit -= OnWantsToQuit;
         }
 
         private async void Start()
@@ -105,7 +112,7 @@ namespace RistoranteRumble
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 }
 
-                Debug.Log($"[LobbyManager] Signed in as: {AuthenticationService.Instance.PlayerId}");
+                Debug.Log("[LobbyManager] Signed in");
                 return true;
             }
             catch (Exception e)
@@ -212,7 +219,7 @@ namespace RistoranteRumble
                 };
 
                 joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, maxPlayers, options);
-                Debug.Log($"[LobbyManager] Lobby created: {joinedLobby.Name} | Code: {joinedLobby.LobbyCode}");
+                Debug.Log($"[LobbyManager] Lobby created: {joinedLobby.Name}");
 
                 return true;
             }
@@ -261,7 +268,20 @@ namespace RistoranteRumble
             JoinLobby(() => LobbyService.Instance.JoinLobbyByIdAsync(lobbyId));
 
         public Task<bool> JoinLobbyByCode(string lobbyCode) =>
-            JoinLobby(() => LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode));
+            JoinLobby(async () =>
+            {
+                try
+                {
+                    return await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode);
+                }
+                catch (LobbyServiceException e) when (e.Reason == LobbyExceptionReason.LobbyConflict)
+                {
+                    // After a crash the service still counts this player as a member. The SDK solves that only for a join by id.
+                    foreach (string lobbyId in await LobbyService.Instance.GetJoinedLobbiesAsync())
+                        await LobbyService.Instance.RemovePlayerAsync(lobbyId, PlayerId);
+                    return await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode);
+                }
+            });
 
         public Task<bool> QuickJoin() =>
             JoinLobby(() => LobbyService.Instance.QuickJoinLobbyAsync());
@@ -503,6 +523,22 @@ namespace RistoranteRumble
         #endregion
 
         #region Cleanup
+
+        // A request that starts while the game closes is never sent, and the others would wait for a player who is gone.
+        // Unity asks again after Quit, and then there is no lobby any more. The editor does not ask.
+        private bool OnWantsToQuit()
+        {
+            if (joinedLobby == null) return true;
+
+            LeaveAndQuit();
+            return false;
+        }
+
+        private async void LeaveAndQuit()
+        {
+            await Task.WhenAny(LeaveLobby(), Task.Delay(QUIT_WAIT_MS));
+            Application.Quit();
+        }
 
         private void OnApplicationQuit()
         {

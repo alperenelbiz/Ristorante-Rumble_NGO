@@ -116,7 +116,7 @@ namespace RistoranteRumble
             if (!string.IsNullOrEmpty(code))
             {
                 await mainMenu.RunRequest(
-                    LobbyManager.Instance.JoinLobbyByCode(code), "Could not join. Check the code and try again.");
+                    LobbyManager.Instance.JoinLobbyByCode(code), "Could not join. Check the code. The lobby may also be full, closed or already playing.");
             }
         }
 

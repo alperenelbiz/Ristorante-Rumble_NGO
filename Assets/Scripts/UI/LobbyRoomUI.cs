@@ -133,7 +133,7 @@ namespace RistoranteRumble
             {
                 GUIUtility.systemCopyBuffer = lobby.LobbyCode;
                 mainMenu.ShowStatus("Code copied. Send it to your friends.");
-                Debug.Log($"[LobbyRoomUI] Copied code: {lobby.LobbyCode}");
+                Debug.Log("[LobbyRoomUI] Copied the lobby code");
             }
         }
 

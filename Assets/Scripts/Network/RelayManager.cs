@@ -37,7 +37,7 @@ namespace RistoranteRumble
                 UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
                 transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "dtls"));
             
-                Debug.Log($"[RelayManager] Relay created! Join Code: {joinCode}");
+                Debug.Log("[RelayManager] Relay created");
             
                 return joinCode;
             }
@@ -52,7 +52,7 @@ namespace RistoranteRumble
         {
             try
             {
-                Debug.Log($"[RelayManager] Joining relay with code: {joinCode}...");
+                Debug.Log("[RelayManager] Joining relay...");
             
                 JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(joinCode);
             
