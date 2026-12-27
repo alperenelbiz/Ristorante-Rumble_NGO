@@ -57,9 +57,13 @@ namespace RistoranteRumble.Tests
         public IEnumerator Player_StaysOnTheMapAtEveryEdge()
         {
             Player.GetComponent<PlayerMovement>().enabled = false; // it would overwrite the velocity
-            foreach (var direction in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+            foreach (var (start, direction) in new[]
+                     {
+                         (new Vector3(0f, 0f, 20f), Vector3.forward), (new Vector3(3f, 0f, -9f), Vector3.back),
+                         (new Vector3(-18f, 0f, 3f), Vector3.left), (new Vector3(18f, 0f, 3f), Vector3.right)
+                     })
             {
-                body.position = direction * 20f;
+                body.position = start;
                 float end = Time.time + 3f;
                 while (Time.time < end)
                 {
@@ -67,6 +71,7 @@ namespace RistoranteRumble.Tests
                     yield return new WaitForFixedUpdate();
                 }
                 AssertOnTheFloor($"after walking {direction}");
+                Assert.That(Vector3.Distance(body.position, start), Is.LessThan(6f), $"left the map at {body.position}");
             }
         }
     }
