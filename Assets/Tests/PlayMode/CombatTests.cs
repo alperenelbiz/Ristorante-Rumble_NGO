@@ -5,6 +5,7 @@ using NUnit.Framework;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using static RistoranteRumble.Tests.NetworkTestSession;
 
@@ -278,6 +279,18 @@ namespace RistoranteRumble.Tests
             Assert.That(hit, Is.True, "shown to the shooter");
             Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "on the server");
             Assert.That(Vector3.Distance(start.Value, body.position + CHEST), Is.LessThan(0.1f), "did not leave the player");
+        }
+
+        [UnityTest]
+        public IEnumerator PauseMenu_SwitchesShootingAndReloadingOff()
+        {
+            var actions = new[] { InputSystem.actions.FindAction("Attack"), InputSystem.actions.FindAction("Reload") };
+            var menu = Object.FindFirstObjectByType<PauseMenuUI>();
+            menu.Open();
+            Assert.That(actions, Has.All.Property("enabled").False);
+            menu.Close();
+            Assert.That(actions, Has.All.Property("enabled").True);
+            yield break;
         }
 
         private static bool IsAtHome()

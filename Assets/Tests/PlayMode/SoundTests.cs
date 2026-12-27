@@ -243,6 +243,28 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Fight_IsHeard()
+        {
+            var combat = Player.GetComponent<PlayerCombat>();
+            var health = Player.GetComponent<PlayerHealth>();
+            void Call(string method) => typeof(PlayerCombat).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(combat, null);
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
+            yield return Frames(2);
+
+            Call("Fire");
+            Assert.That(Sounds.CountPlaying(SoundId.Shot), Is.EqualTo(1));
+            Call("HitConfirmedRpc");
+            Assert.That(Sounds.CountPlaying(SoundId.HitConfirmed), Is.EqualTo(1));
+            Call("ReloadRpc");
+            yield return Frames(2);
+            Assert.That(Sounds.CountPlaying(SoundId.Reload), Is.EqualTo(1));
+            health.TakeDamage(1, ulong.MaxValue);
+            Assert.That(Sounds.CountPlaying(SoundId.Hit), Is.EqualTo(1));
+            health.TakeDamage(health.MaxHealth, ulong.MaxValue);
+            Assert.That(Sounds.CountPlaying(SoundId.Death), Is.EqualTo(1));
+        }
+
+        [UnityTest]
         public IEnumerator OneListener_StandsAtThePlayer()
         {
             yield return Frames(2);

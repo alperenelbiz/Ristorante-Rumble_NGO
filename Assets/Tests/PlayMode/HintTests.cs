@@ -114,6 +114,14 @@ namespace RistoranteRumble.Tests
             yield return Frames();
             Assert.That(hints.Shown, Is.EqualTo(HintId.Steal));
 
+            var health = Player.GetComponent<PlayerHealth>();
+            health.TakeDamage(health.MaxHealth, ulong.MaxValue);
+            yield return Frames();
+            Assert.That(hints.Shown, Is.Null, "dead");
+            health.Health.Value = health.MaxHealth;
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.Steal), "alive again");
+
             thief.CarriedMoney.Value = 40;
             yield return Frames();
             Assert.That(hints.Shown, Is.EqualTo(HintId.BringHome));
