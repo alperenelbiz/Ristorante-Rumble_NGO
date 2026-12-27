@@ -248,6 +248,25 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Hint_IsNotDrawnOverTheShop()
+        {
+            var hints = Hud<HintsUI>();
+            yield return Enter(GameState.DayPhase);
+            Hud<MatchHud>().GetComponentInChildren<BannerView>().Hide();
+            var own = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_A);
+            own.TryCreateOrder(Player.NetworkObjectId, 0, 60f);
+            yield return null;
+            Assert.That(Text(hints, "Hint", "Text"), Is.Not.Null, "an order waits");
+
+            var shop = own.GetComponentInChildren<ShopPoint>();
+            MoveTo(shop.transform.position + Vector3.back);
+            ShopUI.Instance.Toggle(shop, Player);
+            yield return null;
+            Assert.That(ShopUI.Instance.IsOpen);
+            Assert.That(Text(hints, "Hint", "Text"), Is.Null);
+        }
+
+        [UnityTest]
         public IEnumerator Hud_NeverTakesAClickFromTheScreenBelow()
         {
             var blocking = new Component[] { Hud<MatchHud>(), Hud<NightHud>() }

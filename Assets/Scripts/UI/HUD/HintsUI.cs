@@ -62,7 +62,8 @@ namespace RistoranteRumble
 
             // At a vault the night HUD says what to press
             bool atVault = Shown is HintId.Steal or HintId.BringHome && player.IsInReach(target);
-            bool show = Shown.HasValue && !atVault && !BannerView.IsShowing && Camera.main != null;
+            bool covered = BannerView.IsShowing || (ShopUI.Instance != null && ShopUI.Instance.IsOpen);
+            bool show = Shown.HasValue && !atVault && !covered && Camera.main != null;
             if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
             if (!show) return;
 
