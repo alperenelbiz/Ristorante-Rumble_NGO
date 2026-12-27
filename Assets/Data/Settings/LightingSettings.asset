@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.LightingSettingsSO
   day:
     sunColor: {r: 1, g: 0.9372549, b: 0.8392157, a: 1}
-    sunIntensity: 1.75
+    sunIntensity: 1.35
     sunAngles: {x: 62, y: 30}
     ambientSky: {r: 0.5764706, g: 0.7058824, b: 0.8235294, a: 1}
     ambientHorizon: {r: 0.72156864, g: 0.6509804, b: 0.59607846, a: 1}

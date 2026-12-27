@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-8264901296770556794
+--- !u!114 &-2483797558318591147
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -40,7 +40,7 @@ MonoBehaviour:
   maxNits:
     m_OverrideState: 0
     m_Value: 1000
---- !u!114 &-3435720295370216431
+--- !u!114 &-1313151713480359053
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -103,10 +103,10 @@ MonoBehaviour:
   m_Name: DayLook
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: -8264901296770556794}
-  - {fileID: -3435720295370216431}
-  - {fileID: 66289018056035138}
---- !u!114 &66289018056035138
+  - {fileID: -2483797558318591147}
+  - {fileID: -1313151713480359053}
+  - {fileID: 2120748141048073293}
+--- !u!114 &2120748141048073293
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
