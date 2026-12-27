@@ -152,6 +152,9 @@ namespace RistoranteRumble
 
         private void CheckMinPlayers()
         {
+            FillEmptyTeam(TeamManager.TEAM_A);
+            FillEmptyTeam(TeamManager.TEAM_B);
+
             waitingTime += Time.deltaTime;
             int loaded = GetLoadedPlayerCount();
             timeSinceLastArrival = loaded > loadedPlayers ? 0f : timeSinceLastArrival + Time.deltaTime;
@@ -160,7 +163,7 @@ namespace RistoranteRumble
             // Wait for everyone who was in the lobby, but not forever for someone who never loads
             int lobbyPlayers = LobbyManager.Instance != null ? LobbyManager.Instance.MatchPlayerCount : 0;
             int required = waitingTime < settings.loadTimeout
-                ? Mathf.Max(settings.minPlayersToStart, lobbyPlayers)
+                ? Mathf.Max(settings.minPlayersToStart, lobbyPlayers - TeamManager.Instance.LeftCount)
                 : settings.minPlayersToStart;
 
             if (CanStartWith(required))
@@ -177,6 +180,28 @@ namespace RistoranteRumble
             {
                 SceneController.Instance.ReturnToMenu("The match did not start: not enough players.");
             }
+        }
+
+        // Only while waiting: a leave in the countdown stops it first, and later nobody changes sides any more
+        private void FillEmptyTeam(int team)
+        {
+            int other = TeamManager.OtherTeam(team);
+            if (TeamManager.Instance.GetTeamCount(team) > 0 || TeamManager.Instance.GetTeamCount(other) < 2) return;
+
+            ulong player = TeamManager.Instance.GetLastJoined(other);
+            PlayerSpawnManager.Instance.MoveToTeam(player, team);
+            PlayerMovedRpc(player, team);
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void PlayerMovedRpc(ulong clientId, int team)
+        {
+            if (NoticeUI.Instance == null) return;
+
+            string teamName = team == TeamManager.TEAM_A ? "red" : "blue";
+            NoticeUI.Instance.Show(clientId == NetworkManager.LocalClientId
+                ? $"The {teamName} team was empty, so you play for it now"
+                : $"The {teamName} team was empty, so a player moved there");
         }
 
         private bool CanStartWith(int players) =>

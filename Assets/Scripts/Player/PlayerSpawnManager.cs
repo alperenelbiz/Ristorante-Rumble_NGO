@@ -79,6 +79,16 @@ namespace RistoranteRumble
             Debug.Log($"[SpawnManager] Player {clientId} disconnected and cleaned up");
         }
 
+        /// <summary>Server only: changes the team and brings the player to its side.</summary>
+        public void MoveToTeam(ulong clientId, int team)
+        {
+            TeamManager.Instance.AssignPlayerToTeam(clientId, team);
+
+            NetworkObject player = NetworkManager.SpawnManager.GetPlayerNetworkObject(clientId);
+            if (player != null)
+                player.GetComponent<PlayerHealth>().GoHome();
+        }
+
         /// <summary>The next spawn point on the team's side.</summary>
         public Vector3 GetSpawnPosition(int team)
         {
