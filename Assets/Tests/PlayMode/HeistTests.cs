@@ -375,6 +375,76 @@ namespace RistoranteRumble.Tests
             Assert.That(DroppedMoney.All, Is.Empty);
         }
 
+        // --- Notices ---
+
+        /// <summary>What the local player reads now, null when nothing. Forgets it, so that every notice is seen once.</summary>
+        private static string TakeNotice()
+        {
+            var panel = (GameObject)typeof(NoticeUI).GetField("panel", PRIVATE).GetValue(NoticeUI.Instance);
+            string text = panel.activeSelf ? panel.GetComponentInChildren<TMPro.TMP_Text>().text : null;
+            panel.SetActive(false);
+            return text;
+        }
+
+        [UnityTest]
+        public IEnumerator Notices_TellTheRobbedTeamAboutTheTheftAndTheReturn([Values] bool alarm)
+        {
+            settings.stealAlarm = alarm;
+            var robber = AddPlayer(101, TeamManager.TEAM_B);
+            TakeNotice();
+
+            yield return Steal(robber, own);
+            Assert.That(TakeNotice(), Is.EqualTo(alarm ? $"${TRIP} was stolen" : null));
+
+            Place(thief, robber.transform.position); // the defender stands where the bag falls
+            Kill(robber, thief.OwnerClientId);
+            yield return Frames(3);
+            Assert.That(Money(TeamManager.TEAM_A), Is.EqualTo(START));
+            Assert.That(TakeNotice(), Is.EqualTo($"${TRIP} is back in the vault"));
+
+            StandUp(robber);
+            yield return Steal(robber, own);
+            TakeNotice();
+            UseVault(robber, rival);
+            Assert.That(Money(TeamManager.TEAM_B), Is.EqualTo(START + TRIP));
+            yield return Frames(2);
+            Assert.That(TakeNotice(), Is.Null, "the rival's delivery");
+        }
+
+        [UnityTest]
+        public IEnumerator Notices_TellTheThiefsTeamOnlyAboutTheDelivery()
+        {
+            var defender = AddPlayer(101, TeamManager.TEAM_B);
+            var partner = AddPlayer(102, TeamManager.TEAM_A);
+            TakeNotice();
+
+            yield return Steal(partner, rival);
+            Assert.That(TakeNotice(), Is.Null, "the theft");
+            UseVault(partner, own);
+            Assert.That(TakeNotice(), Is.EqualTo($"${TRIP} brought home"));
+
+            yield return Steal(partner, rival);
+            Place(defender, partner.transform.position);
+            Kill(partner, 101);
+            yield return Frames(3);
+            Assert.That(Money(TeamManager.TEAM_B), Is.EqualTo(START - TRIP), "the bag did not go home");
+            Assert.That(TakeNotice(), Is.Null, "the return");
+        }
+
+        [UnityTest]
+        public IEnumerator Notices_AddUpWhatComesBackWhenTheNightEnds()
+        {
+            var first = AddPlayer(101, TeamManager.TEAM_B);
+            var second = AddPlayer(103, TeamManager.TEAM_B);
+            yield return Steal(first, own);
+            yield return Steal(second, own);
+            TakeNotice();
+
+            GameManager.Instance.DebugForceState(GameState.RoundEnd);
+            yield return Frames(2);
+            Assert.That(TakeNotice(), Is.EqualTo($"${LIMIT} is back in the vault"));
+        }
+
         [UnityTest]
         public IEnumerator Money_IsNeverCreatedOrLostInWildNights()
         {
