@@ -1,0 +1,28 @@
+using UnityEngine;
+
+namespace RistoranteRumble
+{
+    [CreateAssetMenu(fileName = "ShopSettings", menuName = "RistoranteRumble/ShopSettings")]
+    public class ShopSettingsSO : ScriptableObject
+    {
+        [Header("Stock")]
+        [Tooltip("How many of each ingredient a team has when the match starts.")]
+        [Min(0)] public int startingStock = 6;
+        [Tooltip("Every morning each ingredient is filled up to this number for free, so a team without money can still cook. A team that has more keeps it.")]
+        [Min(1)] public int morningStock = 3;
+
+        [Header("Shop")]
+        [Tooltip("How many ingredients one purchase gives. The price of one is on the ingredient itself.")]
+        [Min(1)] public int packSize = 5;
+
+        [Header("Boosts for One Night")]
+        [Tooltip("More health for the whole team during the next night.")]
+        [Min(0)] public int extraHealthPrice = 150;
+        [Tooltip("Health on top of the normal maximum.")]
+        [Min(0)] public int extraHealth = 50;
+        [Tooltip("More speed for the whole team during the next night.")]
+        [Min(0)] public int fastShoesPrice = 120;
+        [Tooltip("Speed with fast shoes. 1.25 = a quarter faster.")]
+        [Min(1f)] public float fastShoesSpeed = 1.25f;
+    }
+}

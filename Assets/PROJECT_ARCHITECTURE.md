@@ -93,22 +93,22 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ • Malzeme alma ✅       │  │ • Koltuk ✅             │        │
 │  │ • İstasyonlar ✅        │  │ • Sipariş ✅            │        │
 │  │ • Tarifler ✅           │  │ • Sabır süresi ✅       │        │
-│  │ • Malzeme tüketimi ⬜   │  │ • Sahte müşteri: sonra  │        │
+│  │ • Malzeme tüketimi ✅   │  │ • Sahte müşteri: sonra  │        │
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
 │  ┌─────────────────────────┐  ┌─────────────────────────┐        │
 │  │ ShopManager             │  │ UpgradeManager          │        │
-│  │ ⬜ Aşama 4              │  │ ⬜ Demodan sonra        │        │
-│  │ • Malzeme dükkanı       │  │ • Mutfak upgrade        │        │
+│  │ ✅                      │  │ ⬜ Demodan sonra        │        │
+│  │ • Malzeme + tek gece    │  │ • Mutfak upgrade        │        │
 │  │ • Silah dükkanı: sonra  │  │ • Lounge upgrade        │        │
 │  │ • Upgrade dükkanı: sonra│  │ • Sandalye ekleme       │        │
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
 │  ┌─────────────────────────┐                                     │
-│  │ InventorySystem         │                                     │
-│  │ ⬜ Aşama 4              │                                     │
-│  │ • Buzdolabı             │                                     │
-│  │ • Malzeme stok          │                                     │
+│  │ StockManager            │                                     │
+│  │ 🔶 kısmen               │                                     │
+│  │ • Buzdolabı ⬜          │                                     │
+│  │ • Malzeme stok ✅       │                                     │
 │  │ • Silah envanteri: sonra│                                     │
 │  └─────────────────────────┘                                     │
 │                                                                  │
@@ -117,7 +117,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 "Sonra" yazan parçalar demodan sonradır.
 
-- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek henüz malzeme harcamaz.
+- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek tarifin malzemelerini takım stokundan düşer (`StockManager`), eksik varsa başlamaz.
 - **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular henüz servis yapamaz (Aşama 1).
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
@@ -206,7 +206,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 ### 4.2 Harcama Alanları
 | Alan | Açıklama | Durum |
 |------|----------|-------|
-| Malzeme Dükkanı | Yemek yapmak için malzeme | ⬜ Aşama 4 |
+| Malzeme Dükkanı | Paketle malzeme ve bir geceliğine takım güçlendirmesi (fazladan can, hızlı ayakkabı). Sadece gündüz, takımın kendi dükkanında açılır | ✅ |
 | Upgrade Dükkanı | Mutfak ve lounge geliştirmeleri | ⬜ Demodan sonra |
 | Silah Dükkanı | Gece savaşı için silahlar | ⬜ Demodan sonra (demoda tek silah var) |
 | Sahte Müşteri | Düşmana sabotaj | ⬜ Demodan sonra |
@@ -310,7 +310,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 | Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
 | Sipariş durumu | Server-authoritative | Orta | ✅ `Restaurant` açık siparişleri tutar. Oyuncu servisi Aşama 1 |
-| Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
+| Envanter | Server-authoritative | Orta | ✅ Eldeki tek eşya ve takım malzeme stoku |
 | Müşteri spawn | Server-authoritative | Orta | ✅ |
 
 ### 7.2 Network Objeler
@@ -387,9 +387,8 @@ Scenes/
 │   ├── Directional Light        # Gündüz/gece rengi ve şiddeti LightingManager ile değişir
 │   ├── Environment
 │   │   ├── Ground
-│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, 2 masa
+│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 2 masa
 │   │   ├── Restaurant_TeamB     # Aynı yapı
-│   │   ├── ⬜ Shops
 │   │   └── ⬜ NightArena
 │   ├── SpawnPoints
 │   │   ├── TeamA (TeamA_Spawn0-4)
