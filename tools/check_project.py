@@ -22,6 +22,8 @@ MISSING_META_EXEMPT = ("Assets/Packages/",)
 GENERATED = re.compile(r"^(library|temp|logs|obj|builds?|usersettings)/", re.IGNORECASE)
 CONFLICT = re.compile(rb"^(?:<{7}|>{7})(?: |\r?$)", re.MULTILINE)
 GUID = re.compile(rb"^guid: ([0-9a-f]{32})\s*$", re.MULTILINE)
+NETWORK_PREFABS = "Assets/DefaultNetworkPrefabs.asset"
+NETWORK_OBJECT = b"guid: d5a57f767e5e46a458fc5d3c628d0cbb"  # script of Netcode's NetworkObject
 SCENE = re.compile(r"^\s*path: (.+?)\s*\n\s*guid: ([0-9a-f]{32})", re.MULTILINE)
 
 
@@ -107,6 +109,19 @@ def check_packages(root: Path) -> list[str]:
     return problems
 
 
+def check_network_prefabs(root: Path, files: set[str], guids: dict[str, str | None]) -> list[str]:
+    """Netcode adds a missing prefab by itself, but only on a fresh import. Players compare this list
+    when they connect, so two builds of the same commit could then refuse each other."""
+    listed = (root / NETWORK_PREFABS).read_text(encoding="utf-8")
+    return [
+        f"prefab with a NetworkObject is not in {NETWORK_PREFABS}: {f}"
+        for f in files
+        if f.startswith("Assets/") and f.endswith(".prefab")
+        and NETWORK_OBJECT in (root / f).read_bytes()
+        and f"guid: {guids.get(f + '.meta')}" not in listed
+    ]
+
+
 def scan(root: Path, path: str) -> tuple[str, bool, str | None]:
     """Read one file once: does it hold conflict markers, and which guid (metas only)?"""
     data = (root / path).read_bytes()
@@ -138,6 +153,7 @@ def main() -> int:
             pool.submit(check_guids, guids),
             pool.submit(check_scenes, root, files, guids),
             pool.submit(check_packages, root),
+            pool.submit(check_network_prefabs, root, files, guids),
         ]
         for check in checks:
             problems += check.result()
