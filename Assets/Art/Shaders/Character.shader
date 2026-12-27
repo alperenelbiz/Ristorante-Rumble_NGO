@@ -15,6 +15,15 @@ Shader "RistoranteRumble/Character"
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" }
 
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            half4 _OutfitColor;
+            half4 _ScatterColor;
+            half4 _RimColor;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
             Name "Forward"
@@ -30,14 +39,8 @@ Shader "RistoranteRumble/Character"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "CartoonLighting.hlsl"
 
-            CBUFFER_START(UnityPerMaterial)
-                half4 _OutfitColor;
-                half4 _ScatterColor;
-                half4 _RimColor;
-            CBUFFER_END
             TEXTURE2D(_Colors);
             TEXTURE2D(_Surface);
 
@@ -66,61 +69,61 @@ Shader "RistoranteRumble/Character"
                 return output;
             }
 
-            half3 Lit(half3 color, half4 surface, float3 normal, float3 view, float3 toLight, half3 light, half shadow)
-            {
-                float facing = dot(normal, toLight);
-                half band = lerp(smoothstep(-0.12, 0.75, facing), smoothstep(-0.04, 0.1, facing) * 0.62 + smoothstep(0.38, 0.55, facing) * 0.38, 0.6);
-                half3 result = color * band * shadow;
-
-                half wrapped = saturate((facing + 0.55) / 1.55) - saturate(facing);
-                half through = pow(saturate(dot(view, -normalize(toLight + normal * 0.35))), 2.5);
-                result += _ScatterColor.rgb * (color * 0.5 + 0.5) * (wrapped * 0.75 * lerp(0.3, 1, shadow) + through * 1.3 * lerp(0.35, 1, shadow)) * surface.g;
-
-                half gloss = 1 - surface.r;
-                half highlight = smoothstep(0.985 - 0.25 * surface.r, 1, dot(normal, normalize(toLight + view)));
-                result += highlight * gloss * smoothstep(0, 0.15, facing) * shadow;
-                return result * light;
-            }
-
             half4 Frag(Varyings input) : SV_Target
             {
                 int3 part = int3(input.part, 0, 0);
                 half4 color = _Colors.Load(part);
                 half4 surface = _Surface.Load(part);
-                half3 base = lerp(color.rgb, _OutfitColor.rgb, color.a);
 
-                float3 normal = normalize(input.normal);
-                float3 view = normalize(GetWorldSpaceViewDir(input.positionWS));
-
-                InputData inputData = (InputData)0;
-                inputData.positionWS = input.positionWS;
-                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
-                half occlusion = 1;
-                #if defined(_SCREEN_SPACE_OCCLUSION)
-                occlusion = SampleAmbientOcclusion(inputData.normalizedScreenSpaceUV);
-                #endif
-
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half3 result = base * SampleSH(normal) * occlusion;
-                result += Lit(base, surface, normal, view, sun.direction, sun.color, sun.shadowAttenuation) * lerp(1, occlusion, 0.5);
-
-                #if defined(_ADDITIONAL_LIGHTS)
-                uint lightCount = GetAdditionalLightsCount();
-                LIGHT_LOOP_BEGIN(lightCount)
-                    Light lamp = GetAdditionalLight(lightIndex, input.positionWS, half4(1, 1, 1, 1));
-                    result += Lit(base, surface, normal, view, lamp.direction, lamp.color * min(lamp.distanceAttenuation, 1.2), lamp.shadowAttenuation);
-                LIGHT_LOOP_END
-                #endif
-
-                half edge = smoothstep(0.52, 0.86, 1 - saturate(dot(normal, view))) * (0.35 + 0.65 * saturate(normal.y + 0.35));
-                result += edge * _RimColor.rgb * (base * 0.6 + 0.4) * surface.b * occlusion * lerp(0.5, 1, sun.shadowAttenuation) * sun.color;
-                return half4(result + base * surface.a, 1);
+                CartoonSurface look;
+                look.color = lerp(color.rgb, _OutfitColor.rgb, color.a);
+                look.roughness = surface.r;
+                look.scatter = surface.g;
+                look.rim = surface.b;
+                look.glow = look.color * surface.a;
+                look.occlusion = 1;
+                return half4(CartoonShade(look, _ScatterColor.rgb, _RimColor.rgb, normalize(input.normal), input.positionWS, input.positionCS), 1);
             }
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "CartoonDepth.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "CartoonDepth.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment NormalsFrag
+            #include "CartoonDepth.hlsl"
+            ENDHLSL
+        }
     }
 }
