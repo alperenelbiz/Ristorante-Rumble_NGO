@@ -19,6 +19,7 @@ namespace RistoranteRumble
         private const float GROUND_CHECK_OFFSET = 0.1f;
 
         private Rigidbody rb;
+        private PlayerHealth health;
 
         private Vector2 moveInput;
         private Vector3 facing;
@@ -44,6 +45,7 @@ namespace RistoranteRumble
             }
 
             rb = GetComponent<Rigidbody>();
+            health = GetComponent<PlayerHealth>();
             facing = transform.forward;
 
             moveAction = InputSystem.actions.FindAction("Move");
@@ -118,6 +120,13 @@ namespace RistoranteRumble
         private void FixedUpdate()
         {
             GroundCheck();
+
+            if (health.IsDead)
+            {
+                rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
+                jumpRequested = false;
+                return;
+            }
 
             // Movement — preserve Y (gravity/jump)
             float speed = isSprinting ? settings.sprintSpeed : settings.moveSpeed;

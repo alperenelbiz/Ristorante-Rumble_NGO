@@ -125,7 +125,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
-Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'unun yerini gece HUD'u alır, mutfak etkileşimi kapanır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
+Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'unun yerini gece HUD'u alır, mutfak etkileşimi kapanır, oyuncular tabancayla savaşır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -133,8 +133,8 @@ Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'un
 ├──────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  ┌─────────────────────────┐  ┌─────────────────────────┐        │
-│  │ CombatManager           │  │ WeaponSystem            │        │
-│  │ ⬜ Aşama 2-3            │  │ ⬜ Aşama 2-3            │        │
+│  │ PlayerHealth            │  │ PlayerCombat            │        │
+│  │ ✅                      │  │ ✅                      │        │
 │  │ • Hasar hesap           │  │ • Varsayılan tabanca    │        │
 │  │ • Ölüm/Respawn          │  │ • Tek gecelik           │        │
 │  │ • Friendly fire (yok)   │  │ • Silah türleri: sonra  │        │
@@ -152,7 +152,7 @@ Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'un
 │  │ SpectatorSystem         │                                     │
 │  │ ⬜ Demodan sonra        │                                     │
 │  │ • Ölüm sonrası izleme   │                                     │
-│  │ • Respawn timer: Aşama 2│                                     │
+│  │ • Respawn timer ✅      │                                     │
 │  └─────────────────────────┘                                     │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
@@ -318,7 +318,7 @@ Yeni müşteri restoranı itibar oranında seçer: %70 itibarlı takıma 100 mü
 | Sistem | Sync Tipi | Öncelik | Durum |
 |--------|-----------|---------|-------|
 | Oyuncu pozisyonu | Real-time | Yüksek | ✅ |
-| Sağlık/Hasar | Real-time | Yüksek | ⬜ |
+| Sağlık/Hasar | Server-authoritative | Yüksek | ✅ |
 | Para/İtibar | Server-authoritative | Yüksek | ✅ |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
 | Sipariş durumu | Server-authoritative | Orta | ✅ `Restaurant` açık siparişleri tutar. Oyuncu servisi Aşama 1 |
@@ -464,7 +464,6 @@ Prefabs/
 │   └── FakeCustomer.prefab        # Sahte müşteri — demodan sonra
 │
 ├── Combat/
-│   ├── Projectile.prefab          # NetworkObject — mermi
 │   └── DroppedMoney.prefab        # NetworkObject — düşürülen para
 │
 └── UI/
@@ -484,6 +483,7 @@ Assets/Scripts/Data/
 ├── IngredientSO.cs                # Malzeme: ad, ikon, alış fiyatı
 ├── PlayerSettingsSO.cs            # Hareket, zıplama, etkileşim mesafesi
 ├── PhaseSettingsSO.cs             # Faz süreleri, min player
+├── CombatSettingsSO.cs            # Can, hasar, menzil, şarjör, respawn süresi
 └── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 
 Assets/Data/
@@ -497,6 +497,7 @@ Assets/Data/
 │   └── Tomato.asset
 └── Settings/
     ├── PhaseSettings.asset
+    ├── CombatSettings.asset
     ├── DayPhaseSettings.asset
     └── PlayerSettings.asset
 ```
@@ -507,7 +508,6 @@ Assets/Scripts/Data/
 ├── WeaponSO.cs                    # Silah
 ├── EconomySettingsSO.cs           # Fiyatlar, kazanç çarpanları
 ├── ReputationSettingsSO.cs        # İtibar formülleri
-├── CombatSettingsSO.cs            # Hasar çarpanları, respawn süresi
 ├── RestaurantLayoutSO.cs          # Başlangıç layout tanımı — demodan sonra
 ├── PlaceableItemSO.cs             # Yerleştirilebilir obje — demodan sonra
 └── UpgradeSO.cs                   # Upgrade — demodan sonra
@@ -550,8 +550,10 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ⬜ Aşama 4 (tarif miktarları ve taşıma sayısı o zaman ayarlanır)
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
-- **Friendly fire YOK** - Takım arkadaşına hasar verilemez
-- **Silahlar tek gecelik** - Her gece yeniden alınmalı
+- **Friendly fire YOK** - Takım arkadaşına hasar verilemez, mermi içinden geçer ✅
+- **Tabanca** - Her oyuncuda gece bir tane var. 100 can, atış başı 25 hasar, saniyede yaklaşık 3 atış, 40 m menzil, 8 mermilik şarjör, 1,4 saniye doldurma (R), yedek mermi sınırsız ✅ (sayılar `CombatSettings.asset`, 2.5'te ayarlanır)
+- **Ölüm** - Ölen 4 saniye yerde kalır, sonra kendi tarafında tam canla doğar. Gece bitince herkes hayatta ve tam canlıdır ✅
+- **Satın alınan silahlar tek gecelik** - Her gece yeniden alınmalı ⬜ demodan sonra
 - **Kasa koruması YOK** - Kilit veya tuzak yok
 
 ### Teknik Kısıtlamalar

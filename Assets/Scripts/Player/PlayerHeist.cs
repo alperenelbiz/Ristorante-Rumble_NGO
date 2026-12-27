@@ -9,12 +9,9 @@ namespace RistoranteRumble
     /// Holding E at the rival's vault takes money, E at the own vault puts it in.
     /// A thief who dies or leaves drops the money as a <see cref="DroppedMoney"/> bag.
     /// </summary>
-    [RequireComponent(typeof(PlayerInteraction), typeof(PlayerMovement))]
+    [RequireComponent(typeof(PlayerInteraction), typeof(PlayerMovement), typeof(PlayerHealth))]
     public class PlayerHeist : NetworkBehaviour
     {
-        // A player counts as dead until the body is this far from where it fell, which a respawn does at once
-        private const float FALLEN_RADIUS = 1f;
-
         [SerializeField] private NightPhaseSettingsSO settings;
         [Tooltip("Shown to everyone while the player carries money.")]
         [SerializeField] private GameObject moneyBag;
@@ -34,6 +31,7 @@ namespace RistoranteRumble
 
         private PlayerInteraction interaction;
         private PlayerMovement movement;
+        private PlayerHealth health;
         private InputAction interactAction;
         private bool holding;
 
@@ -41,7 +39,6 @@ namespace RistoranteRumble
         private int stolenFrom;
         private Restaurant target;
         private Vector3 stealPosition;
-        private Vector3? fellAt;
 
         public bool IsStealing => stealEndsAt.Value > 0d;
 
@@ -50,14 +47,13 @@ namespace RistoranteRumble
             ? Mathf.Clamp01(1f - (float)(stealEndsAt.Value - NetworkManager.ServerTime.Time) / settings.stealSeconds)
             : 0f;
 
-        private bool IsDead => fellAt.HasValue;
-
         private int Team => TeamManager.Instance != null ? TeamManager.Instance.GetPlayerTeam(OwnerClientId) : -1;
 
         private void Awake()
         {
             interaction = GetComponent<PlayerInteraction>();
             movement = GetComponent<PlayerMovement>();
+            health = GetComponent<PlayerHealth>();
         }
 
         public override void OnNetworkSpawn()
@@ -131,7 +127,7 @@ namespace RistoranteRumble
 
         private void UseVault()
         {
-            if (!IsNight() || IsDead || EconomyManager.Instance == null) return;
+            if (!IsNight() || health.IsDead || EconomyManager.Instance == null) return;
 
             int team = Team;
             if (team < 0) return;
@@ -176,9 +172,6 @@ namespace RistoranteRumble
 
         private void ServerTick()
         {
-            if (fellAt.HasValue && Vector3.Distance(transform.position, fellAt.Value) > FALLEN_RADIUS)
-                fellAt = null;
-
             if (!IsStealing) return;
 
             if (target == null
@@ -209,7 +202,7 @@ namespace RistoranteRumble
         public bool TryPickUp(int amount, int from)
         {
             int team = Team;
-            if (!IsServer || !IsNight() || IsDead || team < 0 || EconomyManager.Instance == null) return false;
+            if (!IsServer || !IsNight() || health.IsDead || team < 0 || EconomyManager.Instance == null) return false;
 
             if (team == from)
             {
@@ -229,14 +222,12 @@ namespace RistoranteRumble
             if (victimId != OwnerClientId) return;
 
             CancelStealing();
-            fellAt = transform.position;
             DropMoney();
         }
 
         private void OnNightPhaseCleanup()
         {
             CancelStealing();
-            fellAt = null;
             ReturnMoney();
         }
 

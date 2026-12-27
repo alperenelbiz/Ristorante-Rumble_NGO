@@ -19,6 +19,7 @@ namespace RistoranteRumble
 
         private PlayerInteraction player;
         private PlayerHeist heist;
+        private PlayerHealth health;
         private Restaurant own;
         private Restaurant rival;
 
@@ -56,7 +57,7 @@ namespace RistoranteRumble
             if (FindPlayer())
             {
                 MarkDone();
-                if (!PauseMenuUI.IsOpen && (RecipeSelectUI.Instance == null || !RecipeSelectUI.Instance.IsOpen))
+                if (!health.IsDead && !PauseMenuUI.IsOpen && (RecipeSelectUI.Instance == null || !RecipeSelectUI.Instance.IsOpen))
                     Shown = FindHint(out target);
             }
 
@@ -81,6 +82,7 @@ namespace RistoranteRumble
             {
                 player = body.GetComponent<PlayerInteraction>();
                 heist = body.GetComponent<PlayerHeist>();
+                health = body.GetComponent<PlayerHealth>();
             }
 
             int team = TeamManager.Instance.GetPlayerTeam(nm.LocalClientId);
@@ -90,7 +92,7 @@ namespace RistoranteRumble
                 rival = RestaurantRegistry.GetByTeamId(team == TeamManager.TEAM_A ? TeamManager.TEAM_B : TeamManager.TEAM_A);
                 knownMoney = own != null ? EconomyManager.Instance.GetMoney(team) : 0;
             }
-            return player != null && heist != null && own != null && rival != null;
+            return player != null && heist != null && health != null && own != null && rival != null;
         }
 
         private static bool Is(GameState state) => GameManager.Instance.CurrentState.Value == state;
