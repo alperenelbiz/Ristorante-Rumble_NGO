@@ -66,7 +66,7 @@ Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mes
 | | Medium | 3,1 ms (3,7) | 1,9 ms (2,6) |
 | | Low | 2,4 ms (3,3) | 1,6 ms (2,3) |
 
-Ortancalar turdan tura az oynadı, %95 değerleri kaba. Bütünleşik ekran kartlı bir laptop'ta ölçülmedi.
+Önceki ve şimdiki ortancaların aralığı hiçbir satırda çakışmıyor, %95 değerleri kaba. Diğer üç oyuncu ayrı client değil, server'ın koyduğu karakterler. Bütünleşik ekran kartlı bir laptop'ta ölçülmedi.
 
 - Ambient occlusion geçişi yok: en pahalı tek işti ve modellere zaten işlenmiş olduğu için fark görünmüyor. Bir renderer özelliği kapalı bırakılmaz, silinir. Kapalı bırakılan ambient occlusion build'de görüntüyü bozdu.
 - Kalite seviyeleri `Assets/Settings/{Low,Medium,PC}_RPAsset.asset`. Alttaki seviye hiçbir ayarda üsttekinden pahalı olmaz, `QualityLevelTests` bunu denetler.

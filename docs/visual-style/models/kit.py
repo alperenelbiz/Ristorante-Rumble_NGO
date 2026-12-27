@@ -16,6 +16,7 @@ from palette import PARTS, WIDTH
 
 TAU = 2 * math.pi
 BURIED = 0.4
+LOOKED_UNDER = 1.0   # metres. Players look up at what is higher
 
 
 def to_blender(p):
@@ -220,7 +221,7 @@ class Piece:
             start = point + normal * 0.002
             for direction in directions:
                 ray = facing @ Vector(direction)
-                if ray.z < -0.02 and not self.underside:
+                if ray.z < -0.02 and not self.underside and start.z < LOOKED_UNDER:
                     continue
                 if tree.ray_cast(start, ray)[0] is None:
                     return True
