@@ -19,7 +19,8 @@ namespace RistoranteRumble
 
         [Header("Economy")]
         public int sellPrice = 30;
-        public float reputationGain = 0.05f;
+        [Tooltip("Share of all reputation the team gains per served order. 0.03 = 3 of the 100 points.")]
+        [Range(0f, 1f)] public float reputationGain = 0.03f;
     }
 
     [System.Serializable]

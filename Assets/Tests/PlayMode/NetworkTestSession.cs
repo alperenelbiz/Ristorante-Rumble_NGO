@@ -75,6 +75,10 @@ namespace RistoranteRumble.Tests
             method.Invoke(Player, args);
         }
 
+        /// <summary>Presses and holds E next to a vault. The money comes after the time in NightPhaseSettings.</summary>
+        public static void StartStealing(PlayerHeist thief) => typeof(PlayerHeist)
+            .GetMethod("UseVaultRpc", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(thief, null);
+
         public static void MoveTo(Vector3 position)
         {
             // Interpolation would show the old position for another frame, depending on the frame rate

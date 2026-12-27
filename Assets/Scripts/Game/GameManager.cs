@@ -7,7 +7,23 @@ namespace RistoranteRumble
     {
         public static GameManager Instance { get; private set; }
 
+        public const int NO_TEAM = -1;
+
         [SerializeField] private PhaseSettingsSO settings;
+        [SerializeField] private MatchSettingsSO matchSettings;
+
+        // Above CurrentState: clients receive the values in this order, and GameOver announces the winner
+        /// <summary>Only valid in GameOver. NO_TEAM is a draw.</summary>
+        public NetworkVariable<int> Winner = new(
+            NO_TEAM,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        /// <summary>The team that must recover before the match ends, or NO_TEAM.</summary>
+        public NetworkVariable<int> LastChanceTeam = new(
+            NO_TEAM,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
 
         public NetworkVariable<GameState> CurrentState = new(
             GameState.WaitingForPlayers,
@@ -29,6 +45,9 @@ namespace RistoranteRumble
         private float waitingTime;
         private float timerSyncTimer;
         private const float TIMER_SYNC_INTERVAL = 0.1f;
+
+        private int lastChanceEndsAfterRound;
+        private float emptyTeamTime;
 
         // I5 — smooth client-side timer
         private float clientLocalTimer;
@@ -52,7 +71,12 @@ namespace RistoranteRumble
             PhaseTimer.OnValueChanged += OnTimerValueChanged;
 
             if (IsServer)
+            {
+                Winner.Value = NO_TEAM;
+                LastChanceTeam.Value = NO_TEAM;
                 CurrentState.Value = GameState.WaitingForPlayers;
+                GameEvents.OnReputationChanged += OnReputationChanged;
+            }
             else
                 clientLocalTimer = PhaseTimer.Value;
 
@@ -64,11 +88,14 @@ namespace RistoranteRumble
         {
             CurrentState.OnValueChanged -= OnStateValueChanged;
             PhaseTimer.OnValueChanged -= OnTimerValueChanged;
+            GameEvents.OnReputationChanged -= OnReputationChanged;
         }
 
         private void OnStateValueChanged(GameState prev, GameState current)
         {
             GameEvents.GameStateChanged(prev, current);
+            if (current == GameState.GameOver)
+                GameEvents.MatchEnded(Winner.Value);
             Debug.Log($"[GameManager] {prev} -> {current}");
         }
 
@@ -85,6 +112,8 @@ namespace RistoranteRumble
 
             if (IsServer)
             {
+                TickEmptyTeam();
+
                 switch (CurrentState.Value)
                 {
                     case GameState.WaitingForPlayers:
@@ -100,9 +129,11 @@ namespace RistoranteRumble
                     case GameState.Transition:
                         TickTransition();
                         break;
-                    case GameState.RoundEnd:
                     case GameState.GameOver:
-                        // No tick — transient states
+                        TickGameOver();
+                        break;
+                    case GameState.RoundEnd:
+                        // No tick — transient state
                         break;
                 }
             }
@@ -168,7 +199,7 @@ namespace RistoranteRumble
 
         private void StartTransition()
         {
-            GameEvents.DayPhaseCleanup();
+            CleanUpPhase();
             CurrentState.Value = GameState.Transition;
             localTimer = settings.transitionDuration;
             PhaseTimer.Value = localTimer;
@@ -228,11 +259,97 @@ namespace RistoranteRumble
 
         private void EndRound()
         {
+            bool lastChanceOver = LastChanceTeam.Value != NO_TEAM && CurrentRound.Value >= lastChanceEndsAfterRound;
+            if (lastChanceOver || CurrentRound.Value >= matchSettings.maxRounds)
+            {
+                EndMatch();
+                return;
+            }
+
             // No RoundEnd write here: DayPhase follows in the same tick, so clients would never see it
-            GameEvents.DayPhaseCleanup();
+            CleanUpPhase();
             CurrentRound.Value++;
             Debug.Log($"[GameManager] Round ended, starting round {CurrentRound.Value}");
             StartDayPhase();
+        }
+
+        // The only place that ends a day or a night, before the state changes
+        private void CleanUpPhase()
+        {
+            if (CurrentState.Value == GameState.DayPhase)
+                GameEvents.DayPhaseCleanup();
+            else if (CurrentState.Value == GameState.NightPhase)
+                GameEvents.NightPhaseCleanup();
+        }
+
+        /// <summary>Without a given winner, the team with more reputation wins, then the one with more money.</summary>
+        private void EndMatch(int? winner = null)
+        {
+            // First, because carried money goes back and counts
+            CleanUpPhase();
+
+            Winner.Value = winner ?? GetLeadingTeam();
+            CurrentState.Value = GameState.GameOver;
+            localTimer = matchSettings.returnDelay;
+            PhaseTimer.Value = localTimer;
+            Debug.Log($"[GameManager] Match ended in round {CurrentRound.Value}, winner: {Winner.Value}");
+        }
+
+        private static int GetLeadingTeam()
+        {
+            int lead = 0;
+            if (ReputationManager.Instance != null)
+                lead = ReputationManager.Instance.GetReputation(TeamManager.TEAM_A)
+                     - ReputationManager.Instance.GetReputation(TeamManager.TEAM_B);
+            if (lead == 0 && EconomyManager.Instance != null)
+                lead = EconomyManager.Instance.GetMoney(TeamManager.TEAM_A)
+                     - EconomyManager.Instance.GetMoney(TeamManager.TEAM_B);
+
+            if (lead == 0) return NO_TEAM;
+            return lead > 0 ? TeamManager.TEAM_A : TeamManager.TEAM_B;
+        }
+
+        // The rest of this round and the whole next one: always at least one full day and night
+        private void OnReputationChanged(int teamA, int teamB)
+        {
+            if (CurrentState.Value == GameState.GameOver) return;
+
+            int behind = NO_TEAM;
+            if (teamA >= matchSettings.reputationToWin) behind = TeamManager.TEAM_B;
+            else if (teamB >= matchSettings.reputationToWin) behind = TeamManager.TEAM_A;
+            if (behind == LastChanceTeam.Value) return;
+
+            LastChanceTeam.Value = behind;
+            lastChanceEndsAfterRound = CurrentRound.Value + 1;
+            Debug.Log($"[GameManager] Last chance for team {behind} (-1 = nobody), until round {lastChanceEndsAfterRound} ends");
+        }
+
+        private void TickEmptyTeam()
+        {
+            bool playing = CurrentState.Value is GameState.DayPhase or GameState.Transition or GameState.NightPhase;
+            int empty = NO_TEAM;
+            if (playing && TeamManager.Instance != null)
+            {
+                if (TeamManager.Instance.IsAbandoned(TeamManager.TEAM_A)) empty = TeamManager.TEAM_A;
+                else if (TeamManager.Instance.IsAbandoned(TeamManager.TEAM_B)) empty = TeamManager.TEAM_B;
+            }
+
+            emptyTeamTime = empty == NO_TEAM ? 0f : emptyTeamTime + Time.deltaTime;
+            if (empty != NO_TEAM && emptyTeamTime >= matchSettings.emptyTeamTimeout)
+                EndMatch(TeamManager.OtherTeam(empty));
+        }
+
+        private void TickGameOver()
+        {
+            if (localTimer <= 0f) return;
+
+            localTimer -= Time.deltaTime;
+            GameEvents.PhaseTimerUpdated(localTimer);
+            SyncTimerThrottled();
+
+            // Ends the session for everyone: each computer goes back to its menu when the host is gone
+            if (localTimer <= 0f && SceneController.Instance != null)
+                SceneController.Instance.ReturnToMenu();
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -245,16 +362,18 @@ namespace RistoranteRumble
             switch (target)
             {
                 case GameState.DayPhase:
+                    CleanUpPhase();
                     StartDayPhase();
                     break;
                 case GameState.NightPhase:
+                    CleanUpPhase();
                     StartNightPhase();
                     break;
                 case GameState.RoundEnd:
                     EndRound();
                     break;
                 case GameState.GameOver:
-                    CurrentState.Value = GameState.GameOver;
+                    EndMatch();
                     break;
                 default:
                     CurrentState.Value = target;

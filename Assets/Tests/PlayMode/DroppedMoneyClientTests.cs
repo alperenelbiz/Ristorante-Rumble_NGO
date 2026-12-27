@@ -36,6 +36,11 @@ namespace RistoranteRumble.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            // Earlier tests leave their scene loaded, and a host spawns every network object it finds
+            foreach (var leftover in Object.FindObjectsByType<NetworkObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Object.Destroy(leftover.gameObject);
+            yield return null;
+
             floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.transform.localScale = new Vector3(20f, 1f, 20f);
             Physics.SyncTransforms();

@@ -139,7 +139,7 @@ namespace RistoranteRumble
         }
 
         // Atomic seat selection using Restaurant.TryClaimRandomFreeSeat.
-        // Single-pass with reservoir sampling across all restaurants — no race condition.
+        // Single-pass with weighted reservoir sampling across all restaurants — no race condition.
         private bool TryPickRestaurantWithFreeSeat(out Restaurant restaurant, out SeatAnchor seat)
         {
             restaurant = null;
@@ -149,8 +149,8 @@ namespace RistoranteRumble
             if (all == null || all.Count == 0) return false;
 
             // Single pass: try to atomically claim a seat in each restaurant.
-            // Reservoir sampling across successes to distribute customers evenly.
-            int claimedCount = 0;
+            // The better the reputation of a restaurant, the more likely it keeps the customer.
+            int totalWeight = 0;
 
             for (int i = 0; i < all.Count; i++)
             {
@@ -160,8 +160,9 @@ namespace RistoranteRumble
                 if (!r.TryClaimRandomFreeSeat(_netObjectId, out var candidateSeat))
                     continue;
 
-                claimedCount++;
-                if (Random.Range(0, claimedCount) == 0)
+                int weight = Attraction(r);
+                totalWeight += weight;
+                if (Random.Range(0, totalWeight) < weight)
                 {
                     // Release previous pick if we had one
                     if (seat != null)
@@ -178,6 +179,14 @@ namespace RistoranteRumble
             }
 
             return seat != null;
+        }
+
+        // Never 0, so a team with no reputation left still gets a customer now and then
+        private static int Attraction(Restaurant restaurant)
+        {
+            return ReputationManager.Instance != null
+                ? Mathf.Max(1, ReputationManager.Instance.GetReputation(restaurant.TeamId))
+                : 1;
         }
 
         private IEnumerator WaitForAnySeatThenMove()

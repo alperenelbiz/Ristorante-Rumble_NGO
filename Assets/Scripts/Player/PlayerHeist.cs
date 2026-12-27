@@ -68,7 +68,7 @@ namespace RistoranteRumble
 
             if (IsServer)
             {
-                GameEvents.OnGameStateChanged += OnGameStateChanged;
+                GameEvents.OnNightPhaseCleanup += OnNightPhaseCleanup;
                 GameEvents.OnPlayerKilled += OnPlayerKilled;
             }
             if (IsOwner)
@@ -82,7 +82,7 @@ namespace RistoranteRumble
                 DropMoney();
 
             All.Remove(this);
-            GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameEvents.OnNightPhaseCleanup -= OnNightPhaseCleanup;
             GameEvents.OnPlayerKilled -= OnPlayerKilled;
             CarriedMoney.OnValueChanged -= OnCarriedMoneyChanged;
             interactAction = null;
@@ -233,10 +233,8 @@ namespace RistoranteRumble
             DropMoney();
         }
 
-        private void OnGameStateChanged(GameState prev, GameState current)
+        private void OnNightPhaseCleanup()
         {
-            if (prev != GameState.NightPhase || current == GameState.NightPhase) return;
-
             CancelStealing();
             fellAt = null;
             ReturnMoney();

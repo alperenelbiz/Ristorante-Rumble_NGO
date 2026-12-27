@@ -50,13 +50,13 @@ namespace RistoranteRumble
             if (!IsServer) return;
 
             Amount.Value = startAmount;
-            GameEvents.OnGameStateChanged += OnGameStateChanged;
+            GameEvents.OnNightPhaseCleanup += OnNightPhaseCleanup;
         }
 
         public override void OnNetworkDespawn()
         {
             All.Remove(this);
-            GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameEvents.OnNightPhaseCleanup -= OnNightPhaseCleanup;
         }
 
         private void Update()
@@ -80,10 +80,8 @@ namespace RistoranteRumble
             return sameHeight && offset.magnitude <= settings.pickupRadius;
         }
 
-        private void OnGameStateChanged(GameState prev, GameState current)
+        private void OnNightPhaseCleanup()
         {
-            if (prev != GameState.NightPhase || current == GameState.NightPhase) return;
-
             if (EconomyManager.Instance != null)
                 EconomyManager.Instance.ReturnStolen(stolenFrom, Amount.Value);
             NetworkObject.Despawn();

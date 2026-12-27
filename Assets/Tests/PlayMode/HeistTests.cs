@@ -338,7 +338,7 @@ namespace RistoranteRumble.Tests
             {
                 if (step % 60 == 0)
                 {
-                    GameManager.Instance.DebugForceState(GameState.RoundEnd);
+                    GameManager.Instance.DebugForceState(GameState.DayPhase); // not RoundEnd: a match has fewer rounds
                     Assert.That(Money(TeamManager.TEAM_A) + Money(TeamManager.TEAM_B), Is.EqualTo(2 * START), "after a night");
                     GameManager.Instance.DebugForceState(GameState.NightPhase);
                     lowestA = Money(TeamManager.TEAM_A) - EconomyManager.Instance.GetStealable(TeamManager.TEAM_A);

@@ -49,6 +49,7 @@ namespace RistoranteRumble
                 case GameState.WaitingForPlayers:
                 case GameState.Starting:
                 case GameState.DayPhase:
+                case GameState.GameOver:
                     ActivateDayCamera();
                     break;
                 case GameState.Transition:
