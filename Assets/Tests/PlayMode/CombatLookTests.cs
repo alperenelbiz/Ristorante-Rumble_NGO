@@ -30,6 +30,7 @@ namespace RistoranteRumble.Tests
             health = Player.GetComponent<PlayerHealth>();
             pistol = Player.GetComponentInChildren<CharacterPistol>();
             animator = Player.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // no camera draws in a test run
             GameManager.Instance.DebugForceState(GameState.NightPhase);
         }
 

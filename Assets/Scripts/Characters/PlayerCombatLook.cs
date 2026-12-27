@@ -18,9 +18,12 @@ namespace RistoranteRumble
         [Tooltip("The star where a bullet lands")]
         [SerializeField] private Transform impact;
         [SerializeField, Min(0.01f)] private float impactTime = 0.12f;
-        [SerializeField, Min(0f)] private float impactSize = 0.9f;
+        [SerializeField, Min(0f)] private float impactSize = 1.5f;
         [Tooltip("The star is this much bigger on a rival")]
         [SerializeField, Min(1f)] private float playerImpactScale = 1.8f;
+
+        // The mesh is the long star of the muzzle, a landing bullet splashes flat
+        private const float IMPACT_DEPTH = 0.3f;
 
         private static readonly int DEAD = Animator.StringToHash("Dead");
         private static readonly int HIT = Animator.StringToHash("Hit");
@@ -90,7 +93,7 @@ namespace RistoranteRumble
             float s = shotAge / impactTime;
             impact.gameObject.SetActive(s < 1f);
             impact.position = shotEnd;
-            impact.localScale = Vector3.one * (shotSize * Mathf.Sin(Mathf.PI * Mathf.Lerp(0.3f, 1f, s)));
+            impact.localScale = new Vector3(IMPACT_DEPTH, 1f, 1f) * (shotSize * Mathf.Sin(Mathf.PI * Mathf.Lerp(0.3f, 1f, s)));
 
             shotAge += Time.deltaTime;
             if (shotAge >= Mathf.Max(tracerTime, impactTime))

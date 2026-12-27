@@ -68,10 +68,10 @@ namespace RistoranteRumble.Tests
             return other.GetComponent<PlayerHealth>();
         }
 
-        private static GameObject Wall(Vector3 position, Vector3 size)
+        private static GameObject Wall(Vector3 position, Vector3 size, Quaternion rotation = default)
         {
             var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.transform.position = position;
+            wall.transform.SetPositionAndRotation(position, rotation == default ? Quaternion.identity : rotation);
             wall.transform.localScale = size;
             Physics.SyncTransforms();
             return wall;
@@ -255,6 +255,29 @@ namespace RistoranteRumble.Tests
             Call("Fire");
             Assert.That(hit, Is.False, "behind cover, shown to the shooter");
             Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "behind cover");
+        }
+
+        // A wall at the back or at the right shoulder pushes the camera to the player
+        [UnityTest]
+        public IEnumerator Fire_HitsWhatIsUnderTheCrosshair_WhenAWallPushesTheCameraIn([Values("back", "right")] string side)
+        {
+            MoveTo(HERE);
+            yield return new WaitForSeconds(2.5f); // camera blend
+            var body = Player.transform;
+            var view = Camera.main.transform;
+            float before = Vector3.Distance(view.position, body.position + CHEST);
+            Wall(body.position + CHEST - (side == "back" ? body.forward : -body.right) * 0.6f, new Vector3(8f, 8f, 0.2f), side == "back" ? body.rotation : body.rotation * Quaternion.Euler(0f, 90f, 0f));
+            yield return new WaitForSeconds(1.5f);
+            Assert.That(Vector3.Distance(view.position, body.position + CHEST), Is.LessThan(before - 0.2f), "the camera did not move");
+
+            var rival = SpawnOther(TeamManager.TEAM_B, view.position + view.forward * 6f + Vector3.down * 0.9f);
+            Vector3? start = null;
+            bool? hit = null;
+            shooter.OnShot += (from, _, hitPlayer) => (start, hit) = (from, hitPlayer);
+            Call("Fire");
+            Assert.That(hit, Is.True, "shown to the shooter");
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "on the server");
+            Assert.That(Vector3.Distance(start.Value, body.position + CHEST), Is.LessThan(0.1f), "did not leave the player");
         }
 
         private static bool IsAtHome()

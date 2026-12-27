@@ -117,7 +117,6 @@ namespace RistoranteRumble
         {
             animator.SetTrigger(SHOOT);
             flashLeft = flashTime;
-            flash.gameObject.SetActive(true);
             // No two stars look the same
             flash.localRotation = Quaternion.Euler(Random.Range(0f, 360f), 0f, 0f);
         }
@@ -148,14 +147,10 @@ namespace RistoranteRumble
             if (step != Step.None)
                 TickMove(Time.deltaTime * speed);
 
-            float kick = 0f;
-            if (flashLeft > 0f)
-            {
-                flashLeft -= Time.deltaTime;
-                kick = Mathf.Clamp01(flashLeft / flashTime);
-                flash.localScale = Vector3.one * (0.6f + 0.6f * kick);
-                flash.gameObject.SetActive(flashLeft > 0f);
-            }
+            float kick = Mathf.Clamp01(flashLeft / flashTime);
+            flash.gameObject.SetActive(kick > 0f);
+            flash.localScale = Vector3.one * (0.6f + 0.6f * kick);
+            flashLeft -= Time.deltaTime; // last, so that even a slow computer shows it for one frame
             slide.localPosition = slideHome + Vector3.left * (slideTravel * Mathf.Max(kick, ReloadPull()));
         }
 

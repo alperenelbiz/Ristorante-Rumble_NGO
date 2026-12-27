@@ -72,7 +72,7 @@ KARAR: Host-Mode + Unity Relay (kalıcı)
 **Kurallar:**
 - Tüm authoritative logic `IsServer` kontrolü arkasında
 - Client sadece input gönderir (RPC), server state değiştirir
-- Ekonomi ✅, itibar ✅, hasar ⬜ — hep server-authoritative
+- Ekonomi ✅, itibar ✅, hasar ✅ — hep server-authoritative
 - Hareket ✅ — client-authoritative (`ClientNetworkTransform`, owner authority)
 - Host advantage minimal: bu casual/arkadaş grubu oyunu, ranked değil
 
@@ -120,10 +120,7 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 - ✅ İki ayrı `CinemachineCamera` (gündüz + gece), priority swap ile smooth geçiş
 - ✅ Geçiş ve gece fazında cursor lock, gündüz cursor free
 - ✅ Gündüz kamerası sabittir ve kendi restoranının tamamını gösterir (62°). Yeri her `Restaurant` altındaki `DayViewpoint`'tir, restoran büyürse o taşınır
-- 🔶 Gece kamerası oyuncuyu arkadan takip eder, ama fareyle bakış yoktur
-
-**Hedef:**
-- ⬜ Gece fazında mouse look (Aşama 2)
+- ✅ Gece kamerası oyuncuyu arkadan takip eder ve fareyle bakılır. Kamera duvara çarpınca yaklaşmaz ⬜
 
 ### 2.3 Movement Sistemi (Çift Mod)
 
@@ -160,7 +157,7 @@ GECE (3rd Person Shooter):
 
 ### 2.4 Combat Sistemi (Shooter-Lite)
 
-⬜ Hedef tasarım (Aşama 2-3). Demoda sadece varsayılan tabanca var, satın alınabilir silahlar **demodan sonra**.
+✅ Varsayılan tabanca. Demoda tek silah odur, satın alınabilir silahlar **demodan sonra**.
 
 ```
 KARAR: Tabanca + yakın dövüş karışık shooter-lite
@@ -182,17 +179,19 @@ SILAH SİSTEMİ:
 └────────────────────────────────────────────┘
 
 NETWORK AKIŞI:
-  Client: Ateş input → ShootRpc(direction, weaponId) → Server
-  Server: Raycast/projectile hit detection → hasar hesapla → HP güncelle
-  Server: HitEffectRpc() → tüm client'lara VFX/SFX
+  Client: Ateş input → kendi atışını hemen gösterir → ShootRpc(çıkış noktası, nişan noktası) → Server
+  Server: faz, can, şarjör, atış hızı ve çıkış noktasını denetler → kendi raycast'i → hasar → HP
+  Server: ShotRpc → diğer client'lar, HitConfirmedRpc → sadece atan
 ```
 
-**Implementasyon (⬜ hedef):**
-- `WeaponSO` — ScriptableObject per silah (hasar, menzil, fire rate, spread, mermi sayısı)
-- `WeaponSystem.cs` — Silah equip/swap/ateş logic (NetworkBehaviour)
-- `CombatManager.cs` — Server-side hit detection, hasar hesaplama
-- `HealthSystem.cs` — NetworkVariable<int> HP, OnDeath event
-- Projectile-based (fiziksel mermi) veya hitscan (raycast) — silah tipine göre
+**Bugün kodda (✅):**
+- `PlayerCombat` — hitscan atış, şarjör, doldurma. Nişan ekranın ortasıdır ama mermi oyuncudan çıkar, yani önündeki duvarı geçemez
+- `PlayerHealth` — can, ölüm, kendi tarafında doğma. En yüksek can tek yerde: `MaxHealth`. Ölüm server'da bir kez `GameEvents.PlayerKilled` yayınlar
+- Hareket owner'da olduğu için doğma noktasına owner ışınlar, server oyuncuyu oraya varınca diriltir
+- Gecikme telafisi yok: server isabeti kendi gördüğü konumlara göre hesaplar
+- Görünüş: `PlayerCombatLook` ve `CharacterPistol` her client'ta ağdaki durumdan hesaplar. Klipler `ChefNight.fbx`, silah `Pistol.fbx`
+
+**Hedef (⬜, demodan sonra):** `WeaponSO` ve silah değiştirme
 
 ### 2.5 Data Architecture (ScriptableObject-Driven)
 
@@ -208,7 +207,7 @@ Assets/Scripts/Data/
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ✅ MatchSettingsSO.cs                # İtibar miktarları, kazanma, maç sonu
-├── ⬜ CombatSettingsSO.cs               # Hasar çarpanları, respawn süresi
+├── ✅ CombatSettingsSO.cs               # Can, hasar, menzil, şarjör, respawn süresi
 └── ⬜ UpgradeSO.cs                      # Demodan sonra
 
 Assets/Data/
@@ -226,11 +225,11 @@ Assets/Data/
 │
 ├── Settings/
 │   ├── ✅ PhaseSettings.asset
+│   ├── ✅ CombatSettings.asset
 │   ├── ✅ DayPhaseSettings.asset
 │   └── ✅ PlayerSettings.asset
 │
 ├── ⬜ Weapons/
-│   ├── ⬜ Weapon_Pistol.asset            # Varsayılan
 │   ├── ⬜ Weapon_Shotgun.asset           # Demodan sonra
 │   ├── ⬜ Weapon_SMG.asset               # Demodan sonra
 │   ├── ⬜ Weapon_Pan.asset               # Melee, demodan sonra
@@ -253,6 +252,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
+| Can, bekleme süresi, hasar, atış hızı, menzil, şarjör, doldurma süresi | `Settings/CombatSettings` |
 | Gecelik çalınma sınırı, bir seferde alınan pay, alma süresi, taşırken hız, çanta toplama mesafesi | `Settings/NightPhaseSettings` |
 
 - **Yeni tarif veya malzeme:** Project penceresinde Create > RistoranteRumble ile asset oluştur, `Game.unity` içindeki `RecipeDatabase` listesine ekle. Malzemenin mutfakta alınabilmesi için bir `IngredientSource` da gerekir.
@@ -305,10 +305,10 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - ✅ `PlayerSpawnManager` (NetworkBehaviour)
 - 🔶 `EconomyManager` (NetworkBehaviour) — takım parası ve sipariş kazancı var, harcama yok
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
-- ⬜ `CombatManager` (NetworkBehaviour) — gece fazı
 - ✅ `ReputationManager` (NetworkBehaviour) — 100 puanlık ortak itibar
 
 **Manager'ı olmayan sistemler:**
+- ✅ Savaş: `PlayerHealth` ve `PlayerCombat` oyuncunun üstündedir
 - ✅ Mutfak: `CookingStation` ve `ServingCounter` kendi durumlarını tutar
 - ✅ Restoranlar: her `Restaurant` (NetworkBehaviour) kendini statik `RestaurantRegistry` sınıfına kaydeder, kayıt her peer'da vardır
 - 🔶 Müşteriler: `CustomerSpawner` ve `CustomerAgent`, sadece gündüz gelir, sipariş verir ve sabırları bitince kalkarlar. Oyuncu servisi henüz yok
@@ -610,7 +610,6 @@ Assets/
 │   │   ├── ✅ Customer.prefab         # NPC müşteri (NavMesh)
 │   │   └── ⬜ FakeCustomer.prefab     # Demodan sonra
 │   ├── ⬜ Combat/
-│   │   ├── ⬜ Projectile.prefab       # NetworkObject
 │   │   └── ⬜ DroppedMoney.prefab     # NetworkObject
 │   └── UI/
 │       ├── ✅ LobbyItem.prefab
@@ -649,6 +648,8 @@ Assets/
 │   │   ├── ✅ CharacterBody.cs        # Yürüme/koşma, kıyafet rengi
 │   │   ├── ✅ CharacterHands.cs       # Tabağı alma, düz taşıma, bırakma
 │   │   ├── ✅ PlayerLook.cs           # Takım rengi, eldeki eşya
+│   │   ├── ✅ CharacterPistol.cs      # Tabancayı çekme, doldurma, ateş
+│   │   ├── ✅ PlayerCombatLook.cs     # Nişan, atış çizgisi, vurulma, ölüm
 │   │   └── ✅ CustomerLook.cs         # Oturma, sipariş, yeme, kalkma
 │   │
 │   ├── Player/
@@ -659,7 +660,8 @@ Assets/
 │   │   ├── ⬜ DayMovement.cs          # Top-down hareket
 │   │   ├── ⬜ NightMovement.cs        # 3rd person shooter hareket
 │   │   ├── ⬜ PlayerInventory.cs      # Envanter (NetworkVariable)
-│   │   └── ⬜ HealthSystem.cs         # HP (NetworkVariable)
+│   │   ├── ✅ PlayerHealth.cs         # Can, ölüm, yeniden doğma
+│   │   └── ✅ PlayerCombat.cs         # Atış ve şarjör
 │   │
 │   ├── Camera/
 │   │   ├── ✅ CameraManager.cs        # Faz bazlı kamera swap
@@ -687,9 +689,6 @@ Assets/
 │   │   └── ⬜ ShopManager.cs
 │   │
 │   ├── ⬜ NightPhase/                 # Gece fazı sistemleri
-│   │   ├── ⬜ CombatManager.cs
-│   │   ├── ⬜ WeaponSystem.cs
-│   │   ├── ⬜ Projectile.cs
 │   │   └── ⬜ SpectatorSystem.cs      # Demodan sonra
 │   │
 │   ├── UI/
@@ -749,29 +748,29 @@ Her sistemin network authority modeli:
 |--------|-----------|-------------|----------|-------|
 | Player Movement | **Owner (Client)** | ClientNetworkTransform | Responsive hareket, host-mode'da kabul edilebilir | ✅ |
 | Karakter görünüşü | **Herkes kendi hesaplar** | Yok | Pozlar konumdan, eldeki eşyadan, `CustomerState`'ten ve siparişten çıkar, animasyon ağdan gönderilmez | ✅ |
-| Health/HP | **Server** | NetworkVariable<int> | Hile koruması | ⬜ |
+| Health/HP | **Server** | NetworkVariable<int> | Hile koruması | ✅ |
 | Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative | ✅ |
 | İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative | ⬜ |
 | Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar | ✅ |
 | Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri | ✅ |
 | Eldeki eşya | **Server** | NetworkVariable<CarriedItemData> | Oyuncu tek eşya taşır | ✅ |
-| Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server hit detect yapar | ⬜ |
-| Hit Detection | **Server** | Server-side raycast/collision | Anti-cheat | ⬜ |
-| Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ⬜ |
+| Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server faz, şarjör, hız ve çıkış noktasını denetler | ✅ |
+| Hit Detection | **Server** | Server-side raycast | Anti-cheat | ✅ |
+| Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ✅ |
 | Müşteri spawn | **Server** | Server spawn | NPC yönetimi | ✅ |
 | Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | ✅ |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
 | Kasa (safe) | **Server** | NetworkVariable<int> | `EconomyManager` gecelik sınırı tutar, `PlayerHeist` süreyi, mesafeyi ve fazı denetler | ✅ |
 | Düşen para | **Server** | NetworkObject + NetworkVariable<int> | `DroppedMoney`, toplayanı server mesafeyle bulur | ✅ |
-| Spawn/Respawn | **Server** | Server spawn | Pozisyon ve zamanlama | 🔶 Spawn var, respawn yok |
+| Spawn/Respawn | **Server** | Server spawn, respawn'da owner'a RPC | Yeri ve zamanı server seçer, owner ışınlar | ✅ |
 | Takım atama | **Server** | NetworkList<ulong> | Server belirler | ✅ |
 
 ---
 
 ## 6. Input Action Maps
 
-**Bugün kodda:** ✅ `Assets/InputSystem_Actions.inputactions` içinde iki map var: `Player` ve `UI`. Kod `Player` map'inden Move (WASD), Sprint (Shift), Jump (Space), Interact (E) ve Drop (Q) kullanır. Faz geçişinde map değişmez.
+**Bugün kodda:** ✅ `Assets/InputSystem_Actions.inputactions` içinde iki map var: `Player` ve `UI`. Kod `Player` map'inden Move (WASD), Sprint (Shift), Jump (Space), Interact (E), Drop (Q), Attack (sol tık) ve Reload (R) kullanır. Faz geçişinde map değişmez.
 
 ⬜ `DayPhase` ve `NightPhase` map'leri ile aradaki geçiş hedef tasarımdır (Aşama 2):
 
@@ -912,7 +911,7 @@ ROUND DÖNGÜSÜ:
 │ • Input map swap  │  (DayPhase → NightPhase) ⬜
 │ • Lighting geçişi │  (bright → dark)
 │ • Cursor lock     │
-│ • Silah equip     │ ⬜
+│ • Silah equip     │ ✅
 │ • Müşteriler çıkar│ ⬜
 │ • UI swap         │  (restoran HUD → combat HUD) 🔶 gündüz HUD'u kapanır
 └────────┬─────────┘
@@ -922,7 +921,7 @@ ROUND DÖNGÜSÜ:
 │     GECE FAZI    │ ← ~60 saniye (ayarlanabilir)
 │                  │
 │ • 3rd person cam  │
-│ • PvP savaş       │ ⬜
+│ • PvP savaş       │ ✅
 │ • Düşman kasasını  │ ✅
 │   soy             │
 │ • Kendi kasanı     │ ⬜

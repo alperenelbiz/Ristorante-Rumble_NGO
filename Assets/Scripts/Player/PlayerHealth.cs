@@ -25,6 +25,7 @@ namespace RistoranteRumble
         private const float ARRIVAL_TIMEOUT = 2f;
 
         private CapsuleCollider body;
+        private PlayerHeist heist;
 
         // Server only
         private bool isGoingHome;
@@ -41,6 +42,7 @@ namespace RistoranteRumble
         private void Awake()
         {
             body = GetComponent<CapsuleCollider>();
+            heist = GetComponent<PlayerHeist>();
         }
 
         public override void OnNetworkSpawn()
@@ -107,6 +109,7 @@ namespace RistoranteRumble
             if (left == 0)
                 respawnsAt.Value = NetworkManager.ServerTime.Time + settings.respawnDelay;
             Health.Value = left;
+            heist.CancelStealing();
 
             if (left == 0)
             {
