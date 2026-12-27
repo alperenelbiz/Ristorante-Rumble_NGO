@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Tomato
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
   ingredientName: Tomato
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e11d26499607c419b8169b9e8fda4653, type: 3}
   model: {fileID: 498659846951707519, guid: 2a22a5d4392c44d67a182d986424e7f2, type: 3}
   purchasePrice: 10

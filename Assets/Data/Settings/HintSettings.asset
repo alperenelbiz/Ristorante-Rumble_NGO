@@ -13,7 +13,18 @@ MonoBehaviour:
   m_Name: HintSettings
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.HintSettingsSO
   height: 2.4
-  screenMargin: 0.12
+  dayArea:
+    serializedVersion: 2
+    x: 0.14
+    y: 0.18
+    width: 0.72
+    height: 0.5
+  nightArea:
+    serializedVersion: 2
+    x: 0.14
+    y: 0.59
+    width: 0.72
+    height: 0.09
   hints:
   - id: 0
     text: 'A customer is waiting.

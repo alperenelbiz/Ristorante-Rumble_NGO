@@ -141,6 +141,7 @@ namespace RistoranteRumble
                     carriedItemName.text = recipe.recipeName;
                 }
             }
+            carriedItemIcon.enabled = carriedItemIcon.sprite != null;
         }
 
         private void OnMoneyChanged(int teamId, int newAmount)
@@ -152,7 +153,7 @@ namespace RistoranteRumble
         private void ShowMoney(int amount)
         {
             if (moneyText != null)
-                moneyText.text = $"${amount}";
+                moneyText.text = HudText.Money(amount);
         }
 
         private void OnTimerUpdated(float time)
@@ -162,7 +163,7 @@ namespace RistoranteRumble
             if (seconds == shownSeconds) return;
 
             shownSeconds = seconds;
-            timerText.text = $"{seconds / 60}:{seconds % 60:D2}";
+            timerText.text = HudText.Time(seconds);
         }
 
         // C4 — toggle child panel instead of gameObject so events stay subscribed

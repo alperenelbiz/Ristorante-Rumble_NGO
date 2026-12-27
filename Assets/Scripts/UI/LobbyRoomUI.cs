@@ -20,7 +20,7 @@ namespace RistoranteRumble
 
         [Header("Player List")]
         [SerializeField] private Transform playerListContent;
-        [SerializeField] private GameObject playerItemPrefab;
+        [SerializeField] private PlayerItemUI playerItemPrefab;
 
         [Header("Buttons")]
         [SerializeField] private Button readyButton;
@@ -91,21 +91,12 @@ namespace RistoranteRumble
                 Destroy(child.gameObject);
             }
 
-            foreach (var player in players)
+            string hostId = LobbyManager.Instance.JoinedLobby?.HostId;
+            for (int i = 0; i < players.Count; i++)
             {
-                if (playerItemPrefab != null)
-                {
-                    GameObject item = Instantiate(playerItemPrefab, playerListContent);
-                    var text = item.GetComponentInChildren<TMP_Text>();
-                    if (text != null)
-                    {
-                        string displayId = player.Id.Length > 8 ? player.Id.Substring(0, 8) + "..." : player.Id;
-                        bool isHost = player.Id == LobbyManager.Instance.JoinedLobby?.HostId;
-                        bool ready = LobbyManager.Instance.IsPlayerReady(player.Id);
-                        string readyTag = ready ? " [R]" : "";
-                        text.text = isHost ? $"{displayId} (Host){readyTag}" : $"{displayId}{readyTag}";
-                    }
-                }
+                string id = players[i].Id;
+                Instantiate(playerItemPrefab, playerListContent).Setup(
+                    i + 1, id == LobbyManager.Instance.PlayerId, id == hostId, LobbyManager.Instance.IsPlayerReady(id));
             }
         }
 
@@ -113,12 +104,12 @@ namespace RistoranteRumble
         {
             bool isReady = LobbyManager.Instance.IsPlayerReady(LobbyManager.Instance.PlayerId);
             await mainMenu.RunRequest(
-                LobbyManager.Instance.SetPlayerReady(!isReady), "Could not change your ready state.");
+                LobbyManager.Instance.SetPlayerReady(!isReady), "Could not tell the others. Check your internet connection and try again.");
         }
 
         private async void StartGame()
         {
-            await mainMenu.RunRequest(LobbyManager.Instance.StartGame(), "Could not start the game.");
+            await mainMenu.RunRequest(LobbyManager.Instance.StartGame(), "Could not start the game. Check your internet connection and try again.");
         }
 
         private async void LeaveLobby()
@@ -141,6 +132,7 @@ namespace RistoranteRumble
             if (lobby != null)
             {
                 GUIUtility.systemCopyBuffer = lobby.LobbyCode;
+                mainMenu.ShowStatus("Code copied. Send it to your friends.");
                 Debug.Log($"[LobbyRoomUI] Copied code: {lobby.LobbyCode}");
             }
         }

@@ -205,6 +205,7 @@ Assets/Scripts/Data/
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
 ├── ✅ ShopSettingsSO.cs                 # Başlangıç stoku, sabah tamamlaması, paket, güçlendirmeler
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
+├── ✅ HudStyleSO.cs                     # Arayüz renkleri, yazı boyları, bildirim süreleri
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ✅ MatchSettingsSO.cs                # İtibar miktarları, kazanma, maç sonu
@@ -228,6 +229,7 @@ Assets/Data/
 │   ├── ✅ PhaseSettings.asset
 │   ├── ✅ CombatSettings.asset
 │   ├── ✅ DayPhaseSettings.asset
+│   ├── ✅ HudStyle.asset
 │   ├── ✅ NightArenaLayout.asset
 │   └── ✅ PlayerSettings.asset
 │
@@ -726,9 +728,11 @@ Assets/
 │   │   │   ├── ✅ DayPhaseHUD.cs      # Para, süre, eldeki eşya
 │   │   │   ├── ✅ RecipeSelectUI.cs   # Tarif seçim paneli
 │   │   │   ├── ✅ HintsUI.cs          # İlk oyun ipuçları, metinler HintSettings'te
-│   │   │   ├── ⬜ ReputationBarUI.cs
-│   │   │   ├── ⬜ HealthBarUI.cs      # Gece fazı
-│   │   │   └── ⬜ CrosshairUI.cs      # Gece fazı
+│   │   │   ├── ✅ MatchHud.cs         # Faz, itibar, son şans, faz duyurusu
+│   │   │   ├── ✅ NightHud.cs         # Can, mermi, isabet, para, kasa ipucu, ölüm ekranı
+│   │   │   ├── ✅ MatchEndScreen.cs   # Sonuç, birkaç sayı, menüye dönüş
+│   │   │   └── ✅ Views/              # Sadece verilen değeri gösteren küçük parçalar
+│   │   ├── ✅ Style/                  # HudStyle'ı uygulayan parçalar, oyuncuya görünen metinler
 │   │   └── World/
 │   │       ├── ✅ CookingProgressUI.cs
 │   │       ├── ⬜ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
@@ -881,7 +885,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── TeamA (TeamA_Spawn0-4)
 │   └── TeamB (TeamB_Spawn0-4)
 ├── EventSystem
-├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+├── GameCanvas (DayPhaseHUD, tarif seçim paneli, MatchHud, NightHud, MatchEndScreen)
 └── CustomerSpawner (Managers altında, gündüz fazında aktif)
 ```
 
@@ -936,7 +940,7 @@ ROUND DÖNGÜSÜ:
 │ • Cursor lock     │
 │ • Silah equip     │ ✅
 │ • Müşteriler çıkar│ ⬜
-│ • UI swap         │  (restoran HUD → combat HUD) 🔶 gündüz HUD'u kapanır
+│ • UI swap         │  (restoran HUD → combat HUD) ✅
 └────────┬─────────┘
          │
          ▼
