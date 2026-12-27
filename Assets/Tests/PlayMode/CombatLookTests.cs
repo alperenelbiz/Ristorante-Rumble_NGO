@@ -68,8 +68,8 @@ namespace RistoranteRumble.Tests
 
             yield return AimAt(0f);
             Assert.That(Vector3.Angle(gun.right, Player.transform.forward), Is.LessThan(8f), "level");
-            yield return AimAt(35f);
-            Assert.That(Mathf.Asin(gun.right.y) * Mathf.Rad2Deg, Is.InRange(25f, 45f), "up");
+            yield return AimAt(25f);
+            Assert.That(Mathf.Asin(gun.right.y) * Mathf.Rad2Deg, Is.InRange(17f, 33f), "up");
 
             GameManager.Instance.DebugForceState(GameState.DayPhase);
             yield return WaitUntil(() => !gun.gameObject.activeInHierarchy, "the pistol to go away");
@@ -105,6 +105,34 @@ namespace RistoranteRumble.Tests
             yield return WaitUntil(() => Plays("Aim", "Aim"), "the pistol to be up again");
             Assert.That(magazine.parent, Is.EqualTo(Part("Pistol")));
             Assert.That(Vector3.Distance(magazine.localPosition, home), Is.LessThan(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator Reload_DuringTheDrawWaitsForThePistol()
+        {
+            yield return WaitUntil(() => pistol.IsInHand, "the first draw");
+            pistol.PutAwayAtOnce();
+            pistol.Draw();
+            pistol.Reload(1f);
+            yield return WaitUntil(() => Plays("Aim", "Reload"), "the reload");
+            Assert.That(pistol.IsInHand, "in the holster");
+            Assert.That(Vector3.Distance(Part("Pistol").position, Part("RightHand").position), Is.LessThan(0.15f), "in the hand");
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerOnCover_DoesNotLookLikeFalling()
+        {
+            Vector3 top = new(0f, 100f, 0f);
+            var cover = GameObject.CreatePrimitive(PrimitiveType.Cube); // Default layer, like the cover of the arena
+            cover.transform.position = top + Vector3.down * 0.5f;
+            MoveTo(top + Vector3.up * 3f);
+            yield return null;
+            yield return null;
+            Assert.That(animator.GetBool("Grounded"), Is.False, "in the air");
+            MoveTo(top);
+            yield return null;
+            yield return null;
+            Assert.That(animator.GetBool("Grounded"), "on the cover");
         }
 
         [UnityTest]

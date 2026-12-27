@@ -24,4 +24,5 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967291
   originTolerance: 3
+  originHeightTolerance: 1.5
   fireIntervalGrace: 0.1

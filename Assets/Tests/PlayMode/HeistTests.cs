@@ -186,6 +186,37 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator HeldKey_StartsOnArrivalAfterACancelAndWhenTheNightBegins()
+        {
+            Set(thief, "interactAction", null); // this test holds the key
+            IEnumerator Hold(System.Func<bool> until, string what) => WaitUntil(() =>
+            {
+                Call(thief, "HoldInteract", true);
+                return until();
+            }, what);
+
+            settings.stealSeconds = 30f;
+            Place(thief, Vector3.zero);
+            Call(thief, "HoldInteract", true);
+            Assert.That(!thief.IsStealing, "far away");
+            Place(thief, NextTo(rival));
+            yield return Hold(() => thief.IsStealing, "the theft on arrival");
+
+            thief.CancelStealing();
+            yield return Hold(() => thief.IsStealing, "the theft after a cancel");
+
+            Call(thief, "HoldInteract", false);
+            Assert.That(!thief.IsStealing, "released");
+
+            GameManager.Instance.CurrentState.Value = GameState.Transition;
+            Call(thief, "HoldInteract", true);
+            Assert.That(!thief.IsStealing, "before the night");
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
+            settings.stealSeconds = STEAL_SECONDS;
+            yield return Hold(() => thief.CarriedMoney.Value > 0, "the money");
+        }
+
+        [UnityTest]
         public IEnumerator Heist_OnlyStartsAtNightNextToARivalsVault()
         {
             Place(thief, Vector3.zero);

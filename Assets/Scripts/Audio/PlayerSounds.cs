@@ -43,6 +43,7 @@ namespace RistoranteRumble
                 knownMoney = heist.CarriedMoney.Value;
                 lastPosition = transform.position;
                 health.Health.OnValueChanged += OnHealthChanged;
+                health.OnHurt += OnHurt;
                 combat.OnShot += OnShot;
                 combat.OnHitConfirmed += OnHitConfirmed;
             }
@@ -106,9 +107,9 @@ namespace RistoranteRumble
         {
             if (now <= 0 && before > 0) Play(SoundId.Death);
             else if (now > 0 && before <= 0) Play(SoundId.Respawn);
-            // By day only the health boost ends
-            else if (now < before && GameManager.Instance != null && GameManager.Instance.CurrentState.Value == GameState.NightPhase) Play(SoundId.Hit);
         }
+
+        public void OnHurt() => Play(SoundId.Hit);
 
         /// <summary>May be called every frame.</summary>
         public void SetReloading(bool reloading)

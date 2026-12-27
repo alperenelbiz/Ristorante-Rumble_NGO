@@ -69,8 +69,10 @@ namespace RistoranteRumble
 
         private void Update()
         {
-            foreach (var restaurant in RestaurantRegistry.All)
-                foreach (var station in restaurant.CookingStations)
+            // By index: the enumerator of an interface is garbage in every frame
+            var restaurants = RestaurantRegistry.All;
+            for (int i = 0; i < restaurants.Count; i++)
+                foreach (var station in restaurants[i].CookingStations)
                     if (station != null) ListenTo(station);
 
             ListenToOwnTeam();

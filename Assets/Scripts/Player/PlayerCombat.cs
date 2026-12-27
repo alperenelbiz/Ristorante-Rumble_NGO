@@ -37,13 +37,24 @@ namespace RistoranteRumble
         private const float MIN_PITCH_CHANGE = 1f;
         private const float MIN_AIM_SQR_DISTANCE = 0.0001f;
 
+        // How long the owner waits for the server to say something about a shot or a reload
+        private const float REPLY_TIMEOUT = 0.5f;
+        private const float TOUCH_RADIUS = 0.01f;
+        private const float TOUCH_LENGTH = 0.05f;
+
         private static readonly RaycastHit[] hits = new RaycastHit[32];
+        private static readonly Collider[] touching = new Collider[16];
 
         private PlayerHealth health;
         private InputAction attackAction;
         private InputAction reloadAction;
         private Camera view;
-        private double nextShotAt; // owner only
+
+        // Owner only
+        private double nextShotAt;
+        private double waitForReloadUntil;
+        private double forgetShotsAt;
+        private int unansweredShots;
 
         // Server only
         private double nextAcceptedAt;
@@ -54,7 +65,7 @@ namespace RistoranteRumble
         public bool IsReloading => reloading.Value;
         public float ReloadTime => settings.reloadTime;
         /// <summary>Degrees up from level.</summary>
-        public float AimPitch => aimPitch.Value;
+        public float AimPitch => float.IsFinite(aimPitch.Value) ? Mathf.Clamp(aimPitch.Value, -90f, 90f) : 0f; // the owner may send anything
 
         // In the middle of the body: a hand can reach through a wall, this can not
         private Vector3 Muzzle => transform.position + Vector3.up * settings.muzzleHeight;
@@ -76,6 +87,8 @@ namespace RistoranteRumble
             {
                 attackAction = InputSystem.actions.FindAction("Attack");
                 reloadAction = InputSystem.actions.FindAction("Reload");
+                ammo.OnValueChanged += OnAmmoAnswered;
+                reloading.OnValueChanged += OnReloadAnswered;
             }
         }
 
@@ -83,6 +96,8 @@ namespace RistoranteRumble
         {
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
             health.Health.OnValueChanged -= OnHealthChanged;
+            ammo.OnValueChanged -= OnAmmoAnswered;
+            reloading.OnValueChanged -= OnReloadAnswered;
             attackAction = null;
             reloadAction = null;
         }
@@ -96,6 +111,11 @@ namespace RistoranteRumble
             else if (prev <= 0)
                 Refill();
         }
+
+        private void OnAmmoAnswered(int prev, int current) =>
+            unansweredShots = current < prev ? Mathf.Max(0, unansweredShots - (prev - current)) : 0;
+
+        private void OnReloadAnswered(bool prev, bool current) => waitForReloadUntil = 0d;
 
         private void Refill()
         {
@@ -136,14 +156,16 @@ namespace RistoranteRumble
 
         private void Fire()
         {
-            if (reloading.Value || Time.timeAsDouble < nextShotAt) return;
-            if (ammo.Value <= 0)
+            if (reloading.Value || Time.timeAsDouble < nextShotAt || Time.timeAsDouble < waitForReloadUntil) return;
+            if (AmmoLeft() <= 0)
             {
                 Reload();
                 return;
             }
 
             nextShotAt = Time.timeAsDouble + settings.fireInterval;
+            forgetShotsAt = Time.timeAsDouble + REPLY_TIMEOUT;
+            unansweredShots++;
             Vector3 from = Muzzle;
             Vector3 aimPoint = FindAimPoint();
 
@@ -155,8 +177,17 @@ namespace RistoranteRumble
 
         private void Reload()
         {
-            if (!reloading.Value && ammo.Value < settings.magazineSize)
-                ReloadRpc();
+            if (reloading.Value || Time.timeAsDouble < waitForReloadUntil || AmmoLeft() >= settings.magazineSize) return;
+
+            waitForReloadUntil = Time.timeAsDouble + REPLY_TIMEOUT;
+            ReloadRpc();
+        }
+
+        // What the magazine holds once the server has seen every shot of the owner
+        private int AmmoLeft()
+        {
+            if (Time.timeAsDouble >= forgetShotsAt) unansweredShots = 0;
+            return ammo.Value - unansweredShots;
         }
 
         // What is under the crosshair. The ray starts next to the player: the camera can stand behind a wall.
@@ -172,16 +203,20 @@ namespace RistoranteRumble
         private bool Trace(Vector3 from, Vector3 direction, float distance, out Vector3 end, out PlayerHealth rival)
         {
             direction = direction.normalized;
+            rival = FindRivalAround(from);
+            if (rival != null)
+            {
+                end = from + direction * TOUCH_LENGTH;
+                return true;
+            }
             end = from + direction * distance;
-            rival = null;
 
             int count = Physics.RaycastNonAlloc(from, direction, hits, distance, settings.hitMask, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
                 if (hits[i].distance >= nearest) continue;
-                if (hits[i].collider.TryGetComponent(out PlayerHealth player) &&
-                    (player == health || player.IsDead || player.IsTeammate(OwnerClientId))) continue;
+                if (hits[i].collider.TryGetComponent(out PlayerHealth player) && !IsRival(player)) continue;
 
                 nearest = hits[i].distance;
                 end = hits[i].point;
@@ -189,6 +224,18 @@ namespace RistoranteRumble
             }
             return rival != null;
         }
+
+        // Players walk through each other, and a ray does not see a body it starts in
+        private PlayerHealth FindRivalAround(Vector3 point)
+        {
+            int count = Physics.OverlapSphereNonAlloc(point, TOUCH_RADIUS, touching, settings.hitMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (touching[i].TryGetComponent(out PlayerHealth player) && IsRival(player)) return player;
+            return null;
+        }
+
+        private bool IsRival(PlayerHealth player) =>
+            player != health && !player.IsDead && !player.IsTeammate(OwnerClientId);
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void ShootRpc(Vector3 from, Vector3 aimPoint)
@@ -201,6 +248,7 @@ namespace RistoranteRumble
 
             // Written so that a position that is no number fails too
             if (!(Vector3.Distance(from, Muzzle) <= settings.originTolerance)) return;
+            if (Mathf.Abs(from.y - Muzzle.y) > settings.originHeightTolerance) return;
             if (!float.IsFinite((aimPoint - from).sqrMagnitude)) return;
 
             // The place the player claims may be a step ahead of what the server sees, but not behind a wall

@@ -785,7 +785,7 @@ Her sistemin network authority modeli:
 | Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server faz, şarjör, hız ve çıkış noktasını denetler | ✅ |
 | Hit Detection | **Server** | Server-side raycast | Anti-cheat | ✅ |
 | Hasar hesaplama | **Server** | RPC + NetworkVariable | Server hesaplar, HP günceller | ✅ |
-| Müşteri spawn | **Server** | Server spawn | NPC yönetimi | ✅ |
+| Müşteri spawn | **Server** | Server spawn | NPC yönetimi. Oturan müşterinin yerini client hareket mesajından değil, koltuğundan alır | ✅ |
 | Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | ✅ |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |

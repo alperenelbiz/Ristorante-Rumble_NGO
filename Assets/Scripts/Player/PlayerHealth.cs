@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -14,6 +15,9 @@ namespace RistoranteRumble
             0,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+
+        /// <summary>On every computer: a hit took health and the player still stands. Less health alone can also be the end of a boost.</summary>
+        public event Action OnHurt;
 
         private readonly NetworkVariable<double> respawnsAt = new(
             0,
@@ -86,10 +90,9 @@ namespace RistoranteRumble
             Health.Value = MaxHealth;
         }
 
+        // The living too: the day camera only shows the own restaurant
         private void OnNightPhaseCleanup()
         {
-            if (!IsDead) return;
-
             SendHome();
             Revive();
         }
@@ -128,6 +131,10 @@ namespace RistoranteRumble
                 Debug.Log($"[PlayerHealth] Player {OwnerClientId} was killed by {attackerClientId}");
                 GameEvents.PlayerKilled(OwnerClientId, attackerClientId);
             }
+            else
+            {
+                HurtRpc();
+            }
             return true;
         }
 
@@ -158,6 +165,9 @@ namespace RistoranteRumble
             isGoingHome = false;
             Health.Value = MaxHealth;
         }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void HurtRpc() => OnHurt?.Invoke();
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         private void TeleportRpc(Vector3 position)
