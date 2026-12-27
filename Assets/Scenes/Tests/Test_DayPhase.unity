@@ -257,6 +257,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EconomyManager
   ShowTopMostFoldoutHeaderGroup: 1
   settings: {fileID: 11400000, guid: bbb06bdfacf27c34093dfd6180817f1a, type: 2}
+  nightSettings: {fileID: 11400000, guid: 45797bc27ad24eeb87fca7998ff24e21, type: 2}
   TeamAMoney:
     m_InternalValue: 0
   TeamBMoney:
@@ -1312,6 +1313,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   ShowTopMostFoldoutHeaderGroup: 1
   settings: {fileID: 11400000, guid: b8c985f704218a94b8a478a0cb27bf10, type: 2}
+  matchSettings: {fileID: 11400000, guid: f8cf974377e1947358dc779a748566be, type: 2}
   CurrentState:
     m_InternalValue: 0
   PhaseTimer:

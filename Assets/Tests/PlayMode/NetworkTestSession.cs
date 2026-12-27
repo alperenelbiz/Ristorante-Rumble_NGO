@@ -17,8 +17,8 @@ namespace RistoranteRumble.Tests
     /// </summary>
     public static class NetworkTestSession
     {
-        private const string NETWORK_PREFABS = "Assets/DefaultNetworkPrefabs.asset";
-        private const ushort PORT = 17777;
+        public const string NETWORK_PREFABS = "Assets/DefaultNetworkPrefabs.asset";
+        public const ushort PORT = 17777;
         private const float TIMEOUT = 20f;
 
         public static PlayerInteraction Player =>
@@ -74,6 +74,10 @@ namespace RistoranteRumble.Tests
             Assert.That(method, Is.Not.Null, rpc);
             method.Invoke(Player, args);
         }
+
+        /// <summary>Presses and holds E next to a vault. The money comes after the time in NightPhaseSettings.</summary>
+        public static void StartStealing(PlayerHeist thief) => typeof(PlayerHeist)
+            .GetMethod("UseVaultRpc", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(thief, null);
 
         public static void MoveTo(Vector3 position)
         {

@@ -52,6 +52,7 @@ namespace RistoranteRumble
                 case GameState.WaitingForPlayers:
                 case GameState.Starting:
                 case GameState.DayPhase:
+                case GameState.GameOver:
                     target = 0f;
                     break;
                 case GameState.Transition:

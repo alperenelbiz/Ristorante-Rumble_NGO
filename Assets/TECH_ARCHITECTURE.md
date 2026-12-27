@@ -72,7 +72,7 @@ KARAR: Host-Mode + Unity Relay (kalıcı)
 **Kurallar:**
 - Tüm authoritative logic `IsServer` kontrolü arkasında
 - Client sadece input gönderir (RPC), server state değiştirir
-- Ekonomi ✅, itibar ⬜, hasar ⬜ — hep server-authoritative
+- Ekonomi ✅, itibar ✅, hasar ⬜ — hep server-authoritative
 - Hareket ✅ — client-authoritative (`ClientNetworkTransform`, owner authority)
 - Host advantage minimal: bu casual/arkadaş grubu oyunu, ranked değil
 
@@ -120,7 +120,7 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 - ✅ İki ayrı `CinemachineCamera` (gündüz + gece), priority swap ile smooth geçiş
 - ✅ Geçiş ve gece fazında cursor lock, gündüz cursor free
 - ✅ Gündüz kamerası sabittir ve kendi restoranının tamamını gösterir (62°). Yeri her `Restaurant` altındaki `DayViewpoint`'tir, restoran büyürse o taşınır
-- 🔶 Gece kamerası oyuncuyu arkadan takip eder, ama fareyle bakış yoktur
+- ✅ Gece kamerası oyuncuyu omuz üstünden takip eder ve duvarın önünde kalır: `CinemachineThirdPersonFollow` > Avoid Obstacles, `Default` ve `Ground` layer'ları. Near clip 0,1 m, yoksa duvara değen kamera duvarın içini görür
 
 **Hedef:**
 - ⬜ Gece fazında mouse look (Aşama 2)
@@ -208,7 +208,7 @@ Assets/Scripts/Data/
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
-├── ⬜ ReputationSettingsSO.cs           # İtibar formülleri
+├── ✅ MatchSettingsSO.cs                # İtibar miktarları, kazanma, maç sonu
 ├── ⬜ CombatSettingsSO.cs               # Hasar çarpanları, respawn süresi
 └── ⬜ UpgradeSO.cs                      # Demodan sonra
 
@@ -228,6 +228,7 @@ Assets/Data/
 ├── Settings/
 │   ├── ✅ PhaseSettings.asset
 │   ├── ✅ DayPhaseSettings.asset
+│   ├── ✅ NightArenaLayout.asset
 │   └── ✅ PlayerSettings.asset
 │
 ├── ⬜ Weapons/
@@ -254,7 +255,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
-| Bir soygunda alınan pay (prototip) | `Settings/NightPhaseSettings` |
+| Gecelik çalınma sınırı, bir seferde alınan pay, alma süresi, taşırken hız, çanta toplama mesafesi | `Settings/NightPhaseSettings` |
 
 - **Yeni tarif veya malzeme:** Project penceresinde Create > RistoranteRumble ile asset oluştur, `Game.unity` içindeki `RecipeDatabase` listesine ekle. Malzemenin mutfakta alınabilmesi için bir `IngredientSource` da gerekir.
 - **Sahneye özel olanlar sahnede kalır:** istasyon, masa ve doğma noktalarının yeri ve sayısı, ışık ve kamera.
@@ -282,7 +283,12 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
                                      └────────────────────────┘
                                           (round döngüsü)
 
-  RoundEnd ve GameOver enum'da var, oyun akışı henüz girmiyor (⬜ Aşama 4)
+  Gece bitince kazanan varsa → GameOver → (returnDelay) → host oturumu kapatır, herkes menüye döner
+  Boş kalan takım maçı gündüz veya gece ortasında da GameOver'a götürür
+  RoundEnd enum'da var, oyun akışı girmiyor
+
+  Temizlik tek yerde: GameManager.CleanUpPhase. Gündüz biterken DayPhaseCleanup, gece biterken NightPhaseCleanup,
+  ikisi de sadece server'da, bir kez ve state değişmeden hemen önce
 ```
 
 Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür.
@@ -302,7 +308,7 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - 🔶 `EconomyManager` (NetworkBehaviour) — takım parası ve sipariş kazancı var, harcama yok
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
 - ⬜ `CombatManager` (NetworkBehaviour) — gece fazı
-- ⬜ `ReputationManager` (NetworkBehaviour) — itibar
+- ✅ `ReputationManager` (NetworkBehaviour) — 100 puanlık ortak itibar
 
 **Manager'ı olmayan sistemler:**
 - ✅ Mutfak: `CookingStation` ve `ServingCounter` kendi durumlarını tutar
@@ -313,14 +319,13 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 
 ## 3. Restoran Sistemi
 
-**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve dört koltuklu iki masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır.
+**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve dört koltuklu iki masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır. Gece soyulan kasanın yeri `Restaurant.Vault`, içindeki para `EconomyManager`'dadır.
 
 Bu bölümün geri kalanı ⬜ hedef tasarımdır:
 
 | Parça | Ne zaman |
 |-------|----------|
 | Malzeme stoku ve malzeme dükkanı | Aşama 4 |
-| Kasa | Aşama 3 (prototipi Aşama 2) |
 | Tek gecelik güçlendirme | Aşama 4 |
 | Slot sistemi, serbest yerleştirme, upgrade'ler, sahte müşteri, ek silahlar | Demodan sonra |
 
@@ -448,7 +453,7 @@ Tier 4 (Geç Oyun)      → $1500+, güçlü ama pahalı
 
 ### 3.4 Restoran Network Mimarisi
 
-⬜ Hedef tasarım. Bugün `Restaurant` bir NetworkBehaviour'dır, `teamId` sahnede atanan sabit bir alandır ve takım parası `EconomyManager`'dadır. Kasa Aşama 3, malzeme stoku Aşama 4, slotlar ve upgrade listesi demodan sonra.
+⬜ Hedef tasarım. Bugün `Restaurant` bir NetworkBehaviour'dır, `teamId` sahnede atanan sabit bir alandır ve takım parası `EconomyManager`'dadır. Malzeme stoku Aşama 4, slotlar ve upgrade listesi demodan sonra.
 
 ```csharp
 // Her restoran bir NetworkObject
@@ -603,6 +608,8 @@ Assets/
 │   │   ├── ⬜ ServingCounter.prefab
 │   │   ├── ⬜ Freezer.prefab
 │   │   └── ⬜ Safe.prefab
+│   ├── Environment/
+│   │   └── ✅ NightArena.prefab       # Gece haritası
 │   ├── Customer/
 │   │   ├── ✅ Customer.prefab         # NPC müşteri (NavMesh)
 │   │   └── ⬜ FakeCustomer.prefab     # Demodan sonra
@@ -640,7 +647,7 @@ Assets/
 │   │   ├── ✅ TeamManager.cs
 │   │   ├── ✅ LightingManager.cs      # Güneş, ambient, gökyüzü ve post processing: gündüz/gece arası geçiş
 │   │   ├── 🔶 EconomyManager.cs       # Takım parası ve sipariş kazancı var, harcama yok
-│   │   └── ⬜ ReputationManager.cs
+│   │   └── ✅ ReputationManager.cs
 │   │
 │   ├── Characters/
 │   │   ├── ✅ CharacterBody.cs        # Yürüme/koşma, kıyafet rengi
@@ -661,6 +668,10 @@ Assets/
 │   ├── Camera/
 │   │   ├── ✅ CameraManager.cs        # Faz bazlı kamera swap
 │   │   └── ⬜ NightCameraController.cs # 3rd person kamera ayarları
+│   │
+│   ├── Map/
+│   │   ├── ✅ ArenaLayoutSO.cs        # Gece haritasının blokları, tek yarı
+│   │   └── ✅ Editor/NightArenaBuilder.cs # Yerleşimden prefab üretir, NavMesh bake eder
 │   │
 │   ├── Restaurants/
 │   │   ├── ✅ Restaurant.cs           # Takım restoranı: istasyonlar, tezgah, koltuklar
@@ -689,8 +700,6 @@ Assets/
 │   │   ├── ⬜ CombatManager.cs
 │   │   ├── ⬜ WeaponSystem.cs
 │   │   ├── ⬜ Projectile.cs
-│   │   ├── ⬜ HeistManager.cs
-│   │   ├── ⬜ SafeSystem.cs
 │   │   └── ⬜ SpectatorSystem.cs      # Demodan sonra
 │   │
 │   ├── UI/
@@ -763,7 +772,8 @@ Her sistemin network authority modeli:
 | Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | ✅ |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
-| Kasa (safe) | **Server** | NetworkVariable<int> | Soygun miktarını server hesaplar | ⬜ |
+| Kasa (safe) | **Server** | NetworkVariable<int> | `EconomyManager` gecelik sınırı tutar, `PlayerHeist` süreyi, mesafeyi ve fazı denetler | ✅ |
+| Düşen para | **Server** | NetworkObject + NetworkVariable<int> | `DroppedMoney`, toplayanı server mesafeyle bulur | ✅ |
 | Spawn/Respawn | **Server** | Server spawn | Pozisyon ve zamanlama | 🔶 Spawn var, respawn yok |
 | Takım atama | **Server** | NetworkList<ulong> | Server belirler | ✅ |
 
@@ -839,7 +849,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── CameraManager
 │   │   ├── DayCamera (CinemachineCamera — top down, takımın DayViewpoint noktasında sabit)
 │   │   └── NightCamera (CinemachineCamera — 3rd person, gündüz düşük priority)
-│   └── ⬜ ReputationManager
+│   └── ✅ ReputationManager
 ├── RecipeDatabase
 ├── Directional Light (gündüz warm/bright, gece cool/dark — LightingManager)
 ├── Environment
@@ -855,11 +865,10 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── Restaurant_TeamB
 │   │   └── (aynı yapı)
 │   ├── ⬜ Shops (ortada, her iki takımın erişebildiği)
-│   └── ⬜ NightArena (savaş alanı, restoranlar arası)
+│   └── NightArena (duvarlar, sokak, siperler; `NightArenaLayout.asset`'ten üretilen prefab)
 ├── SpawnPoints
 │   ├── TeamA (TeamA_Spawn0-4)
-│   ├── TeamB (TeamB_Spawn0-4)
-│   └── ⬜ Geceye özel spawn noktaları
+│   └── TeamB (TeamB_Spawn0-4)
 ├── EventSystem
 ├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
 └── CustomerSpawner (Managers altında, gündüz fazında aktif)
@@ -874,8 +883,8 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 - Host `Game` sahnesini yükleyince Relay kodu lobiye yazılır ve **lobi kilitlenir**. Maç başladıktan sonra kimse katılamaz.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
 - Geri sayımda oyuncu sayısı 2'nin altına düşerse sayım iptal olur, beklemeye dönülür.
-- Gündüz ve round bitince eller, istasyonlar ve servis tezgahı boşaltılır.
-- Gece bitince round sonu ekranı olmadan doğrudan yeni gündüz başlar.
+- Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
+- Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.
 
 Aşağıdaki akış hedef tasarımdır. ⬜ satırlar henüz kodda yok.
 
@@ -924,14 +933,14 @@ ROUND DÖNGÜSÜ:
 │                  │
 │ • 3rd person cam  │
 │ • PvP savaş       │ ⬜
-│ • Düşman kasasını  │ ⬜
+│ • Düşman kasasını  │ ✅
 │   soy             │
 │ • Kendi kasanı     │ ⬜
 │   koru            │
 │                   │
 │ [TIMER: 1:00 ▼]  │
 └────────┬─────────┘
-         │ (timer bitti ✅ veya kazanma koşulu ⬜)
+         │ (timer bitti ✅)
          ▼
 ┌──────────────────┐
 │   ROUND SONU     │ ← ~5 saniye ⬜ tamamı hedef (Aşama 4)

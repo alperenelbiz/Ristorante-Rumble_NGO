@@ -32,12 +32,15 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 ```
 
 ### Kazanma Koşulu
-⬜ Hedef tasarım (Aşama 4).
+✅ Kurallar çalışıyor, sonuç ekranı ayrı iş. Sayılar `MatchSettings` asset'inde.
 
 - Başlangıç: Her takım **%50 itibar** ile başlar
 - Hedef: İtibar oranını **%70-%30** seviyesine getirmek
-- %70'e ulaşan takım için son zamanlayıcı başlar
-- Kaybeden takım toparlamazsa oyun biter
+- Bir takım %70'e ulaşınca rakibin son şansı başlar: o round'un kalanı ve bir sonraki round'un tamamı
+- Rakip bu sürede %70'in altına çekerse son şans iptal olur, çekemezse maç biter
+- 7 round sonunda maç her durumda biter: önce itibar, eşitse para, o da eşitse berabere
+- Bir takımdaki herkes çıkarsa 20 saniye sonra diğer takım kazanır
+- Maçtan 10 saniye sonra herkes ana menüye döner
 
 ---
 
@@ -70,7 +73,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ ✅ implemente    │ │ ⬜ Aşama 4       │ │ 🔶 kısmen        │  │
 │  │ • Static         │ │ • İtibar         │ │ • Takım parası ✅│  │
 │  │   event bus      │ │   hesaplama      │ │ • Kazanç ⬜      │  │
-│  │ • GameState      │ │ • Kazanma        │ │ • Kasa ⬜        │  │
+│  │ • GameState      │ │ • Kazanma        │ │ • Kasa ✅        │  │
 │  └──────────────────┘ └──────────────────┘ └──────────────────┘  │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
@@ -122,7 +125,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
-⬜ Tamamı hedef tasarımdır. Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır. "Sonra" yazan parçalar demodan sonradır.
+Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -138,8 +141,8 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
 │  ┌─────────────────────────┐  ┌─────────────────────────┐        │
-│  │ HeistManager            │  │ SafeSystem              │        │
-│  │ ⬜ Aşama 2-3            │  │ ⬜ Aşama 2-3            │        │
+│  │ PlayerHeist             │  │ EconomyManager          │        │
+│  │ ✅                      │  │ ✅                      │        │
 │  │ • Para çalma            │  │ • Kasa içeriği          │        │
 │  │ • Para taşıma           │  │ • Çalınabilir miktar    │        │
 │  │ • Para düşürme          │  │                         │        │
@@ -194,14 +197,14 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ## 4. Ekonomi Sistemi
 
-Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettings.asset`). Aşağıdaki kaynaklar, harcamalar ve kasa ⬜ hedef tasarımdır.
+Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettings.asset`). Kasa ve soygun ✅, kalan kaynaklar ve harcamalar aşağıdaki tablolarda.
 
 ### 4.1 Para Kaynakları
 | Kaynak | Açıklama | Durum |
 |--------|----------|-------|
-| Müşteri siparişi | Başarılı teslimat = para + itibar | 🔶 Para ✅, itibar Aşama 4 |
-| Çalınan para | Gece fazında düşman kasasından | ⬜ Aşama 3 |
-| Düşman ölümü | Direkt para yok, sadece itibar etkisi | ⬜ Aşama 4 |
+| Müşteri siparişi | Başarılı teslimat = para + itibar | ✅ |
+| Çalınan para | Gece fazında düşman kasasından | ✅ |
+| Düşman ölümü | Direkt para yok, sadece itibar etkisi | ✅ |
 
 ### 4.2 Harcama Alanları
 | Alan | Açıklama | Durum |
@@ -213,7 +216,14 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 
 ### 4.3 Kasa Sistemi
 
-⬜ Hedef tasarım (Aşama 3).
+✅ Sayılar `NightPhaseSettings.asset` içindedir.
+
+- **Gecelik sınır:** Bir takım gecede en fazla, gece başlarken kasasında olanın %30'unu kaybeder. Bir seferde bu sınırın yarısı alınır. Geri gelen para yeniden çalınabilir, çünkü sınır takımın kaybı içindir.
+- **Alma:** Rakip kasada E 2 saniye basılı tutulur. Bırakmak, uzaklaşmak, vurulmak veya ölmek iptal eder. Kendi kasana koymak anlıktır.
+- **Taşıma:** Para taşıyan %70 hızla gider.
+- **Düşen para:** Ölen veya oyundan çıkan hırsızın çantası yere düşer. Paranın sahibi takımdan biri üstünden geçerse para hemen kasaya döner, rakip geçerse taşımaya devam eder.
+- **Gece sonu:** Yerine ulaşmamış para çalındığı takıma döner. Toplam para soygunla artmaz veya azalmaz.
+- Miktarın servis edilen yemek değerine bağlanması ⬜, denemelerden sonra.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -236,19 +246,21 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 
 ## 5. İtibar (Reputation) Sistemi
 
-⬜ Hedef tasarım (Aşama 4). Tariflerde `reputationGain` alanı var, ama henüz hiçbir kod kullanmıyor.
+✅ `ReputationManager`. İki takım 100 puanı paylaşır, birinin kazandığını diğeri kaybeder. Sahte müşteri demodan sonra.
 
 ### 5.1 İtibar Değişimleri
 | Eylem | Etki |
 |-------|------|
-| Başarılı sipariş teslimi | + İtibar |
-| Başarısız/gecikmeli sipariş | - İtibar |
-| Gece fazında öldürme | + İtibar (küçük) |
-| Gece fazında ölme | - İtibar (küçük) |
+| Başarılı sipariş teslimi | +3 (tarifteki `reputationGain`) |
+| Sabrı biten müşteri | -2 (gün bitince giden müşteri sayılmaz) |
+| Gece fazında öldürme | +1 |
+| Gece fazında ölme | -1 (yani bir öldürme toplam 2 puan kaydırır) |
 | Sahte müşteri (başarılı servis), demodan sonra | - İtibar (küçük) |
 | Sahte müşteri (başarısız servis), demodan sonra | - İtibar (büyük) |
 
 ### 5.2 İtibar Etkileri
+Yeni müşteri restoranı itibar oranında seçer: %70 itibarlı takıma 100 müşteriden yaklaşık 70'i gelir. Restoran doluysa diğerine gider.
+
 ```
 İTİBAR YÜKSEK (%60+)
     │
@@ -307,7 +319,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 |--------|-----------|---------|-------|
 | Oyuncu pozisyonu | Real-time | Yüksek | ✅ |
 | Sağlık/Hasar | Real-time | Yüksek | ⬜ |
-| Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
+| Para/İtibar | Server-authoritative | Yüksek | ✅ |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
 | Sipariş durumu | Server-authoritative | Orta | ✅ `Restaurant` açık siparişleri tutar. Oyuncu servisi Aşama 1 |
 | Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
@@ -390,18 +402,19 @@ Scenes/
 │   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, 2 masa, kasa, Terrace (zemin, alçak duvar, tente, fener, saksı)
 │   │   ├── Restaurant_TeamB     # Aynı yapı
 │   │   ├── ⬜ Shops
-│   │   └── ⬜ NightArena
+│   │   └── NightArena           # Duvarlar, sokak, siperler (prefab, yerleşimi `NightArenaLayout.asset`)
 │   ├── SpawnPoints
-│   │   ├── TeamA (TeamA_Spawn0-4)
-│   │   ├── TeamB (TeamB_Spawn0-4)
-│   │   └── ⬜ Geceye özel spawn noktaları
+│   │   ├── TeamA (TeamA_Spawn0-4)   # Kendi restoranının içinde, iki fazda da aynı
+│   │   └── TeamB (TeamB_Spawn0-4)
 │   ├── EventSystem
 │   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
 │
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
 
-Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı `Environment` üzerindeki NavMeshSurface'tir. Mutfak veya masalar taşınınca yeniden bake edilir.
+Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı `Environment` üzerindeki NavMeshSurface'tir. Mutfak, masalar veya harita değişince yeniden bake edilir (Tools > Night Arena > Bake NavMesh).
+
+**Gece haritası:** Her restoranın üç kapısı vardır: ön (meydana, 2,8 m), yan (sokağa, 2,2 m) ve arka (kasaya en yakın, 2,2 m). Kapılar arasında sokak, meydan ve arka avlu bulunur. Bloklar sadece mavi yarı için `Assets/Data/Settings/NightArenaLayout.asset` içinde yazılır, kırmızı yarı aynadan üretilir (Tools > Night Arena > Build Prefab). Siper 1,1 m, görüşü kesen blok en az 2,2 m, restoran duvarı 3 m yüksektir. Bloklar `Default` layer'ındadır: `Ground` olsalardı oyuncu siperin üstünden tekrar zıplayıp duvarları aşabilirdi.
 
 ---
 
