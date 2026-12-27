@@ -249,13 +249,21 @@ namespace RistoranteRumble.Tests
             Assert.That(hit, Is.True, "shown to the shooter");
             Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "in the open");
 
+            // Someone behind the player, right in front of the camera, does not turn the shot around
+            yield return new WaitForSeconds(settings.fireInterval + 0.1f);
+            var behind = SpawnOther(TeamManager.TEAM_B, view.position + view.forward * 1.2f + Vector3.down * 0.9f, RIVAL_ID + 1);
+            Call("Fire");
+            Assert.That(behind.Health.Value, Is.EqualTo(behind.MaxHealth), "behind the player");
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - 2 * settings.damage), "past the one behind");
+            behind.NetworkObject.Despawn();
+
             // The camera looks over this wall, the body does not
             var body = Player.transform;
             Wall(body.position + CHEST + body.forward, new Vector3(0.5f, 1.2f, 0.2f));
             yield return new WaitForSeconds(settings.fireInterval + 0.1f);
             Call("Fire");
             Assert.That(hit, Is.False, "behind cover, shown to the shooter");
-            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "behind cover");
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - 2 * settings.damage), "behind cover");
         }
 
         // A wall at the back or at the right shoulder pushes the camera to the player
