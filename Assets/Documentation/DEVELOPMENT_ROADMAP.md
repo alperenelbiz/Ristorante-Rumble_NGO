@@ -193,7 +193,7 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | Öldükten sonra bekleme süresi | 2.3 | 4 saniye. 2.5'te ayarlanır |
 | Bir gecede çalınabilecek en fazla pay | 3.2 | Kasanın küçük bir yüzdesi. GDD'deki "servis edilen yemek değerine bağlı" kuralı denendikten sonra eklenir |
 | Çalan oyuncu yavaşlar mı? | 3.3 | Evet, savunmaya şans verir |
-| İtibar değişim miktarları | 4.3 | Servis +3, kaçan müşteri -2, öldürme +1, ölme -1. 4.6'da ayarlanır |
+| İtibar değişim miktarları | 4.3 | Servis +3, kaçan müşteri -2, öldürme +1, ölme -1. İlk denge geçişinde değişmedi |
 | %70'ten sonraki son sürenin uzunluğu | 4.4 | Bir tam round |
 
 ## Riskler
@@ -215,6 +215,20 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | Burger | 18,8 m | 6,6 m | 6 | 8,7 sn | 100 - 20 = 80 | 9,2 |
 
 Pizza bu yüzden 100'den 105'e çıktı, pişme süreleri 5 saniyede kaldı. Bu bir öneridir: oyuncu daha uzaktan basarsa pizza öne geçer (2 m'de 12,5'e 11,8), koşarsa burger (11,0'a 11,8). Taşıma kapalıyken burger sipariş başına 5 fazla bırakır. Müşteri rastgele istediği için fiyat, seçimden çok geliri etkiler. 4.6'da gerçek maçlarla ayarlanacak.
+
+**İlk denge geçişi (4.6, hesap):** Sayılar bot verisine göre ayarlanmış küçük bir modelden geliyor, gerçek maçta denenmedi. Restoran ve gün başına:
+
+| | 1'e 1 | 2'ye 2 | 3'e 3 | 5'e 5 |
+| --- | --- | --- | --- | --- |
+| Müşteri aralığı / sınırı | 4 sn / 8 | 2,9 sn / 9 | 2,2 sn / 10 | 1,5 sn / 12 |
+| Sabır | 45 sn | 41 sn | 37 sn | 29 sn |
+| Servis, önce → sonra | 9,6 → 9,6 | 11,2 → 12,7 | 11,3 → 14,1 | 11,3 → 14,8 |
+| Malzemeden sonra kalan | $740 | $980 | $1090 | $1150 |
+| 2. günden sonra gerideki takım kazanır, önce → sonra | %21 → %27 | %13 → %26 | %13 → %31 | |
+
+- Son satır eşit güçte iki takım içindir. Takımların gücü farklıysa kazanç küçülür (2'ye 2'de %14 → %20).
+- İki güçlendirme $270 yerine $1100: bir günün geliri birine yeter, ikisine zor yeter.
+- 3'e 3'ten sonra servis artmaz: restoran başına 4 sandalye dolar. 4 ve 5 kişilik takıma üçüncü masa gerekir (önerilen yer: restoranın içinde x 3,25, z 7,75), ondan sonra da tek fırın ve tek ızgara sınır olur (yaklaşık 17 servis).
 
 ## Teknik borç
 
