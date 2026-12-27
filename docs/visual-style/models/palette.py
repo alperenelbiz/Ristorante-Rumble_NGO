@@ -1,4 +1,4 @@
-"""The looks of all restaurant pieces: one column of the palette texture per part.
+"""The looks of all pieces: one column of the palette texture per part.
 
 name: colour, roughness, light that comes through, rim light, glow, plaster, wood grain, weave, flags
 Flag T: takes the team colour. Flag N: glows at night only.
@@ -19,7 +19,7 @@ PARTS = {
     'TileOrange': ('EFB183', .3, .05, .2, 0, .3, 0, 0, ''),
     'TileRust':   ('E8A273', .3, .05, .2, 0, .3, 0, 0, ''),
     'Grout':      ('B98D68', .9, 0, 0, 0, .5, 0, 0, ''),
-    'Plaster':    ('FFC98A', .85, .1, .4, 0, .9, 0, 0, ''),
+    'Plaster':    ('FFC98A', .85, .1, .4, 0, .4, 0, 0, ''),
     'PaleClay':   ('FFE0B8', .8, .1, .5, 0, .9, 0, 0, ''),
     'Stone':      ('DCC6A4', .7, .05, .4, 0, 1, 0, 0, ''),
     'Wood':       ('B5652F', .5, .05, .5, 0, 0, 1, 0, ''),
@@ -57,6 +57,14 @@ PARTS = {
     'Glass':      ('2E9A4A', .08, .8, .8, 0, 0, 0, 0, ''),
     'GlassRed':   ('D3263E', .08, .9, .8, 0, 0, 0, 0, ''),
     'Shoe':       ('2F9BE8', .4, .1, .7, 0, 0, 0, .1, ''),
+    'Paving':     ('A8949A', .8, 0, .1, 0, .6, 0, 0, ''),
+    'PavingDark': ('97848F', .8, 0, .1, 0, .6, 0, 0, ''),
+    'PavingWarm': ('C9A88E', .8, 0, .1, 0, .6, 0, 0, ''),
+    'Joint':      ('75666F', .9, 0, 0, 0, .4, 0, 0, ''),
+    'Rose':       ('F2A48C', .85, .1, .3, 0, .4, 0, 0, ''),
+    'Butter':     ('FFDF9E', .85, .1, .3, 0, .4, 0, 0, ''),
+    'Window':     ('FFC46A', .3, .4, .3, 1.3, 0, 0, 0, 'N'),
+    'Water':      ('3FC3DC', .05, .5, .8, 0, 0, 0, 0, ''),
 }
 
 

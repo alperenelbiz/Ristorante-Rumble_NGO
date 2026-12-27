@@ -399,7 +399,7 @@ Scenes/
 │   ├── Directional Light        # Yönü, rengi ve şiddeti LightingManager ile değişir (LightingSettings.asset)
 │   ├── Environment
 │   │   ├── Ground
-│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, 2 masa, kasa, Terrace (zemin, alçak duvar, tente, fener, saksı)
+│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, 2 masa, kasa, Terrace (zemin, fener, saksı)
 │   │   ├── Restaurant_TeamB     # Aynı yapı
 │   │   ├── ⬜ Shops
 │   │   └── NightArena           # Duvarlar, sokak, siperler (prefab, yerleşimi `NightArenaLayout.asset`)

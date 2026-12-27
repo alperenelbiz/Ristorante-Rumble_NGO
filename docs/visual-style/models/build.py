@@ -1,4 +1,4 @@
-"""Makes all restaurant models and the two textures they share, straight into the project:
+"""Makes all models of the restaurants and the arena and the two textures they share, straight into the project:
 
     Blender -b --factory-startup -P docs/visual-style/models/build.py -- [Piece ...] [--pictures folder]
 
@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import arena
 import pictures
 import textures
 from pieces import ALL
@@ -40,7 +41,7 @@ def main():
     for thing in list(bpy.data.objects):
         bpy.data.objects.remove(thing)
     textures.save(ART / 'Restaurant')
-    for group, makers in ALL.items():
+    for group, makers in {**ALL, 'Arena': arena.pieces()}.items():
         (ART / group).mkdir(parents=True, exist_ok=True)
         for make in makers:
             piece = make()

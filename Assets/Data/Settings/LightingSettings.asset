@@ -15,7 +15,7 @@ MonoBehaviour:
   day:
     sunColor: {r: 1, g: 0.9372549, b: 0.8392157, a: 1}
     sunIntensity: 1.75
-    sunAngles: {x: 48, y: 38}
+    sunAngles: {x: 62, y: 30}
     ambientSky: {r: 0.5764706, g: 0.7058824, b: 0.8235294, a: 1}
     ambientHorizon: {r: 0.72156864, g: 0.6509804, b: 0.59607846, a: 1}
     ambientGround: {r: 0.54509807, g: 0.36078432, b: 0.3137255, a: 1}
@@ -24,14 +24,14 @@ MonoBehaviour:
     clouds: {r: 1, g: 0.98, b: 0.95, a: 0.75}
     stars: 0
   night:
-    sunColor: {r: 0.54901963, g: 0.6431373, b: 1, a: 1}
-    sunIntensity: 0.85
+    sunColor: {r: 0.49803922, g: 0.60784316, b: 1, a: 1}
+    sunIntensity: 0.55
     sunAngles: {x: 46, y: 38}
-    ambientSky: {r: 0.3372549, g: 0.3764706, b: 0.6745098, a: 1}
-    ambientHorizon: {r: 0.33333334, g: 0.28627452, b: 0.49803922, a: 1}
-    ambientGround: {r: 0.2, g: 0.15686275, b: 0.2901961, a: 1}
-    skyTop: {r: 0.05882353, g: 0.09411765, b: 0.28235295, a: 1}
-    skyHorizon: {r: 0.32941177, g: 0.3137255, b: 0.56078434, a: 1}
+    ambientSky: {r: 0.2627451, g: 0.29803923, b: 0.57254905, a: 1}
+    ambientHorizon: {r: 0.24313726, g: 0.21568628, b: 0.4117647, a: 1}
+    ambientGround: {r: 0.15294118, g: 0.12156863, b: 0.23529412, a: 1}
+    skyTop: {r: 0.039215688, g: 0.0627451, b: 0.21176471, a: 1}
+    skyHorizon: {r: 0.23137255, g: 0.22745098, b: 0.47058824, a: 1}
     clouds: {r: 0.28, g: 0.22, b: 0.45, a: 0.5}
     stars: 1
   changeTime: 2.5

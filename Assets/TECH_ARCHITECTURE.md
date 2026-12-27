@@ -860,7 +860,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   │   ├── ServingCounter
 │   │   ├── Table_0, Table_1 (her birinde iki Seat)
 │   │   ├── Vault
-│   │   ├── Terrace (zemin, alçak duvarlar, tente, saksılar, gece yanan 4 fener)
+│   │   ├── Terrace (zemin, saksılar, gece yanan 4 fener)
 │   │   └── ⬜ Freezer
 │   ├── Restaurant_TeamB
 │   │   └── (aynı yapı)

@@ -456,7 +456,8 @@ def raw_steak():
 # --- the place itself
 
 # Tiles of 1 x 1 m whose middles are on whole metres: x -4 to 5, z -3 to 8
-FLOOR_X, FLOOR_Z = range(-4, 6), range(-3, 9)
+FLOOR_X = range(-6, 6)   # the red restaurant; the blue one is its mirror image
+FLOOR_Z = range(-4, 10)
 
 
 def floor():
@@ -483,28 +484,6 @@ def floor():
     return p
 
 
-WALL = 4.5
-
-
-def low_wall():
-    """Runs along z. The inside looks at +x."""
-    p = Piece('LowWall')
-    p.box('Stone', (0, .06, 0), (.36, .12, WALL), .035)
-    p.box('Plaster', (0, .42, 0), (.24, .72, WALL - .04), .04, seg=2)
-    for i in range(9):
-        p.box('Teal', (.125, .36, -WALL / 2 + .25 + i * .5), (.04, .44, .46), .015, grain='y')
-    p.box('Wood', (.13, .60, 0), (.07, .06, WALL - .02), .018)
-    n = 12
-    for i in range(n):   # roof tiles
-        z = -WALL / 2 + WALL / n * (i + .5)
-        half = WALL / n * .54
-        arc = [(math.cos(a) * .22, math.sin(a) * .13) for a in (0, .52, 1.05, 1.57, 2.09, 2.62, math.pi)]
-        lift = .014 * (i % 2)
-        ring = lambda zz, k: [(x * k, .775 + lift + y * k, zz) for x, y in arc] + [(-.20 * k, .755 + lift, zz), (.20 * k, .755 + lift, zz)]
-        p.rings([ring(z - half, .93), ring(z - half + .02, 1), ring(z + half - .02, 1), ring(z + half, .93)], 'Terracotta' if i % 3 else 'Brick', grain='x')
-    return p
-
-
 def planter():
     p = Piece('Planter')
     p.lathe(['Terracotta'] * 6 + ['Soot'], (0, 0, 0), [(0, 0), (.17, 0), (.19, .02), (.25, .34), (.29, .35), (.29, .44), (.24, .44), (0, .40)], 16)
@@ -527,22 +506,6 @@ def lantern():
     p.lathe('Iron', (.40, 2.18, 0), [(0, 0), (.13, 0), (.12, .025), (.04, .07), (0, .07)], 12)
     p.lathe('Lamp', (.40, 1.87, 0), [(0, 0), (.08, .0), (.135, .05), (.155, .15), (.135, .26), (.09, .31), (0, .31)], 14)
     p.lathe('Iron', (.40, 1.84, 0), [(0, 0), (.06, 0), (.095, .035), (0, .035)], 12)
-    return p
-
-
-AWNING = 7.5
-
-
-def awning():
-    """Market awning over the crates: runs along x, falls towards -z, stands on posts at its back."""
-    p = Piece('Awning')
-    for x in (-AWNING / 2 + .12, 0, AWNING / 2 - .12):
-        p.tube('WoodDark', [(x, 0, 0), (x, 2.62, 0)], .05, 8)
-        p.lathe('Stone', (x, 0, 0), [(0, 0), (.12, 0), (.12, .08), (.07, .12), (0, .12)], 10)
-        p.tube('WoodDark', [(x, 2.15, 0), (x, 2.36, -.48)], .03, 6)
-    p.tube('WoodDark', [(-AWNING / 2, 2.62, 0), (AWNING / 2, 2.62, 0)], .045, 8)
-    p.tube('WoodDark', [(-AWNING / 2, 2.35, -.56), (AWNING / 2, 2.35, -.56)], .03, 8)
-    stripes_awning(p, AWNING, 15, .62, .29, 2.68, .04)
     return p
 
 
@@ -583,6 +546,6 @@ def shop_stand():
 ALL = {
     'Restaurant': [oven, grill, lambda: crate('TomatoCrate', fill_tomato), lambda: crate('CheeseCrate', fill_cheese),
                    lambda: crate('DoughCrate', fill_dough), lambda: crate('MeatCrate', fill_meat), counter, table, chair,
-                   vault, money_bag, floor, low_wall, planter, lantern, awning, shop_stand],
+                   vault, money_bag, floor, planter, lantern, shop_stand],
     'Food': [pizza, burger, tomatoes, cheese_block, dough_ball, raw_steak],
 }
