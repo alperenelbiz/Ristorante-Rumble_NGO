@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -37,15 +38,17 @@ namespace RistoranteRumble
         private const float MIN_PITCH_CHANGE = 1f;
         private const float MIN_AIM_SQR_DISTANCE = 0.0001f;
 
-        // How long the owner waits for the server to say something about a shot or a reload
-        private const float REPLY_TIMEOUT = 0.5f;
+        // How long the owner waits for the server to say something about a shot or a reload. Longer than a lost packet
+        // on a slow connection takes, or the shooter sees shots during a reload the server has already started.
+        private const float REPLY_TIMEOUT = 1f;
         private const float TOUCH_RADIUS = 0.01f;
         private const float TOUCH_LENGTH = 0.05f;
 
         private static readonly RaycastHit[] hits = new RaycastHit[32];
-        private static readonly Collider[] touching = new Collider[16];
+        private static readonly List<PlayerCombat> everyone = new();
 
         private PlayerHealth health;
+        private CapsuleCollider body;
         private InputAction attackAction;
         private InputAction reloadAction;
         private Camera view;
@@ -59,6 +62,7 @@ namespace RistoranteRumble
         // Server only
         private double nextAcceptedAt;
         private double reloadedAt;
+        private readonly PositionHistory history = new();
 
         public int Ammo => ammo.Value;
         public int MagazineSize => settings.magazineSize;
@@ -73,10 +77,12 @@ namespace RistoranteRumble
         private void Awake()
         {
             health = GetComponent<PlayerHealth>();
+            body = GetComponent<CapsuleCollider>();
         }
 
         public override void OnNetworkSpawn()
         {
+            everyone.Add(this);
             if (IsServer)
             {
                 Refill();
@@ -94,6 +100,8 @@ namespace RistoranteRumble
 
         public override void OnNetworkDespawn()
         {
+            everyone.Remove(this);
+            history.Clear();
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
             health.Health.OnValueChanged -= OnHealthChanged;
             ammo.OnValueChanged -= OnAmmoAnswered;
@@ -109,7 +117,10 @@ namespace RistoranteRumble
             if (current <= 0)
                 reloading.Value = false;
             else if (prev <= 0)
+            {
+                history.Clear(); // nobody hits the one who died before
                 Refill();
+            }
         }
 
         private void OnAmmoAnswered(int prev, int current) =>
@@ -131,6 +142,13 @@ namespace RistoranteRumble
                 Refill();
             if (IsOwner && CanFight())
                 ReadInput();
+        }
+
+        // After the network has moved everyone for this frame
+        private void LateUpdate()
+        {
+            if (IsSpawned && IsServer)
+                history.Add(Time.timeAsDouble, transform.position, settings.maxRewind);
         }
 
         private bool CanFight()
@@ -166,13 +184,16 @@ namespace RistoranteRumble
             nextShotAt = Time.timeAsDouble + settings.fireInterval;
             forgetShotsAt = Time.timeAsDouble + REPLY_TIMEOUT;
             unansweredShots++;
+            Physics.SyncTransforms(); // the network moves the others between two physics steps
             Vector3 from = Muzzle;
             Vector3 aimPoint = FindAimPoint();
 
             // Shown at once. The server tells the others, and the shooter if it was a hit.
-            bool hitPlayer = Trace(from, aimPoint - from, settings.range, out Vector3 to, out _);
+            bool hitPlayer = Trace(from, aimPoint - from, settings.range, PositionHistory.PRESENT, out Vector3 to, out PlayerCombat target);
             OnShot?.Invoke(from, to, hitPlayer);
-            ShootRpc(from, aimPoint);
+
+            if (target == null) target = FindClosestRival(from, aimPoint - from);
+            ShootRpc(from, aimPoint, target, target != null ? target.transform.position : default);
         }
 
         private void Reload()
@@ -195,50 +216,81 @@ namespace RistoranteRumble
         {
             Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f));
             Vector3 start = ray.GetPoint(Mathf.Max(0f, Vector3.Dot(Muzzle - ray.origin, ray.direction)));
-            Trace(start, ray.direction, settings.range, out Vector3 point, out _);
+            Trace(start, ray.direction, settings.range, PositionHistory.PRESENT, out Vector3 point, out _);
             return point;
         }
 
-        // Flies through the shooter, teammates and the dead. True when it stops at a rival.
-        private bool Trace(Vector3 from, Vector3 direction, float distance, out Vector3 end, out PlayerHealth rival)
+        // Flies through the shooter, teammates and the dead. True when it stops at a rival, who stands where they were at that time.
+        private bool Trace(Vector3 from, Vector3 direction, float distance, double time, out Vector3 end, out PlayerCombat rival)
         {
             direction = direction.normalized;
-            rival = FindRivalAround(from);
-            if (rival != null)
-            {
-                end = from + direction * TOUCH_LENGTH;
-                return true;
-            }
-            end = from + direction * distance;
+            rival = null;
 
+            float nearest = distance;
             int count = Physics.RaycastNonAlloc(from, direction, hits, distance, settings.hitMask, QueryTriggerInteraction.Ignore);
-            float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)
-            {
-                if (hits[i].distance >= nearest) continue;
-                if (hits[i].collider.TryGetComponent(out PlayerHealth player) && !IsRival(player)) continue;
+                if (hits[i].distance < nearest && !hits[i].collider.TryGetComponent(out PlayerCombat _))
+                    nearest = hits[i].distance;
 
-                nearest = hits[i].distance;
-                end = hits[i].point;
-                rival = player;
+            foreach (var other in everyone)
+            {
+                if (!IsRival(other) || !other.IsInTheWay(from, direction, nearest, time, out float length)) continue;
+
+                nearest = length;
+                rival = other;
             }
+            // A bullet that hits at once still needs a direction
+            end = from + direction * (rival != null ? Mathf.Max(nearest, TOUCH_LENGTH) : nearest);
             return rival != null;
         }
 
-        // Players walk through each other, and a ray does not see a body it starts in
-        private PlayerHealth FindRivalAround(Vector3 point)
+        private bool IsInTheWay(Vector3 from, Vector3 direction, float distance, double time, out float length)
         {
-            int count = Physics.OverlapSphereNonAlloc(point, TOUCH_RADIUS, touching, settings.hitMask, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-                if (touching[i].TryGetComponent(out PlayerHealth player) && IsRival(player)) return player;
-            return null;
+            length = 0f;
+            Vector3 present = body.attachedRigidbody.position;
+            if (!history.TryGet(time, present, out Vector3 past)) return false;
+
+            // Moves the ray and not the body, which would disturb physics and the network
+            from += present - past;
+
+            // Players walk through each other, and a ray does not see a body it starts in
+            if ((body.ClosestPoint(from) - from).sqrMagnitude <= TOUCH_RADIUS * TOUCH_RADIUS) return true;
+            if (!body.Raycast(new Ray(from, direction), out RaycastHit hit, distance)) return false;
+
+            length = hit.distance;
+            return true;
         }
 
-        private bool IsRival(PlayerHealth player) =>
-            player != health && !player.IsDead && !player.IsTeammate(OwnerClientId);
+        private bool IsRival(PlayerCombat player) =>
+            player != this && player.NetworkManager == NetworkManager && !player.health.IsDead && !player.health.IsTeammate(OwnerClientId);
+
+        // A shot that misses on the screen of the shooter should miss the same rival on the server
+        private PlayerCombat FindClosestRival(Vector3 from, Vector3 direction)
+        {
+            PlayerCombat closest = null;
+            float smallest = float.MaxValue;
+            foreach (var other in everyone)
+            {
+                if (!IsRival(other)) continue;
+
+                float angle = Vector3.Angle(direction, other.Muzzle - from);
+                if (angle >= smallest) continue;
+                smallest = angle;
+                closest = other;
+            }
+            return closest;
+        }
+
+        // The shooter only says where they saw a rival. The server looks up when that was, and not further back than allowed.
+        private double FindTimeOfShot(NetworkBehaviourReference seenRival, Vector3 seenAt)
+        {
+            if (!seenRival.TryGet(out PlayerCombat rival, NetworkManager) || !IsRival(rival)) return PositionHistory.PRESENT;
+
+            return rival.history.FindTime(seenAt, rival.body.attachedRigidbody.position, Time.timeAsDouble - settings.maxRewind);
+        }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void ShootRpc(Vector3 from, Vector3 aimPoint)
+        private void ShootRpc(Vector3 from, Vector3 aimPoint, NetworkBehaviourReference seenRival, Vector3 seenAt)
         {
             if (!CanFight() || reloading.Value || ammo.Value <= 0) return;
             if (TeamManager.Instance == null || TeamManager.Instance.GetPlayerTeam(OwnerClientId) < 0) return;
@@ -251,6 +303,8 @@ namespace RistoranteRumble
             if (Mathf.Abs(from.y - Muzzle.y) > settings.originHeightTolerance) return;
             if (!float.IsFinite((aimPoint - from).sqrMagnitude)) return;
 
+            Physics.SyncTransforms();
+
             // The place the player claims may be a step ahead of what the server sees, but not behind a wall
             if (Physics.Linecast(Muzzle, from, settings.hitMask & ~(1 << gameObject.layer), QueryTriggerInteraction.Ignore))
                 from = Muzzle;
@@ -260,8 +314,9 @@ namespace RistoranteRumble
             nextAcceptedAt = Math.Max(now, nextAcceptedAt) + settings.fireInterval;
             ammo.Value--;
 
-            bool hitPlayer = Trace(from, direction, settings.range, out Vector3 to, out PlayerHealth rival)
-                && rival.TakeDamage(settings.damage, OwnerClientId);
+            double time = FindTimeOfShot(seenRival, seenAt);
+            bool hitPlayer = Trace(from, direction, settings.range, time, out Vector3 to, out PlayerCombat rival)
+                && rival.health.TakeDamage(settings.damage, OwnerClientId);
             ShotRpc(from, to, hitPlayer);
             if (hitPlayer)
                 HitConfirmedRpc();

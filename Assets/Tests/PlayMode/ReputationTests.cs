@@ -92,27 +92,31 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
-        public IEnumerator Customers_PreferTheRestaurantWithMoreReputation()
+        public IEnumerator Customers_PreferTheRestaurantWithMoreReputation_AsMuchAsTheSettingSays()
         {
             ServeUntil(A, 90);
-            float expected = Reputation(A) / 100f;
 
             day.maxCustomers = 1;
             CustomerAgent customer = null;
             yield return WaitUntil(() => (customer = Object.FindFirstObjectByType<CustomerAgent>()) != null, "a customer");
 
             var pick = typeof(CustomerAgent).GetMethod("TryPickRestaurantWithFreeSeat", BindingFlags.Instance | BindingFlags.NonPublic);
-            Random.InitState(1);
-            const int TRIES = 1000;
-            int choseA = 0;
-            for (int i = 0; i < TRIES; i++)
+            foreach (float pull in new[] { 1f, 0.5f, 0f })
             {
-                var args = new object[] { null, null };
-                Assert.That(pick.Invoke(customer, args), Is.True, "no free seat");
-                if (((Restaurant)args[0]).TeamId == A) choseA++;
-                ((SeatAnchor)args[1]).ReleaseServer(customer.NetworkObjectId);
+                day.reputationPull = pull;
+                float expected = Mathf.Lerp(0.5f, Reputation(A) / 100f, pull);
+                Random.InitState(1);
+                const int TRIES = 1000;
+                int choseA = 0;
+                for (int i = 0; i < TRIES; i++)
+                {
+                    var args = new object[] { null, null };
+                    Assert.That(pick.Invoke(customer, args), Is.True, "no free seat");
+                    if (((Restaurant)args[0]).TeamId == A) choseA++;
+                    ((SeatAnchor)args[1]).ReleaseServer(customer.NetworkObjectId);
+                }
+                Assert.That(choseA / (float)TRIES, Is.EqualTo(expected).Within(0.05f), $"pull {pull}");
             }
-            Assert.That(choseA / (float)TRIES, Is.EqualTo(expected).Within(0.05f));
         }
     }
 }

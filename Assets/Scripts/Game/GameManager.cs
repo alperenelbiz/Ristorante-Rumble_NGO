@@ -187,8 +187,7 @@ namespace RistoranteRumble
         // ConnectedClientsIds also counts clients that are still loading; a team is assigned after that
         private int GetLoadedPlayerCount()
         {
-            return TeamManager.Instance.GetTeamCount(TeamManager.TEAM_A)
-                 + TeamManager.Instance.GetTeamCount(TeamManager.TEAM_B);
+            return TeamManager.Instance.PlayerCount;
         }
 
         private void TickCountdown()

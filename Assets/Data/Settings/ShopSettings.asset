@@ -16,7 +16,7 @@ MonoBehaviour:
   startingStock: 6
   morningStock: 3
   packSize: 5
-  extraHealthPrice: 150
+  extraHealthPrice: 600
   extraHealth: 50
-  fastShoesPrice: 120
+  fastShoesPrice: 500
   fastShoesSpeed: 1.25

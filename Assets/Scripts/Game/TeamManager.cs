@@ -132,5 +132,7 @@ namespace RistoranteRumble
         }
 
         public int GetTeamCount(int team) => members[team].Count;
+
+        public int PlayerCount => GetTeamCount(TEAM_A) + GetTeamCount(TEAM_B);
     }
 }
