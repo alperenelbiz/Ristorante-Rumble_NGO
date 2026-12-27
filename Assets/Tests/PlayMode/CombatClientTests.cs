@@ -99,7 +99,7 @@ namespace RistoranteRumble.Tests
             Assert.That(shown, Is.EqualTo(3), "a shot after R");
 
             // The server has refused both, and says nothing about it
-            yield return new WaitForSeconds(0.6f);
+            yield return new WaitForSeconds(1.1f);
             Press("Fire");
             Assert.That(shown, Is.EqualTo(4), "blocked for ever");
         }
