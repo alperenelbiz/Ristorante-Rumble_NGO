@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 1278192504710958632}
   - component: {fileID: 8598167303185515314}
   - component: {fileID: 7212180816311463260}
+  - component: {fileID: 2537893988373043715}
   - component: {fileID: 7455988250075518715}
   m_Layer: 8
   m_Name: Player Animated
@@ -471,6 +472,18 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7455988250075518715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4416926081852918481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 393f81e5ca1ac471f9d04071cdb30870, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.PlayerSounds
 --- !u!114 &1278192504710958632
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -779,7 +792,7 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 8862721342544099237, guid: e1ad159121fde4d2f84ae4f9e85b5b0b, type: 3}
   m_PrefabInstance: {fileID: 465743967224974385}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &7455988250075518715
+--- !u!114 &2537893988373043715
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -788,6 +801,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 4416926081852918481}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 393f81e5ca1ac471f9d04071cdb30870, type: 3}
+  m_Script: {fileID: 11500000, guid: bcb0a82a6b8384527a276e854ee1af14, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.PlayerSounds
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.PlayerShopping
+  ShowTopMostFoldoutHeaderGroup: 1

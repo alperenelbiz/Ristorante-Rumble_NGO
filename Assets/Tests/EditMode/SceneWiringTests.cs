@@ -131,6 +131,32 @@ namespace RistoranteRumble.Tests
             }
         }
 
+        [Test]
+        public void Game_EveryTeamCanShopAndPayWithIngredients()
+        {
+            EditorSceneManager.OpenScene(GAME);
+            Assert.That(Reference(FindAll<StockManager>().Single(), "settings"), Is.Not.Null);
+            Assert.That(Reference(FindAll<ShopManager>().Single(), "settings"), Is.Not.Null);
+            Assert.That(FindAll<ShopUI>().Single().isActiveAndEnabled);
+
+            foreach (var restaurant in FindAll<Restaurant>())
+            {
+                var shop = restaurant.GetComponentsInChildren<ShopPoint>().Single();
+                Assert.That(shop.GetComponent<Collider>(), Is.Not.Null, restaurant.name);
+                Assert.That(shop.gameObject.layer, Is.EqualTo(LayerMask.NameToLayer("Interactable")), restaurant.name);
+            }
+
+            // An ingredient that is not in the database could never run out
+            var database = FindAll<RecipeDatabase>().Single();
+            for (int i = 0; i < database.RecipeCount; i++)
+            {
+                var recipe = database.GetRecipe(i);
+                Assert.That(recipe.requiredIngredients, Is.Not.Empty, recipe.name);
+                foreach (var part in recipe.requiredIngredients)
+                    Assert.That(database.GetIngredientIndex(part.ingredient) >= 0 && part.amount > 0, $"{recipe.name}: {part.ingredient}");
+            }
+        }
+
         private static Transform[] References(Object target, string field)
         {
             var property = new SerializedObject(target).FindProperty(field);
