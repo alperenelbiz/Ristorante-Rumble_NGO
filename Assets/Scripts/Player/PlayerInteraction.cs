@@ -272,8 +272,12 @@ namespace RistoranteRumble
                 CookingRefusedRpc(recipeIndex);
                 return;
             }
+            RecipeAcceptedRpc();
             Debug.Log($"[PlayerInteraction] Player {OwnerClientId} started cooking recipe {recipeIndex} on station {station.StationId}");
         }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void RecipeAcceptedRpc() => GameEvents.RecipeAccepted();
 
         // The panel already shows what is missing, but a teammate can take the last ingredient first
         [Rpc(SendTo.Owner)]

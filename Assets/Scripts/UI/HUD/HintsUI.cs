@@ -23,7 +23,6 @@ namespace RistoranteRumble
         private Restaurant own;
         private Restaurant rival;
 
-        private CookingStation chosenStation;
         private bool hadDish;
         private bool hadLoot;
         private int knownMoney;
@@ -37,17 +36,15 @@ namespace RistoranteRumble
         private void Start()
         {
             panel.gameObject.SetActive(false);
-            if (RecipeSelectUI.Instance != null)
-                RecipeSelectUI.Instance.OnRecipeChosen += OnRecipeChosen;
+            GameEvents.OnRecipeAccepted += OnRecipeAccepted;
         }
 
         private void OnDestroy()
         {
-            if (RecipeSelectUI.Instance != null)
-                RecipeSelectUI.Instance.OnRecipeChosen -= OnRecipeChosen;
+            GameEvents.OnRecipeAccepted -= OnRecipeAccepted;
         }
 
-        private void OnRecipeChosen(CookingStation station) => chosenStation = station;
+        private static void OnRecipeAccepted() => Done(HintId.Cook);
 
         // Late, so the camera already stands where this frame shows it
         private void LateUpdate()
@@ -108,14 +105,12 @@ namespace RistoranteRumble
             if (hadDish && !hasDish) dishGoneAt = now;
             if (hadLoot && !hasLoot) lootGoneAt = now;
 
-            if (chosenStation != null && chosenStation.IsCooking) Done(HintId.Cook);
             if (hasDish) Done(HintId.TakeDish);
             if (hasLoot) Done(HintId.Steal);
             // Without the money the dish went to the counter, or the loot was lost
             if (Mathf.Abs(earnedAt - dishGoneAt) <= TOGETHER && Is(GameState.DayPhase)) Done(HintId.Serve);
             if (Mathf.Abs(earnedAt - lootGoneAt) <= TOGETHER && Is(GameState.NightPhase)) Done(HintId.BringHome);
 
-            if (chosenStation != null && !chosenStation.IsIdle) chosenStation = null;
             hadDish = hasDish;
             hadLoot = hasLoot;
             knownMoney = money;
