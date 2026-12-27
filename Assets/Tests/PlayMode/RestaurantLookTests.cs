@@ -47,6 +47,29 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Labels_AreThereByDayAndNotBelowABusyStation()
+        {
+            var labels = Object.FindObjectsByType<FloorLabel>(FindObjectsSortMode.None);
+            var places = RestaurantRegistry.All.SelectMany(r => r.CookingStations.Cast<Component>()
+                .Concat(r.IngredientSources).Append(r.ServingCounter).Append(r.Vault));
+            foreach (var place in places)
+                Assert.That(place.GetComponentInChildren<FloorLabel>(), Is.Not.Null, place.name);
+
+            var oven = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_A).CookingStations[0];
+            string[] Hidden() => labels.Where(l => !l.GetComponent<Canvas>().enabled).Select(l => l.transform.parent.name).ToArray();
+            yield return null;
+            Assert.That(Hidden(), Is.Empty);
+
+            oven.StartCooking(RecipeDatabase.Instance.GetRecipe(0).requiredStation == oven.StationType ? 0 : 1);
+            yield return null;
+            Assert.That(Hidden(), Is.EqualTo(new[] { oven.name }));
+
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
+            yield return null;
+            Assert.That(Hidden().Length, Is.EqualTo(labels.Length), "at night");
+        }
+
+        [UnityTest]
         public IEnumerator Counter_WithoutATakenDish_KeepsTheOther()
         {
             Counter.AddDish(0);

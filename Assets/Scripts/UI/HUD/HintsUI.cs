@@ -71,7 +71,7 @@ namespace RistoranteRumble
 
             text.text = settings.TextOf(Shown.Value);
             bool isBox = Shown == HintId.FetchIngredient;
-            panel.pivot = isBox ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 0f);
+            panel.pivot = isBox ? new Vector2(1f, 0.3f) : new Vector2(0.5f, 0f);
             panel.position = OnScreen(Camera.main, target + (isBox
                 ? Vector3.left * settings.besideBox
                 : Vector3.up * settings.HeightOf(Shown.Value)));

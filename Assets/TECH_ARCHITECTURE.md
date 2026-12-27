@@ -741,6 +741,7 @@ Assets/
 │   │   └── World/
 │   │       ├── ✅ CookingProgressUI.cs
 │   │       ├── ✅ StationNeedsUI.cs   # Bekleyen istasyonların malzeme listesi
+│   │       ├── ✅ FloorLabel.cs       # Yer etiketleri: sadece gündüz, meşgul istasyonda gizli
 │   │       ├── ✅ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
 │   │       ├── ⬜ PlayerNameUI.cs     # Oyuncu isim etiketi
 │   │       └── ⬜ DamageNumberUI.cs
