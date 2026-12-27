@@ -45,7 +45,7 @@ namespace RistoranteRumble
             return shop != null && interaction.IsInReach(shop.transform.position);
         }
 
-        [Rpc(SendTo.Owner)]
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         private void AnswerRpc(ShopResult result, int item)
         {
             if (NoticeUI.Instance != null)

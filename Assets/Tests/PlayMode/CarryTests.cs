@@ -312,6 +312,61 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator CarrierWhoLeaves_LeavesTheDishToTheTeam([Values] bool teamForgetsFirst, [Values] bool counterIsFull)
+        {
+            var counter = own.ServingCounter;
+            if (counterIsFull)
+                while (counter.AddDish(burger)) { }
+            int[] before = StockOf(OWN);
+            int dishes = counter.GetDishCount();
+            var mate = SpawnMate();
+            oven.StationState.Value = new CookingStationData { StationId = oven.StationId, RecipeIndex = pizza, Status = CookingStatus.Done };
+            StandAt(oven);
+            Send(mate, "CollectDishRpc", oven.NetworkObjectId);
+            Assert.That(mate.IsCarrying);
+
+            if (teamForgetsFirst) TeamManager.Instance.RemovePlayer(HOST);
+            mate.NetworkObject.Despawn();
+
+            Assert.That(counter.GetDishCount(), Is.EqualTo(counterIsFull ? dishes : dishes + 1));
+            Assert.That(counter.HasDish(pizza), Is.EqualTo(!counterIsFull));
+            Assert.That(StockOf(OWN), Is.EqualTo(before.Select((amount, i) =>
+                amount + (counterIsFull ? PartsOf(pizza).Count(p => p == i) : 0))));
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator FreeIngredientAfterADish_AddsNothingToTheStock()
+        {
+            SetCarrying(false);
+            own.ServingCounter.AddDish(pizza);
+            StandAt(own.ServingCounter);
+            NetworkTestSession.Send("TakeDishRpc", own.ServingCounter.NetworkObjectId);
+            NetworkTestSession.Send("PlaceDishRpc", own.ServingCounter.NetworkObjectId);
+            int[] before = StockOf(OWN);
+
+            Take(PartsOf(pizza)[0]);
+            Assert.That(Player.IsCarrying);
+            NetworkTestSession.Send("DropItemRpc");
+            Assert.That(StockOf(OWN), Is.EqualTo(before));
+            yield break;
+        }
+
+        [Test]
+        public void OnlyTheServerSendsMessagesToPlayers()
+        {
+            var open = from type in typeof(PlayerInteraction).Assembly.GetTypes()
+                       from method in type.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                                                      System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly)
+                       from rpc in method.GetCustomAttributesData().Where(a => a.AttributeType == typeof(RpcAttribute))
+                       where (SendTo)System.Convert.ToInt32(rpc.ConstructorArguments[0].Value) != SendTo.Server
+                       where !rpc.NamedArguments.Any(a => a.MemberName == "InvokePermission" &&
+                                                          System.Convert.ToInt32(a.TypedValue.Value) == (int)RpcInvokePermission.Server)
+                       select $"{type.Name}.{method.Name}";
+            Assert.That(open, Is.Empty);
+        }
+
+        [UnityTest]
         public IEnumerator TwoPlayersWithTheLastIngredient_OneStartsTheOtherKeepsIt()
         {
             var mate = SpawnMate();

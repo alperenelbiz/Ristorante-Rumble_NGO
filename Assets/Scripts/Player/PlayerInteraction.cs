@@ -15,8 +15,8 @@ namespace RistoranteRumble
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
-        // Server only: the team whose stock the carried ingredient came from. -1 if it came from none.
-        private int ingredientTeam = -1;
+        // Server only: the team that gets the carried item back. -1 for an ingredient that no stock paid for.
+        private int itemTeam = -1;
 
         private InputAction interactAction;
         private InputAction dropAction;
@@ -59,9 +59,12 @@ namespace RistoranteRumble
         {
             GameEvents.OnDayPhaseCleanup -= OnDayPhaseCleanup;
 
-            // A player who leaves must not take an ingredient out of the game
+            // A player who leaves must not take food out of the game
             if (IsServer && !NetworkManager.ShutdownInProgress)
+            {
+                LeaveDish();
                 ReturnToStock();
+            }
 
             interactAction = null;
             dropAction = null;
@@ -76,11 +79,30 @@ namespace RistoranteRumble
             CarriedItem.Value = CarriedItemData.Empty;
         }
 
+        // Onto the counter, or as ingredients into the stock when the counter is full
+        private void LeaveDish()
+        {
+            var restaurant = RestaurantRegistry.GetByTeamId(itemTeam);
+            if (!IsCarryingDish || restaurant == null || restaurant.ServingCounter == null) return;
+
+            int recipe = CarriedItem.Value.ItemIndex;
+            if (restaurant.ServingCounter.AddDish(recipe) || StockManager.Instance == null) return;
+
+            foreach (var ingredient in RecipeDatabase.Instance.GetRecipe(recipe).EachIngredient())
+                StockManager.Instance.Add(itemTeam, RecipeDatabase.Instance.GetIngredientIndex(ingredient), 1);
+        }
+
+        private void Hold(CarriedItemType type, int index, int team)
+        {
+            itemTeam = team;
+            CarriedItem.Value = new CarriedItemData { ItemType = type, ItemIndex = index };
+        }
+
         private void ReturnToStock()
         {
             if (IsCarryingIngredient && StockManager.Instance != null)
-                StockManager.Instance.Add(ingredientTeam, CarriedItem.Value.ItemIndex, 1);
-            ingredientTeam = -1;
+                StockManager.Instance.Add(itemTeam, CarriedItem.Value.ItemIndex, 1);
+            itemTeam = -1;
         }
 
         private void Update()
@@ -348,7 +370,7 @@ namespace RistoranteRumble
         }
 
         // Tells the player why the server refused
-        [Rpc(SendTo.Owner)]
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         private void NoticeRpc(string text) => ShowNotice(text);
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -393,7 +415,7 @@ namespace RistoranteRumble
                 return;
             }
 
-            ingredientTeam = -1;
+            itemTeam = -1;
             CarriedItem.Value = CarriedItemData.Empty;
         }
 
@@ -435,7 +457,7 @@ namespace RistoranteRumble
             int recipeIndex = station.CollectDish();
             if (recipeIndex < 0) return;
 
-            CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Dish, ItemIndex = recipeIndex };
+            Hold(CarriedItemType.Dish, recipeIndex, station.TeamId);
             Debug.Log($"[PlayerInteraction] Player {OwnerClientId} collected dish: recipe {recipeIndex}");
         }
 
@@ -492,7 +514,7 @@ namespace RistoranteRumble
             if (!ValidateProximity(netObj.transform.position)) return;
 
             if (counter.TryTakeDish(out int recipeIndex))
-                CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Dish, ItemIndex = recipeIndex };
+                Hold(CarriedItemType.Dish, recipeIndex, counter.TeamId);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -523,18 +545,18 @@ namespace RistoranteRumble
 
             if (!HasIngredientInReach(ingredientIndex)) return;
 
+            int team = -1;
             if (StockManager.CarryIngredients)
             {
-                int team = OwnRestaurant().TeamId;
+                team = OwnRestaurant().TeamId;
                 if (!StockManager.Instance.TryTake(team, ingredientIndex))
                 {
                     NoticeRpc($"No {RecipeDatabase.Instance.GetIngredient(ingredientIndex).ingredientName} left, the shop sells more");
                     return;
                 }
-                ingredientTeam = team;
             }
 
-            CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Ingredient, ItemIndex = ingredientIndex };
+            Hold(CarriedItemType.Ingredient, ingredientIndex, team);
             Debug.Log($"[PlayerInteraction] Player {OwnerClientId} picked up ingredient {ingredientIndex}");
         }
 

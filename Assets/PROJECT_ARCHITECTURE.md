@@ -550,7 +550,7 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
 - **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
 - **Sabır** - Yemeği 45 saniyede gelmeyen müşteri ödemeden kalkar. Süre bütün müşterilerde aynıdır ✅ (Aşama 1'de ayarlanır)
-- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ✅ Kutudan almak stoktan bir eksiltir; kutuya geri koymak, Q ile bırakmak, tarifi iptal etmek, günün bitmesi ve oyuncunun çıkması geri verir. Pişmeye başlayan malzeme geri gelmez. `ShopSettings.carryIngredients` kapatılırsa pişirmek malzemeyi doğrudan stoktan alır
+- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ✅ Kutudan almak stoktan bir eksiltir; kutuya geri koymak, Q ile bırakmak, tarifi iptal etmek, günün bitmesi ve oyuncunun çıkması geri verir. Pişmeye başlayan malzeme geri gelmez. Çıkan oyuncunun elindeki yemek takımın tezgahına konur, tezgah doluysa malzemeleri stoka döner. `ShopSettings.carryIngredients` kapatılırsa pişirmek malzemeyi doğrudan stoktan alır
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
 - **Friendly fire YOK** - Takım arkadaşına hasar verilemez, mermi içinden geçer ✅
