@@ -13,9 +13,8 @@ namespace RistoranteRumble
         [SerializeField] private GameObject panel;
         [SerializeField] private Transform buttonContainer;
         [SerializeField] private GameObject recipeButtonPrefab;
-
-        /// <summary>The player of this computer asked to cook here.</summary>
-        public event System.Action<CookingStation> OnRecipeChosen;
+        [SerializeField] private GameObject cancelButtonPrefab;
+        [SerializeField] private TMP_Text title;
 
         public bool IsOpen => panel.activeSelf;
 
@@ -82,7 +81,7 @@ namespace RistoranteRumble
                 if (station.IsWaiting ? i != shownState.RecipeIndex : !station.Fits(i)) continue;
 
                 int recipeIndex = i;
-                var btnGO = Instantiate(recipeButtonPrefab, buttonContainer);
+                var btnGO = Instantiate(station.IsWaiting ? cancelButtonPrefab : recipeButtonPrefab, buttonContainer);
 
                 var label = btnGO.GetComponentInChildren<TMP_Text>();
                 var btn = btnGO.GetComponent<Button>();
@@ -92,6 +91,7 @@ namespace RistoranteRumble
                 rows.Add((recipe, btn, label));
             }
 
+            if (title != null) title.text = station.IsWaiting ? "Waiting for food" : "Choose a dish";
             RefreshRows();
             panel.SetActive(true);
         }
@@ -126,14 +126,9 @@ namespace RistoranteRumble
             if (currentStation == null || playerInteraction == null) return;
 
             if (shownState.Status == CookingStatus.Waiting)
-            {
                 playerInteraction.RequestCancelRecipe(currentStation, recipeIndex);
-            }
             else
-            {
                 playerInteraction.RequestStartCooking(currentStation, recipeIndex);
-                OnRecipeChosen?.Invoke(currentStation);
-            }
             Close();
         }
 

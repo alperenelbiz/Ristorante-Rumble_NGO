@@ -23,7 +23,6 @@ namespace RistoranteRumble
         private Restaurant own;
         private Restaurant rival;
 
-        private CookingStation chosenStation;
         private bool hadDish;
         private bool hadLoot;
         private bool hadIngredient;
@@ -41,17 +40,15 @@ namespace RistoranteRumble
         private void Start()
         {
             panel.gameObject.SetActive(false);
-            if (RecipeSelectUI.Instance != null)
-                RecipeSelectUI.Instance.OnRecipeChosen += OnRecipeChosen;
+            GameEvents.OnRecipeAccepted += OnRecipeAccepted;
         }
 
         private void OnDestroy()
         {
-            if (RecipeSelectUI.Instance != null)
-                RecipeSelectUI.Instance.OnRecipeChosen -= OnRecipeChosen;
+            GameEvents.OnRecipeAccepted -= OnRecipeAccepted;
         }
 
-        private void OnRecipeChosen(CookingStation station) => chosenStation = station;
+        private static void OnRecipeAccepted() => Done(HintId.Cook);
 
         // Late, so the camera already stands where this frame shows it
         private void LateUpdate()
@@ -73,7 +70,7 @@ namespace RistoranteRumble
             if (!show) return;
 
             text.text = settings.TextOf(Shown.Value);
-            panel.position = OnScreen(Camera.main, target + Vector3.up * settings.height);
+            panel.position = OnScreen(Camera.main, target + Vector3.up * settings.HeightOf(Shown.Value));
         }
 
         private bool FindPlayer()
@@ -116,7 +113,6 @@ namespace RistoranteRumble
             if (hadIngredient && !hasIngredient) ingredientGoneAt = now;
             if (delivered > knownDelivered) deliveredAt = now;
 
-            if (chosenStation != null && (chosenStation.IsWaiting || chosenStation.IsCooking)) Done(HintId.Cook);
             if (hasIngredient) Done(HintId.FetchIngredient);
             if (hasDish) Done(HintId.TakeDish);
             if (hasLoot) Done(HintId.Steal);
@@ -130,7 +126,6 @@ namespace RistoranteRumble
             if (Mathf.Abs(earnedAt - dishGoneAt) <= TOGETHER && Is(GameState.DayPhase)) Done(HintId.Serve);
             if (Mathf.Abs(earnedAt - lootGoneAt) <= TOGETHER && Is(GameState.NightPhase)) Done(HintId.BringHome);
 
-            if (chosenStation != null && !chosenStation.IsIdle) chosenStation = null;
             hadDish = hasDish;
             hadLoot = hasLoot;
             hadIngredient = hasIngredient;

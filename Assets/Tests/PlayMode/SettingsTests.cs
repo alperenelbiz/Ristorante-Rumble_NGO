@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -96,6 +97,39 @@ namespace RistoranteRumble.Tests
             Assert.That(!screen.IsOpen);
             yield break;
         }
+
+        [UnityTest]
+        public IEnumerator Screen_OnlyLookingChangesNothing()
+        {
+            GameSettings.MasterVolume = 0.3f;
+            GameSettings.MusicVolume = 0.6f;
+            GameSettings.EffectsVolume = 0.4f;
+            GameSettings.LookSensitivity = 1.7f;
+            GameSettings.InvertLook = true;
+            GameSettings.VSync = !options.vSync;
+            GameSettings.Quality = 1;
+            GameSettings.SetHintDone(HintId.Serve);
+            var before = Saved();
+
+            var screen = menu.GetComponentInChildren<SettingsUI>();
+            for (int i = 0; i < 2; i++)
+            {
+                screen.Open();
+                yield return null;
+                screen.Close();
+            }
+
+            Assert.That(Saved(), Is.EqualTo(before));
+            ReloadSettings();
+            Assert.That(Saved(), Is.EqualTo(before), "after a restart");
+            Assert.That(!PlayerPrefs.HasKey("Tests.Width"), "a window size nobody chose");
+        }
+
+        // Every public setting, so a new one is compared too
+        private static string Saved() => string.Join(", ", typeof(GameSettings).GetProperties(BindingFlags.Static | BindingFlags.Public)
+            .Where(property => property.Name != nameof(GameSettings.Options))
+            .Select(property => $"{property.Name} {property.GetValue(null)}")
+            .Append($"Hint {GameSettings.IsHintDone(HintId.Serve)} {GameSettings.IsHintDone(HintId.Cook)}"));
 
         [Test]
         public void Resolutions_AreListedOnceWithTheCurrentOne()

@@ -1,14 +1,19 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace RistoranteRumble
 {
-    public struct TeamResult
+    public struct TeamResult : IEquatable<TeamResult>
     {
         public int Reputation; // -1 when the match had none
         public int Money;
         public int EarnedByDay;
+
+        public bool Equals(TeamResult other) =>
+            Reputation == other.Reputation && Money == other.Money && EarnedByDay == other.EarnedByDay;
+        public override int GetHashCode() => HashCode.Combine(Reputation, Money, EarnedByDay);
     }
 
     public class MatchEndView : MonoBehaviour
@@ -25,11 +30,14 @@ namespace RistoranteRumble
         [SerializeField] private Button menuButton;
         [SerializeField] private TMP_Text countdown;
 
+        private readonly Shown<TeamResult>[] shownResults = new Shown<TeamResult>[2];
+        private Shown<int> shownSeconds;
+
         public Button MenuButton => menuButton;
         public bool IsVisible => panel.activeSelf;
 
         /// <param name="winner">The winning team, or -1 for a draw.</param>
-        public void Show(int winner, int ownTeam, int rounds, TeamResult teamA, TeamResult teamB)
+        public void Show(int winner, int ownTeam, int rounds)
         {
             panel.SetActive(true);
 
@@ -40,18 +48,25 @@ namespace RistoranteRumble
                 ? $"Nobody rules the town after {played}."
                 : $"The {HudText.Team(winner)} rules the town after {played}.";
             ribbon.color = draw ? style.GetColor(HudColor.WoodLine) : style.GetTeamColor(winner);
-
-            ShowTeam(TeamManager.TEAM_A, teamA);
-            ShowTeam(TeamManager.TEAM_B, teamB);
         }
 
-        public void ShowCountdown(float secondsLeft) =>
-            countdown.text = $"The match closes in {Mathf.CeilToInt(Mathf.Max(0f, secondsLeft))} s";
+        /// <param name="endsForAll">The player is the host, without whom nobody can stay.</param>
+        public void ShowCountdown(float secondsLeft, bool endsForAll)
+        {
+            int seconds = Mathf.CeilToInt(Mathf.Max(0f, secondsLeft));
+            if (!shownSeconds.Changes(seconds)) return;
+
+            countdown.text = endsForAll
+                ? $"The match closes in {seconds} s. You host it, so leaving ends it for all."
+                : $"The match closes in {seconds} s";
+        }
 
         public void Hide() => panel.SetActive(false);
 
-        private void ShowTeam(int team, TeamResult result)
+        public void ShowTeam(int team, TeamResult result)
         {
+            if (!shownResults[team].Changes(result)) return;
+
             reputation[team].text = result.Reputation >= 0 ? $"{result.Reputation}%" : "-";
             money[team].text = HudText.Money(result.Money);
             earnedByDay[team].text = HudText.Money(result.EarnedByDay);

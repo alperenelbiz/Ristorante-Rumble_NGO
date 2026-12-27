@@ -313,7 +313,7 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - ✅ `GameManager` (NetworkBehaviour)
 - ✅ `TeamManager` (NetworkBehaviour)
 - ✅ `PlayerSpawnManager` (NetworkBehaviour)
-- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası, sipariş kazancı ve dükkan harcaması
+- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası, sipariş kazancı (maç boyu toplamı `GetEarnedByDay`) ve dükkan harcaması
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
 - ✅ `StockManager` ve `ShopManager` (NetworkBehaviour, `Prefabs/Shop/StockAndShop`) — takım stoku, malzeme paketi ve bir gecelik güçlendirme satışı. Güçlendirme geçişle başlar, ertesi sabah biter
 - ✅ `ReputationManager` (NetworkBehaviour) — 100 puanlık ortak itibar
@@ -740,7 +740,8 @@ Assets/
 │   │   ├── ✅ Style/                  # HudStyle'ı uygulayan parçalar, oyuncuya görünen metinler
 │   │   └── World/
 │   │       ├── ✅ CookingProgressUI.cs
-│   │       ├── ⬜ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
+│   │       ├── ✅ StationNeedsUI.cs   # Bekleyen istasyonların malzeme listesi
+│   │       ├── ✅ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
 │   │       ├── ⬜ PlayerNameUI.cs     # Oyuncu isim etiketi
 │   │       └── ⬜ DamageNumberUI.cs
 │   │

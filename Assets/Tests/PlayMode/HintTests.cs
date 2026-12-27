@@ -39,6 +39,14 @@ namespace RistoranteRumble.Tests
             for (int i = 0; i < 3; i++) yield return null;
         }
 
+        private static void ChooseRecipe(CookingStation station, Vector3 from)
+        {
+            MoveTo(from);
+            RecipeSelectUI.Instance.Open(station, Player);
+            typeof(RecipeSelectUI).GetMethod("OnRecipeSelected", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(RecipeSelectUI.Instance, new object[] { PIZZA });
+        }
+
         private NetworkObject SpawnCustomer()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Customer/Customer.prefab");
@@ -65,12 +73,19 @@ namespace RistoranteRumble.Tests
             Assert.That(!GameSettings.IsHintDone(HintId.Cook), "a team mate cooked");
             oven.ClearStation();
 
+            // The server refuses from here, and then the team mate uses the same station
+            ChooseRecipe(oven, oven.transform.position + Vector3.back * 20f);
+            Assert.That(oven.IsIdle, "out of reach");
+            oven.StartCooking(PIZZA);
+            yield return Frames();
+            Assert.That(!GameSettings.IsHintDone(HintId.Cook), "a team mate was first");
+            oven.ClearStation();
+
             MoveTo(oven.transform.position + Vector3.back);
             RecipeSelectUI.Instance.Open(oven, Player);
             yield return Frames();
             Assert.That(hints.Shown, Is.Null, "recipe list open");
-            typeof(RecipeSelectUI).GetMethod("OnRecipeSelected", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .Invoke(RecipeSelectUI.Instance, new object[] { PIZZA });
+            ChooseRecipe(oven, oven.transform.position + Vector3.back);
             yield return Frames();
             Assert.That(GameSettings.IsHintDone(HintId.Cook), "cooked");
 
