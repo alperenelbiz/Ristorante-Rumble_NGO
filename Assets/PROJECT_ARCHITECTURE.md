@@ -390,18 +390,19 @@ Scenes/
 │   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, 2 masa
 │   │   ├── Restaurant_TeamB     # Aynı yapı
 │   │   ├── ⬜ Shops
-│   │   └── ⬜ NightArena
+│   │   └── NightArena           # Duvarlar, sokak, siperler (prefab, yerleşimi `NightArenaLayout.asset`)
 │   ├── SpawnPoints
-│   │   ├── TeamA (TeamA_Spawn0-4)
-│   │   ├── TeamB (TeamB_Spawn0-4)
-│   │   └── ⬜ Geceye özel spawn noktaları
+│   │   ├── TeamA (TeamA_Spawn0-4)   # Kendi restoranının içinde, iki fazda da aynı
+│   │   └── TeamB (TeamB_Spawn0-4)
 │   ├── EventSystem
 │   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
 │
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
 
-Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı `Environment` üzerindeki NavMeshSurface'tir. Mutfak veya masalar taşınınca yeniden bake edilir.
+Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı `Environment` üzerindeki NavMeshSurface'tir. Mutfak, masalar veya harita değişince yeniden bake edilir (Tools > Night Arena > Bake NavMesh).
+
+**Gece haritası:** Her restoranın üç kapısı vardır: ön (meydana, 2,8 m), yan (sokağa, 2,2 m) ve arka (kasaya en yakın, 2,2 m). Kapılar arasında sokak, meydan ve arka avlu bulunur. Bloklar sadece mavi yarı için `Assets/Data/Settings/NightArenaLayout.asset` içinde yazılır, kırmızı yarı aynadan üretilir (Tools > Night Arena > Build Prefab). Siper 1,1 m, görüşü kesen blok en az 2,2 m, restoran duvarı 3 m yüksektir. Bloklar `Default` layer'ındadır: `Ground` olsalardı oyuncu siperin üstünden tekrar zıplayıp duvarları aşabilirdi.
 
 ---
 
