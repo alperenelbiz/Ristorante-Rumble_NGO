@@ -203,14 +203,14 @@ namespace RistoranteRumble
         private void NoticeRpc(MoneyNotice notice, int amount, RpcParams rpcParams = default)
         {
             if (NoticeUI.Instance != null)
-                NoticeUI.Instance.Show(Describe(notice, amount));
+                NoticeUI.Instance.Show(Describe(notice), amount);
         }
 
-        private static string Describe(MoneyNotice notice, int amount) => notice switch
+        private static string Describe(MoneyNotice notice) => notice switch
         {
-            MoneyNotice.Stolen => $"${amount} was stolen",
-            MoneyNotice.BackInVault => $"${amount} is back in the vault",
-            _ => $"${amount} brought home"
+            MoneyNotice.Stolen => "${0} was stolen",
+            MoneyNotice.BackInVault => "${0} is back in the vault",
+            _ => "${0} brought home"
         };
 
         private static bool IsValidAmount(int amount)
