@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Dough
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
   ingredientName: Dough
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: cab7188500ac74b019f921c15492134e, type: 3}
   model: {fileID: 1354784457206905608, guid: 6d8a65406c7484f7caf17864e9a04b70, type: 3}
   purchasePrice: 10

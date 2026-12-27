@@ -1,0 +1,182 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using TMPro;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using static RistoranteRumble.Tests.NetworkTestSession;
+
+namespace RistoranteRumble.Tests
+{
+    public class HudTests
+    {
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            yield return StartHost("Assets/Scenes/Game.unity");
+            Object.FindFirstObjectByType<CustomerSpawner>().StopAllCoroutines();
+            TeamManager.Instance.AssignPlayerToTeam(NetworkManager.ServerClientId, TeamManager.TEAM_A);
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown() => Stop();
+
+        private static T Hud<T>() where T : Component => Object.FindFirstObjectByType<T>();
+
+        /// <summary>What the player can read in one part of the screen, or null while it is hidden.</summary>
+        private static string Text(Component hud, string parent, string name)
+        {
+            var text = hud.GetComponentsInChildren<TMP_Text>()
+                .SingleOrDefault(t => t.name == name && t.transform.parent.name == parent);
+            return text != null ? text.text : null;
+        }
+
+        private static IEnumerator Enter(GameState state)
+        {
+            GameManager.Instance.DebugForceState(state);
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Phase_IsNamedWithItsRoundAndItsTask()
+        {
+            var hud = Hud<MatchHud>();
+            var banner = hud.GetComponentInChildren<BannerView>();
+
+            yield return Enter(GameState.DayPhase);
+            Assert.That(Text(hud, "MatchHud", "PhaseText"), Is.EqualTo("DAY 1"));
+            Assert.That(banner.IsVisible);
+            Assert.That(Text(hud, "Banner", "Task"), Does.StartWith("Cook"));
+
+            yield return Enter(GameState.NightPhase);
+            Assert.That(Text(hud, "Banner", "Title"), Is.EqualTo("NIGHT 1"));
+            Assert.That(Text(hud, "Banner", "Task"), Does.Contain("vault"));
+
+            yield return Enter(GameState.RoundEnd); // starts the next day
+            Assert.That(Text(hud, "MatchHud", "PhaseText"), Is.EqualTo("DAY 2"));
+            Assert.That(Text(hud, "Banner", "Title"), Is.EqualTo("DAY 2"));
+        }
+
+        [UnityTest]
+        public IEnumerator Reputation_IsHiddenUntilItIsKnownAndStaysInBothPhases()
+        {
+            var hud = Hud<MatchHud>();
+            yield return Enter(GameState.DayPhase);
+            Assert.That(Text(hud, "Reputation", "TeamAText"), Is.Null, "before the first event");
+
+            GameEvents.ReputationChanged(56, 44);
+            Assert.That(Text(hud, "Reputation", "TeamAText"), Is.EqualTo("RED (YOU) 56%"));
+            Assert.That(Text(hud, "Reputation", "TeamBText"), Is.EqualTo("BLUE 44%"));
+
+            yield return Enter(GameState.NightPhase);
+            Assert.That(Text(hud, "Reputation", "TeamAText"), Is.EqualTo("RED (YOU) 56%"));
+
+            hud.SetLastChance(TeamManager.TEAM_A);
+            Assert.That(Text(hud, "LastChance", "Text"), Does.StartWith("LAST CHANCE!").And.Contain("blue team"));
+            hud.SetLastChance(TeamManager.TEAM_B);
+            Assert.That(Text(hud, "LastChance", "Text"), Does.Contain("blue team").And.Contain("Stay"));
+            hud.SetLastChance(-1);
+            Assert.That(Text(hud, "LastChance", "Text"), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator Night_ShowsTheMoneyOnlyAtNight()
+        {
+            var hud = Hud<NightHud>();
+            yield return Enter(GameState.DayPhase);
+            Assert.That(Text(hud, "OwnMoney", "Value"), Is.Null, "by day");
+
+            yield return Enter(GameState.NightPhase);
+            Assert.That(Text(hud, "OwnMoney", "Value"), Is.EqualTo("$200"));
+            Assert.That(Text(hud, "Bag", "Money"), Is.Null, "with empty hands");
+
+            Player.GetComponent<PlayerHeist>().CarriedMoney.Value = 12345;
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 1000);
+            yield return null;
+            Assert.That(Text(hud, "Bag", "Money"), Is.EqualTo("$12,345"));
+            Assert.That(Text(hud, "OwnMoney", "Value"), Is.EqualTo("$1,200"));
+
+            yield return Enter(GameState.DayPhase);
+            Assert.That(Text(hud, "Bag", "Money"), Is.Null, "the next day");
+        }
+
+        [UnityTest]
+        public IEnumerator Night_FlashesOnDamageOnly()
+        {
+            var hud = Hud<NightHud>();
+            yield return Enter(GameState.NightPhase);
+            var flash = hud.GetComponentsInChildren<FadingView>().Single(v => v.name == "DamageFlash");
+
+            hud.SetHealth(100, 100);
+            Assert.That(!flash.IsVisible, "first value");
+            hud.SetHealth(60, 100);
+            Assert.That(flash.IsVisible, "less health");
+            Assert.That(Text(hud, "Health", "Number"), Is.EqualTo("60"));
+
+            flash.Hide();
+            hud.SetHealth(100, 100);
+            Assert.That(!flash.IsVisible, "more health");
+            hud.SetHealth(20, 100);
+            Assert.That(Text(hud, "Health", "Number"), Is.EqualTo("! 20"));
+        }
+
+        [UnityTest]
+        public IEnumerator Night_DeathScreenDoesNotSurviveTheNight()
+        {
+            var hud = Hud<NightHud>();
+            yield return Enter(GameState.NightPhase);
+
+            hud.SetDead("Player 2 (blue team)", 3.2f);
+            Assert.That(Text(hud, "Card", "Killer"), Is.EqualTo("Shot by Player 2 (blue team)"));
+            Assert.That(Text(hud, "Card", "Countdown"), Is.EqualTo("Back in 4"));
+
+            yield return Enter(GameState.DayPhase);
+            yield return Enter(GameState.NightPhase);
+            Assert.That(Text(hud, "Card", "Killer"), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator MatchEnd_ShowsTheResultAndFreesTheMouse()
+        {
+            var screen = Hud<MatchEndScreen>();
+            yield return Enter(GameState.DayPhase);
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 300);
+            GameEvents.ReputationChanged(74, 26);
+
+            yield return Enter(GameState.NightPhase);
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 50);
+            // Unity does not lock the mouse without a window, but it remembers that it is hidden
+            Assert.That(!Cursor.visible, "at night");
+            Assert.That(Text(screen, "Ribbon", "Title"), Is.Null, "before the end");
+
+            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            yield return Enter(GameState.GameOver);
+            Assert.That(Text(screen, "Ribbon", "Title"), Is.EqualTo("YOU WIN!"));
+            Assert.That(Text(screen, "Reputation", "TeamA"), Is.EqualTo("74%"));
+            Assert.That(Text(screen, "Money", "TeamA"), Is.EqualTo("$550"));
+            Assert.That(Text(screen, "Earned", "TeamA"), Is.EqualTo("$300"), "money of the night does not count");
+            Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None));
+            Assert.That(Cursor.visible);
+
+            yield return Enter(GameState.DayPhase);
+            Assert.That(Text(screen, "Ribbon", "Title"), Is.Null, "in the next match");
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_NeverTakesAClickFromTheScreenBelow()
+        {
+            var blocking = new Component[] { Hud<MatchHud>(), Hud<NightHud>() }
+                .SelectMany(hud => hud.GetComponentsInChildren<Graphic>(true))
+                .Where(graphic => graphic.raycastTarget)
+                .Select(graphic => graphic.name);
+
+            Assert.That(blocking, Is.Empty);
+            yield break;
+        }
+    }
+}
+#endif

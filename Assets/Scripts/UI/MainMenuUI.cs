@@ -17,6 +17,7 @@ namespace RistoranteRumble
         [Header("Shared by all menu panels")]
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private TMP_Text statusText;
+        [SerializeField] private GameObject statusPanel;
     
         private void Start()
         {
@@ -31,6 +32,7 @@ namespace RistoranteRumble
         public void ShowStatus(string message)
         {
             statusText.text = message ?? "";
+            statusPanel.SetActive(!string.IsNullOrEmpty(message));
         }
 
         /// <summary>
