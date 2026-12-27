@@ -906,6 +906,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 **Bugün kodda:** ✅ Bekleme, geri sayım, gündüz, geçiş, gece ve yeni round döngüsü çalışır. Süreler `PhaseSettings.asset` içindedir: geri sayım 5, gündüz 120, geçiş 3, gece 60 saniye.
 
 - Host `Game` sahnesini yükleyince Relay kodu lobiye yazılır ve **lobi kilitlenir**. Maç başladıktan sonra kimse katılamaz.
+- Oyun kapanırken önce lobiden çıkılır (en fazla 2 saniye beklenir). Çöken oyuncu lobide üye olarak kalır, aynı kodla geri girebilir.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
 - Geri sayımda oyuncu sayısı 2'nin altına düşerse veya bir takımda kimse kalmazsa sayım iptal olur, beklemeye dönülür.
 - İlk günden önce oyuncu yetmiyorsa ve **60 saniye** (`giveUpWaitingAfter`) kimse gelmezse host oturumu kapatır. Herkes menüde nedenini okur.
