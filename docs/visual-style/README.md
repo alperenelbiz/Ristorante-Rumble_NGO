@@ -55,15 +55,15 @@ Resimler Unity'de, projenin render ayarlarıyla alındı. Bu resimlerdeki modell
 
 ### Oyunun kendisi
 
-Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mesh ve fenerler gölge çizmez. Aynı bilgisayar ve çözünürlük, makine başka işlerle yüklüyken (load 10-14), 200 karenin ortancası:
+Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mesh ve fenerler gölge çizmez. Aynı bilgisayar ve çözünürlük, Unity Editor içinde, makine başka işlerle yüklüyken (load 11-20) art arda iki tur, 200 karenin ortancası:
 
 | Görüntü | Küplerle | Modellerle |
 | --- | --- | --- |
-| Gündüz kamerası | 7,1 ms | 9,6 ms |
-| Gece, oyuncu kamerası | 4,3 ms | 9,3 ms |
-| Gece, restorana bakış | 7,0 ms | 9,2 ms |
+| Gündüz kamerası | 5,2 ve 8,7 ms | 6,2 ve 15,3 ms |
+| Gece, oyuncu kamerası | 5,1 ve 4,7 ms | 7,2 ve 15,7 ms |
+| Gece, restorana bakış | 5,2 ve 5,4 ms | 8,5 ve 12,8 ms |
 
-Yük arttığında gece 15 ms'ye kadar çıktı. Hedef bilgisayarda ayrıca ölçülmeli.
+Turlar arasındaki fark büyük, yani sayılar kaba. Boş makinede ve hedef bilgisayarda build ile ayrıca ölçülmeli.
 
 ## Renkler
 
