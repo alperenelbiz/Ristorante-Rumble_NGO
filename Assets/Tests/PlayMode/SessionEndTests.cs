@@ -106,6 +106,22 @@ namespace RistoranteRumble.Tests
             Assert.That(controller.WillReturnToRoom, Is.False, "kept for the next match");
         }
 
+        // Cancel, while the relay code is still being looked up
+        [UnityTest]
+        public IEnumerator LeavingBeforeTheSessionStarted_GoesToTheMainMenuToo()
+        {
+            var idle = CreateManager("Idle");
+            idle.SetSingleton();
+            controller.ReturnToMenu();
+            controller.ReturnToMenu();
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == MENU, "the menu");
+
+            Assert.That(idle == null, "the old NetworkManager is still there");
+            Assert.That(controller.TakeMenuMessage(), Is.Empty);
+            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            Assert.That(controller.WillReturnToRoom, "the next match counts as left too");
+        }
+
         [UnityTest]
         public IEnumerator LeavingAfterTheEnd_GoesToTheMainMenu()
         {

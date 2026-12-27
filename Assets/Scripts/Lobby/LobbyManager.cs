@@ -32,8 +32,9 @@ namespace RistoranteRumble
         private bool isHeartbeating;
         private bool isPolling;
         private string pendingRelayCode;
-        private string lastRelayCode; // of a client
+        private string lastRelayCode; // of a client that is joining or playing; null cancels the join
         private int connectionTry;
+        private float joiningSince;
         private Task<bool> initTask;
 
         private const int JOIN_ATTEMPTS = 3;
@@ -47,6 +48,7 @@ namespace RistoranteRumble
         /// <summary>False for a moment after a match, until the host has opened the room again and knows that this player is back.</summary>
         public bool CanGetReady => IsPlayerInRoom(PlayerId);
         private bool IsRoomOpen => joinedLobby != null && LobbyRoom.GetMatch(joinedLobby) > playedMatch;
+        private string Version => LobbyRoom.DescribeVersion(Application.version, settings.maxPacketSize);
         public string PlayerId => AuthenticationService.Instance?.PlayerId;
         /// <summary>Lobby members when the match started; 0 when no match was started from a lobby.</summary>
         public int MatchPlayerCount => gameStarted && joinedLobby != null ? joinedLobby.Players.Count : 0;
@@ -171,10 +173,7 @@ namespace RistoranteRumble
                     Lobby lobby = await LobbyService.Instance.GetLobbyAsync(lobbyId);
 
                     // The player left, changed lobby or started the game while the request was running
-                    if (gameStarted || !IsCurrentLobby(lobbyId)) return;
-
-                    joinedLobby = lobby;
-                    OnLobbyUpdated?.Invoke(joinedLobby);
+                    if (gameStarted || !TakeAnswer(lobby)) return;
 
                     switch (LobbyRoom.GetNextStep(lobby, PlayerId, playedMatch))
                     {
@@ -188,7 +187,8 @@ namespace RistoranteRumble
                             gameStarted = true;
                             lastRelayCode = LobbyRoom.GetRelayCode(lobby);
                             connectionTry = 1;
-                            await JoinGame("Joining the game...");
+                            joiningSince = Time.realtimeSinceStartup;
+                            _ = JoinGame("Joining the game...");
                             break;
                         default:
                             await CheckForLostMembers(lobby);
@@ -215,6 +215,16 @@ namespace RistoranteRumble
 
         private bool IsCurrentLobby(string lobbyId) => joinedLobby != null && joinedLobby.Id == lobbyId;
 
+        // Answers can overtake each other
+        private bool TakeAnswer(Lobby lobby)
+        {
+            if (!IsCurrentLobby(lobby.Id) || LobbyRoom.IsOutdated(lobby, joinedLobby)) return false;
+
+            joinedLobby = lobby;
+            OnLobbyUpdated?.Invoke(joinedLobby);
+            return true;
+        }
+
         private static bool IsLobbyGone(LobbyExceptionReason reason) =>
             reason is LobbyExceptionReason.LobbyNotFound
                 or LobbyExceptionReason.EntityNotFound
@@ -231,7 +241,8 @@ namespace RistoranteRumble
                     IsPrivate = false,
                     Data = new Dictionary<string, DataObject>
                     {
-                        { LobbyRoom.RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, "") }
+                        { LobbyRoom.RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, "") },
+                        { LobbyRoom.VERSION, new DataObject(DataObject.VisibilityOptions.Member, Version) }
                     }
                 };
 
@@ -312,6 +323,8 @@ namespace RistoranteRumble
                 joinedLobby = await request();
                 Debug.Log($"[LobbyManager] Joined lobby: {joinedLobby.Name}");
                 OnLobbyJoined?.Invoke(joinedLobby);
+                if (!LobbyRoom.HasVersion(joinedLobby, Version))
+                    await LeaveLobby("Your game version is different from the host's. Everyone needs the same one to play together.");
                 return true;
             }
             catch (Exception e)
@@ -386,7 +399,7 @@ namespace RistoranteRumble
                 });
                 if (!IsCurrentLobby(lobbyId)) return;
 
-                joinedLobby = lobby;
+                TakeAnswer(lobby);
                 Debug.Log($"[LobbyManager] Room open for match {playedMatch + 1}");
                 await SetPlayerReady(false);
             }
@@ -491,8 +504,7 @@ namespace RistoranteRumble
                 });
 
                 // Final member list of the match, see MatchPlayerCount
-                if (IsCurrentLobby(lobbyId))
-                    joinedLobby = lobby;
+                TakeAnswer(lobby);
             }
             catch (Exception e)
             {
@@ -508,7 +520,8 @@ namespace RistoranteRumble
         /// </summary>
         public bool TryJoinGameAgain()
         {
-            if (joinedLobby == null || lastRelayCode == null || connectionTry >= settings.connectionTries) return false;
+            if (joinedLobby == null || lastRelayCode == null
+                || !settings.AllowsTry(connectionTry + 1, Time.realtimeSinceStartup - joiningSince)) return false;
 
             connectionTry++;
             Debug.LogWarning($"[LobbyManager] Connecting to the host failed, try {connectionTry} of {settings.connectionTries}");
@@ -519,17 +532,20 @@ namespace RistoranteRumble
         private async Task JoinGame(string status)
         {
             string relayCode = lastRelayCode;
-            LoadingScreenUI.Instance?.Show(status);
+            bool IsWanted() => lastRelayCode == relayCode;
+            LoadingScreenUI.Instance?.Show(status, CancelJoin);
 
             try
             {
                 // The lobby is locked by now, so leaving after one relay error would end the match for this player
-                bool joined = await RelayManager.Instance.JoinRelay(relayCode);
-                for (int attempt = 1; attempt < JOIN_ATTEMPTS && !joined; attempt++)
+                bool joined = await RelayManager.Instance.JoinRelay(relayCode, IsWanted);
+                for (int attempt = 1; attempt < JOIN_ATTEMPTS && !joined && IsWanted()
+                                      && Time.realtimeSinceStartup - joiningSince < settings.connectionTimeLimit; attempt++)
                 {
                     await Task.Delay(JOIN_RETRY_DELAY_MS);
-                    joined = await RelayManager.Instance.JoinRelay(relayCode);
+                    joined = IsWanted() && await RelayManager.Instance.JoinRelay(relayCode, IsWanted);
                 }
+                if (!IsWanted()) return;
 
                 // True only means the transport started. A failed connection ends in SceneController.OnSessionStopped.
                 if (joined && NetworkManager.Singleton.StartClient())
@@ -545,9 +561,16 @@ namespace RistoranteRumble
                 Debug.LogException(e);
             }
 
+            if (!IsWanted()) return;
+
             Debug.LogError("[LobbyManager] Join game failed");
-            LoadingScreenUI.Instance?.Hide();
-            await LeaveLobby("Could not join the game.");
+            SceneController.Instance.ReturnToMenu("Could not join the game.");
+        }
+
+        private void CancelJoin()
+        {
+            lastRelayCode = null;
+            SceneController.Instance.ReturnToMenu();
         }
 
         #endregion
@@ -572,12 +595,7 @@ namespace RistoranteRumble
                 };
 
                 Lobby lobby = await LobbyService.Instance.UpdatePlayerAsync(lobbyId, PlayerId, options);
-                if (IsCurrentLobby(lobbyId))
-                {
-                    joinedLobby = lobby;
-                    OnLobbyUpdated?.Invoke(joinedLobby);
-                }
-
+                TakeAnswer(lobby);
                 Debug.Log($"[LobbyManager] Player ready: {isReady}");
                 return true;
             }

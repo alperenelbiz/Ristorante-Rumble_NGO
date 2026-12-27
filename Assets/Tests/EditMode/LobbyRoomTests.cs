@@ -104,6 +104,21 @@ namespace RistoranteRumble.Tests
         }
 
         [Test]
+        public void RemovedMemberWhoJoinsAgain_HasTheFullTime()
+        {
+            var watch = new LobbyWatch();
+            var gone = Room(2, "", Member(HOST, 2, 0), Member(CLIENT, 1, 1));
+            watch.FindMissingPlayer(gone, 0f, TIMEOUT);
+            Assert.That(watch.FindMissingPlayer(gone, TIMEOUT, TIMEOUT), Is.EqualTo(CLIENT));
+            watch.FindMissingPlayer(Room(2, "", Member(HOST, 2, 0)), TIMEOUT + 1f, TIMEOUT);
+
+            var again = Room(2, "", Member(HOST, 2, 0), new Player(CLIENT));
+            Assert.That(watch.FindMissingPlayer(again, 80f, TIMEOUT), Is.Null, "removed at once");
+            Assert.That(watch.FindMissingPlayer(again, 79f + TIMEOUT, TIMEOUT), Is.Null);
+            Assert.That(watch.FindMissingPlayer(again, 80f + TIMEOUT, TIMEOUT), Is.EqualTo(CLIENT));
+        }
+
+        [Test]
         public void MemberWhoCameBack_StartsAgainAfterTheNextMatch()
         {
             var watch = new LobbyWatch();
@@ -142,6 +157,42 @@ namespace RistoranteRumble.Tests
 
             Assert.That(watch.IsHostSilent(At(901, 2), 901f, TIMEOUT), Is.False, "the first heartbeat");
             Assert.That(watch.IsHostSilent(At(901, 2), 901f + TIMEOUT, TIMEOUT), Is.True);
+        }
+
+        [Test]
+        public void OvertakenAnswer_IsOutdated_ButAHeartbeatIsNot()
+        {
+            var current = new Lobby(version: 5, lastUpdated: START);
+            Assert.That(LobbyRoom.IsOutdated(new Lobby(version: 4, lastUpdated: START), current));
+            Assert.That(LobbyRoom.IsOutdated(new Lobby(version: 5, lastUpdated: START.AddSeconds(15)), current), Is.False);
+            Assert.That(LobbyRoom.IsOutdated(new Lobby(version: 6, lastUpdated: START), current), Is.False);
+        }
+
+        [Test]
+        public void Version_DiffersWithTheBuildAndThePacketSize()
+        {
+            string mine = LobbyRoom.DescribeVersion("0.1.42", 1200);
+            var lobby = new Lobby(data: new Dictionary<string, DataObject>
+            {
+                { LobbyRoom.VERSION, new DataObject(DataObject.VisibilityOptions.Member, mine) }
+            });
+
+            Assert.That(LobbyRoom.HasVersion(lobby, mine));
+            Assert.That(LobbyRoom.HasVersion(lobby, LobbyRoom.DescribeVersion("0.1.43", 1200)), Is.False);
+            Assert.That(LobbyRoom.HasVersion(lobby, LobbyRoom.DescribeVersion("0.1.42", 1400)), Is.False);
+            Assert.That(LobbyRoom.HasVersion(Room(1, ""), mine), Is.False, "a build that did not write it yet");
+        }
+
+        [Test]
+        public void Tries_EndByNumberAndByTime()
+        {
+            var settings = UnityEngine.ScriptableObject.CreateInstance<LobbySettingsSO>();
+            settings.connectionTries = 3;
+            settings.connectionTimeLimit = 35f;
+            Assert.That(settings.AllowsTry(3, 34f));
+            Assert.That(settings.AllowsTry(4, 0f), Is.False);
+            Assert.That(settings.AllowsTry(2, 35f), Is.False);
+            UnityEngine.Object.DestroyImmediate(settings);
         }
 
         [Test]

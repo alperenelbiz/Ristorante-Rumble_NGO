@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 namespace RistoranteRumble
@@ -9,6 +11,9 @@ namespace RistoranteRumble
 
         [SerializeField] private GameObject loadingPanel;
         [SerializeField] private TMP_Text statusText;
+        [SerializeField] private Button cancelButton;
+
+        private Action onCancel;
 
         private void Awake()
         {
@@ -16,6 +21,7 @@ namespace RistoranteRumble
             {
                 Instance = this;
                 DontDestroyOnLoad(gameObject);
+                cancelButton.onClick.AddListener(Cancel);
             }
             else
             {
@@ -29,8 +35,12 @@ namespace RistoranteRumble
                 loadingPanel.SetActive(false);
         }
 
-        public void Show(string status)
+        /// <param name="onCancel">Without it there is no Cancel button.</param>
+        public void Show(string status, Action onCancel = null)
         {
+            this.onCancel = onCancel;
+            cancelButton.gameObject.SetActive(onCancel != null);
+
             if (loadingPanel != null)
                 loadingPanel.SetActive(true);
 
@@ -42,6 +52,12 @@ namespace RistoranteRumble
         {
             if (loadingPanel != null)
                 loadingPanel.SetActive(false);
+        }
+
+        private void Cancel()
+        {
+            cancelButton.gameObject.SetActive(false);
+            onCancel?.Invoke();
         }
     }
 }
