@@ -72,7 +72,7 @@ KARAR: Host-Mode + Unity Relay (kalıcı)
 **Kurallar:**
 - Tüm authoritative logic `IsServer` kontrolü arkasında
 - Client sadece input gönderir (RPC), server state değiştirir
-- Ekonomi ✅, itibar ⬜, hasar ⬜ — hep server-authoritative
+- Ekonomi ✅, itibar ✅, hasar ⬜ — hep server-authoritative
 - Hareket ✅ — client-authoritative (`ClientNetworkTransform`, owner authority)
 - Host advantage minimal: bu casual/arkadaş grubu oyunu, ranked değil
 
@@ -208,7 +208,7 @@ Assets/Scripts/Data/
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
-├── ⬜ ReputationSettingsSO.cs           # İtibar formülleri
+├── ✅ MatchSettingsSO.cs                # İtibar miktarları, kazanma, maç sonu
 ├── ⬜ CombatSettingsSO.cs               # Hasar çarpanları, respawn süresi
 └── ⬜ UpgradeSO.cs                      # Demodan sonra
 
@@ -283,7 +283,12 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
                                      └────────────────────────┘
                                           (round döngüsü)
 
-  RoundEnd ve GameOver enum'da var, oyun akışı henüz girmiyor (⬜ Aşama 4)
+  Gece bitince kazanan varsa → GameOver → (returnDelay) → host oturumu kapatır, herkes menüye döner
+  Boş kalan takım maçı gündüz veya gece ortasında da GameOver'a götürür
+  RoundEnd enum'da var, oyun akışı girmiyor
+
+  Temizlik tek yerde: GameManager.CleanUpPhase. Gündüz biterken DayPhaseCleanup, gece biterken NightPhaseCleanup,
+  ikisi de sadece server'da, bir kez ve state değişmeden hemen önce
 ```
 
 Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür.
@@ -304,7 +309,7 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
 - ✅ `StockManager` ve `ShopManager` (NetworkBehaviour, `Prefabs/Shop/StockAndShop`) — takım stoku, malzeme paketi ve bir gecelik güçlendirme satışı. Güçlendirme geçişle başlar, ertesi sabah biter
 - ⬜ `CombatManager` (NetworkBehaviour) — gece fazı
-- ⬜ `ReputationManager` (NetworkBehaviour) — itibar
+- ✅ `ReputationManager` (NetworkBehaviour) — 100 puanlık ortak itibar
 
 **Manager'ı olmayan sistemler:**
 - ✅ Mutfak: `CookingStation` ve `ServingCounter` kendi durumlarını tutar
@@ -640,7 +645,7 @@ Assets/
 │   │   ├── ✅ TeamManager.cs
 │   │   ├── ✅ LightingManager.cs
 │   │   ├── 🔶 EconomyManager.cs       # Takım parası, sipariş kazancı, dükkan harcaması
-│   │   └── ⬜ ReputationManager.cs
+│   │   └── ✅ ReputationManager.cs
 │   │
 │   ├── Characters/
 │   │   ├── ✅ CharacterBody.cs        # Yürüme/koşma, kıyafet rengi
@@ -837,7 +842,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── CameraManager
 │   │   ├── DayCamera (CinemachineCamera — top down, takımın DayViewpoint noktasında sabit)
 │   │   └── NightCamera (CinemachineCamera — 3rd person, gündüz düşük priority)
-│   └── ⬜ ReputationManager
+│   └── ✅ ReputationManager
 ├── RecipeDatabase
 ├── Directional Light (gündüz warm/bright, gece cool/dark — LightingManager)
 ├── ⬜ Gece spot ışıkları
@@ -871,8 +876,8 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 - Host `Game` sahnesini yükleyince Relay kodu lobiye yazılır ve **lobi kilitlenir**. Maç başladıktan sonra kimse katılamaz.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
 - Geri sayımda oyuncu sayısı 2'nin altına düşerse sayım iptal olur, beklemeye dönülür.
-- Gündüz ve round bitince eller, istasyonlar ve servis tezgahı boşaltılır.
-- Gece bitince round sonu ekranı olmadan doğrudan yeni gündüz başlar.
+- Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
+- Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.
 
 Aşağıdaki akış hedef tasarımdır. ⬜ satırlar henüz kodda yok.
 
@@ -928,7 +933,7 @@ ROUND DÖNGÜSÜ:
 │                   │
 │ [TIMER: 1:00 ▼]  │
 └────────┬─────────┘
-         │ (timer bitti ✅ veya kazanma koşulu ⬜)
+         │ (timer bitti ✅)
          ▼
 ┌──────────────────┐
 │   ROUND SONU     │ ← ~5 saniye ⬜ tamamı hedef (Aşama 4)

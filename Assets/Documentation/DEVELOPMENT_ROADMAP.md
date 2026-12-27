@@ -193,7 +193,7 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | Öldükten sonra bekleme süresi | 2.3 | Kısa başlayıp 2.5'te ayarlamak |
 | Bir gecede çalınabilecek en fazla pay | 3.2 | Kasanın küçük bir yüzdesi. GDD'deki "servis edilen yemek değerine bağlı" kuralı denendikten sonra eklenir |
 | Çalan oyuncu yavaşlar mı? | 3.3 | Evet, savunmaya şans verir |
-| İtibar değişim miktarları | 4.3 | GDD'de sadece "küçük" ve "büyük" yazıyor, sayıya çevrilmeli |
+| İtibar değişim miktarları | 4.3 | Servis +3, kaçan müşteri -2, öldürme +1, ölme -1. 4.6'da ayarlanır |
 | %70'ten sonraki son sürenin uzunluğu | 4.4 | Bir tam round |
 
 ## Riskler
@@ -214,7 +214,7 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 Oyunu durdurmaz. İlgili dosyaya dokunulduğunda yapılır.
 
 - Müşteri sahnesinin yürüme alanı (NavMesh) kaymış bir noktada duruyor. 1.2'de `Game.unity` için yeniden hazırlanır.
-- Gün sonu temizliği hem gündüz bitince hem round bitince çalışıyor. Şu an zararsız, 3.6'da tek yere alınır.
+- Maçtan sonra lobi odasına değil ana menüye dönülüyor. Odaya dönmek için lobinin kilidi, relay kodu ve hazır durumları sıfırlanmalı, gerçek Lobby servisiyle denenmeli.
 - Karakter dokuları repo boyutunun yaklaşık dörtte üçü. 5.4'te küçültülür.
 
 ## Demodan sonra

@@ -57,25 +57,23 @@ namespace RistoranteRumble
         {
             boughtBoosts.OnValueChanged += OnBoughtBoostsChanged;
             if (IsServer)
-                GameEvents.OnGameStateChanged += OnGameStateChanged;
+                GameEvents.OnNightPhaseCleanup += OnNightPhaseCleanup;
         }
 
         public override void OnNetworkDespawn()
         {
             boughtBoosts.OnValueChanged -= OnBoughtBoostsChanged;
-            GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameEvents.OnNightPhaseCleanup -= OnNightPhaseCleanup;
         }
 
         private void OnBoughtBoostsChanged(int prev, int current) => OnBoostsChanged?.Invoke();
 
-        // Not in the day phase cleanup: that also runs right before the night the boosts are for
-        private void OnGameStateChanged(GameState prev, GameState cur)
+        private void OnNightPhaseCleanup()
         {
-            if (cur == GameState.DayPhase && prev != cur)
-                boughtBoosts.Value = 0;
+            boughtBoosts.Value = 0;
         }
 
-        /// <summary>True while the boost works: from the end of the day it was bought on until the next morning.</summary>
+        /// <summary>True while the boost works: from the end of the day it was bought on until the night ends.</summary>
         public bool HasBoost(int teamId, NightBoost boost)
         {
             return IsBought(teamId, boost) && GameManager.Instance != null &&
