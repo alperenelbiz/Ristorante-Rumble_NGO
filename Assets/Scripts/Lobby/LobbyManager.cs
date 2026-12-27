@@ -27,6 +27,7 @@ namespace RistoranteRumble
         private bool isHeartbeating;
         private bool isPolling;
         private string pendingRelayCode;
+        private string lastRelayCode; // of a client, until its second try
         private Task<bool> initTask;
 
         private const string KEY_RELAY_CODE = "RelayJoinCode";
@@ -175,6 +176,7 @@ namespace RistoranteRumble
                         !string.IsNullOrEmpty(relayData.Value))
                     {
                         gameStarted = true;
+                        lastRelayCode = relayData.Value;
                         await JoinGame(relayData.Value);
                     }
                 }
@@ -329,6 +331,7 @@ namespace RistoranteRumble
         {
             joinedLobby = null;
             pendingRelayCode = null;
+            lastRelayCode = null;
             gameStarted = false;
             OnLobbyLeft?.Invoke(reason);
         }
@@ -414,6 +417,21 @@ namespace RistoranteRumble
                 if (IsCurrentLobby(lobbyId))
                     SceneController.Instance.ReturnToMenu("Could not open the game to the lobby.");
             }
+        }
+
+        /// <summary>
+        /// For a client whose connection failed before it reached the game: the lobby is locked, so there is no other
+        /// way back in. Only once, because the host waits 30 seconds and one failed try takes more than 10.
+        /// </summary>
+        public bool TryJoinGameAgain()
+        {
+            if (joinedLobby == null || lastRelayCode == null) return false;
+
+            string relayCode = lastRelayCode;
+            lastRelayCode = null;
+            Debug.LogWarning("[LobbyManager] Connecting to the host failed, trying once more");
+            _ = JoinGame(relayCode);
+            return true;
         }
 
         private async Task JoinGame(string relayCode)

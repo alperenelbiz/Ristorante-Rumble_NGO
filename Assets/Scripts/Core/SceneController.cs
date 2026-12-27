@@ -113,19 +113,23 @@ namespace RistoranteRumble
         {
             // Without a message from the host, NGO describes the event here, which is nothing for a player
             string reason = NetworkManager.Singleton != null ? NetworkManager.Singleton.DisconnectReason : null;
+            Debug.Log($"[SceneController] Session stopped. {reason}");
             if (!wasHost && !string.IsNullOrEmpty(reason) && !reason.StartsWith("[Disconnect Event]"))
                 menuMessage ??= reason;
 
-            StartCoroutine(TearDownSession());
+            StartCoroutine(TearDownSession(!wasHost));
         }
 
-        private IEnumerator TearDownSession()
+        private IEnumerator TearDownSession(bool wasClient)
         {
             yield return null;
 
             if (menuMessage == null)
             {
                 bool wasInGame = SceneManager.GetActiveScene().name == gameSceneName;
+                if (wasClient && !wasInGame && LobbyManager.Instance != null && LobbyManager.Instance.TryJoinGameAgain())
+                    yield break;
+
                 menuMessage = wasInGame ? "Connection to the host was lost." : "Could not connect to the host.";
             }
 
