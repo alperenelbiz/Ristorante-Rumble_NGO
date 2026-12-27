@@ -173,7 +173,7 @@ namespace RistoranteRumble
         {
             if (CarriedMoney.Value <= 0) return;
 
-            EconomyManager.Instance.AddMoney(team, CarriedMoney.Value);
+            EconomyManager.Instance.BringHome(team, CarriedMoney.Value);
             CarriedMoney.Value = 0;
         }
 

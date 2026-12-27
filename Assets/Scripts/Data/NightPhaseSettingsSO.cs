@@ -18,5 +18,7 @@ namespace RistoranteRumble
         [Range(0.1f, 1f)] public float carrySpeedMultiplier = 0.7f;
         [Tooltip("How close a player must walk to a dropped bag to pick it up.")]
         [Min(0f)] public float pickupRadius = 1.2f;
+        [Tooltip("Tells a team as soon as a rival has taken money out of its vault, so that it can chase the thief.")]
+        public bool stealAlarm = true;
     }
 }
