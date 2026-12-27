@@ -13,6 +13,7 @@ namespace RistoranteRumble
     
         [SerializeField] private GameObject mainMenuPanel;
         [SerializeField] private GameObject lobbyBrowserPanel;
+        [SerializeField] private GameObject lobbyRoomPanel;
         [SerializeField] private SettingsUI settings;
 
         [Header("Shared by all menu panels")]
@@ -27,6 +28,11 @@ namespace RistoranteRumble
             quitButton.onClick.AddListener(OnQuitClicked);
         
             ShowMainMenu();
+            if (LobbyManager.Instance.IsInLobby) // back from a match
+            {
+                mainMenuPanel.SetActive(false);
+                lobbyRoomPanel.SetActive(true);
+            }
             ShowStatus(SceneController.Instance.TakeMenuMessage());
         }
 

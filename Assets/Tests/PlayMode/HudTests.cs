@@ -261,7 +261,7 @@ namespace RistoranteRumble.Tests
             Assert.That(Text(screen, "Reputation", "TeamA"), Is.EqualTo($"{ReputationManager.Instance.GetReputation(TeamManager.TEAM_A)}%"));
             Assert.That(Text(screen, "Money", "TeamA"), Is.EqualTo(HudText.Money(550 + price)));
             Assert.That(Text(screen, "Earned", "TeamA"), Is.EqualTo(HudText.Money(price)), "only what customers paid");
-            Assert.That(Text(screen, "Card", "Countdown"), Does.StartWith("The match closes in"));
+            Assert.That(Text(screen, "Card", "Countdown"), Does.StartWith("Back to the room in"));
             Assert.That(Text(screen, "Card", "Countdown"), Does.Not.Contain("host"), "alone in the match");
             Assert.That(Cursor.visible);
 
@@ -286,7 +286,7 @@ namespace RistoranteRumble.Tests
             yield return null;
 
             var line = view.GetComponentsInChildren<TMP_Text>().Single(text => text.name == "Countdown");
-            Assert.That(line.text, Does.StartWith("The match closes in 10 s").And.Contain("for all"));
+            Assert.That(line.text, Does.StartWith("Back to the room in 10 s").And.Contain("for all"));
             Assert.That(!line.isTextTruncated, "fits on the card");
         }
 

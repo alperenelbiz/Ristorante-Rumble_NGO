@@ -1449,6 +1449,7 @@ MonoBehaviour:
   quitButton: {fileID: 1253029100}
   mainMenuPanel: {fileID: 488867991}
   lobbyBrowserPanel: {fileID: 602654765}
+  lobbyRoomPanel: {fileID: 1282192686}
   settings: {fileID: 2203698715514300974}
   canvasGroup: {fileID: 1990000005}
   statusText: {fileID: 1990000003}
@@ -3947,6 +3948,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04c3e17e1213d6f458682af5d3bd38d4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyManager
+  settings: {fileID: 11400000, guid: 7478d80ffacf4088bfd7ae7ee26a8c19, type: 2}
 --- !u!4 &849451768
 Transform:
   m_ObjectHideFlags: 0

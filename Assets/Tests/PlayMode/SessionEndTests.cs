@@ -90,6 +90,30 @@ namespace RistoranteRumble.Tests
 
             yield return AssertMenuSays("The match did not start.");
         }
+
+        [UnityTest]
+        public IEnumerator OnlyAnEndedMatch_ReturnsToTheRoom_UnlessThePlayerLeaves()
+        {
+            Assert.That(controller.WillReturnToRoom, Is.False, "in the match");
+            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            Assert.That(controller.WillReturnToRoom, "after the match");
+
+            bool? toRoom = null;
+            client.OnClientStopped += _ => toRoom = controller.WillReturnToRoom;
+            host.Shutdown();
+            yield return AssertMenuSays("The match is over. The red team won.");
+            Assert.That(toRoom, Is.True, "when the host closed the session");
+            Assert.That(controller.WillReturnToRoom, Is.False, "kept for the next match");
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingAfterTheEnd_GoesToTheMainMenu()
+        {
+            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            controller.ReturnToMenu();
+            Assert.That(controller.WillReturnToRoom, Is.False);
+            yield return AssertMenuSays("The match is over. The red team won.");
+        }
     }
 }
 #endif

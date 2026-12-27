@@ -15,6 +15,8 @@ namespace RistoranteRumble
 
         // Shown by MainMenuUI after the next return to the menu
         private string menuMessage;
+        private bool matchEnded;
+        private bool leaving; // this player ended the session, or it can not go on
 
         private void Awake()
         {
@@ -42,6 +44,7 @@ namespace RistoranteRumble
         // Kept right away: whoever closes the session from now on, this player returns with the result
         private void OnMatchEnded(int winner)
         {
+            matchEnded = true;
             menuMessage = winner switch
             {
                 TeamManager.TEAM_A => "The match is over. The red team won.",
@@ -89,6 +92,7 @@ namespace RistoranteRumble
 
             Debug.Log("[SceneController] Returning to menu...");
             menuMessage = message ?? menuMessage ?? "";
+            leaving = true;
 
             // The clients come back to their menu too, and should read the same
             NetworkManager nm = NetworkManager.Singleton;
@@ -100,12 +104,26 @@ namespace RistoranteRumble
             nm.Shutdown();
         }
 
+        /// <summary>
+        /// Host, after the end of a match: ends the session, and everyone comes back to the lobby room with the result.
+        /// </summary>
+        public void ReturnToRoom()
+        {
+            if (NetworkManager.Singleton == null) return;
+
+            Debug.Log("[SceneController] Returning to the lobby room...");
+            NetworkManager.Singleton.Shutdown();
+        }
+
         public string TakeMenuMessage()
         {
             string message = menuMessage;
             menuMessage = null;
             return message;
         }
+
+        /// <summary>Only after a match that ended. Without its host, or before its end, a session ends in the main menu.</summary>
+        public bool WillReturnToRoom => matchEnded && !leaving;
 
         // Raised for host and client once the session is over: own shutdown, host loss, failed connection.
         // It is also raised while the app quits; the coroutine then never gets its next frame.
@@ -134,7 +152,14 @@ namespace RistoranteRumble
             }
 
             if (LobbyManager.Instance != null)
-                _ = LobbyManager.Instance.LeaveLobby();
+            {
+                if (WillReturnToRoom)
+                    LobbyManager.Instance.ReturnToRoom();
+                else
+                    _ = LobbyManager.Instance.LeaveLobby();
+            }
+            matchEnded = false;
+            leaving = false;
             LoadingScreenUI.Instance?.Hide();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

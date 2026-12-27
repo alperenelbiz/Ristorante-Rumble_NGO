@@ -134,6 +134,43 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator NextMatch_StartsLikeTheFirst()
+        {
+            var restaurant = RestaurantRegistry.GetByTeamId(A);
+            string first = Snapshot();
+            ServeUntil(A, match.reputationToWin);
+            EconomyManager.Instance.AddMoney(B, 500);
+            StockManager.Instance.Add(A, 0, 7);
+            ShopManager.Instance.TryBuy(B, RecipeDatabase.Instance.IngredientCount);
+            Order(B);
+            yield return EndRound();
+            Assert.That(Snapshot(), Is.Not.EqualTo(first), "nothing happened in the first match");
+            Game.DebugForceState(GameState.GameOver);
+
+            yield return Stop();
+            yield return StartHost("Assets/Scenes/Game.unity");
+            Assert.That(State, Is.EqualTo(GameState.WaitingForPlayers));
+            Game.DebugForceState(GameState.DayPhase);
+
+            Assert.That(restaurant == null, "the old restaurant is still there");
+            Assert.That(Snapshot(), Is.EqualTo(first));
+        }
+
+        private static string Snapshot()
+        {
+            var text = new System.Text.StringBuilder(
+                $"round {Game.CurrentRound.Value}, last chance {Game.LastChanceTeam.Value}, winner {Game.Winner.Value}, restaurants {RestaurantRegistry.All.Count}");
+            foreach (int team in new[] { A, B })
+            {
+                text.Append($" | reputation {Reputation(team)}, money {EconomyManager.Instance.GetMoney(team)}, earned {EconomyManager.Instance.GetEarnedByDay(team)}, stock");
+                for (int i = 0; i < RecipeDatabase.Instance.IngredientCount; i++)
+                    text.Append($" {StockManager.Instance.GetStock(team, i)}");
+                text.Append($", boosts {ShopManager.Instance.IsBought(team, NightBoost.ExtraHealth)} {ShopManager.Instance.IsBought(team, NightBoost.FastShoes)}");
+            }
+            return text.ToString();
+        }
+
+        [UnityTest]
         public IEnumerator AfterTheMatch_TheSessionClosesAndTheMenuKnowsTheResult()
         {
             match.returnDelay = 0.5f;

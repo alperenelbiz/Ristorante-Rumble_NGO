@@ -22,7 +22,7 @@ namespace RistoranteRumble
         [Header("End")]
         [Tooltip("When everyone in a team has left, the other team wins after this many seconds.")]
         [Min(0f)] public float emptyTeamTimeout = 20f;
-        [Tooltip("Seconds between the end of the match and the return to the menu.")]
+        [Tooltip("Seconds between the end of the match and the return to the lobby room.")]
         [Min(1f)] public float returnDelay = 10f;
     }
 }

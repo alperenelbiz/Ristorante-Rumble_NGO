@@ -368,9 +368,9 @@ namespace RistoranteRumble
             GameEvents.PhaseTimerUpdated(localTimer);
             SyncTimerThrottled();
 
-            // Ends the session for everyone: each computer goes back to its menu when the host is gone
+            // Ends the session for everyone: each computer goes back to the lobby room by itself
             if (localTimer <= 0f && SceneController.Instance != null)
-                SceneController.Instance.ReturnToMenu();
+                SceneController.Instance.ReturnToRoom();
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
