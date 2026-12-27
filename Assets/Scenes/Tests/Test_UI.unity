@@ -1964,6 +1964,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bce6617b3723c96469659ba81e4cec52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CookingProgressUI
+  style: {fileID: 11400000, guid: a4189a1c0f4574b269bc6afa4bb7a553, type: 2}
   station: {fileID: 1558452331}
   progressPanel: {fileID: 753091641}
   progressFill: {fileID: 1236041832}

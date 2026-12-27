@@ -6,6 +6,7 @@ namespace RistoranteRumble
 {
     public class CookingProgressUI : MonoBehaviour
     {
+        [SerializeField] private HudStyleSO style;
         [SerializeField] private CookingStation station;
         [SerializeField] private GameObject progressPanel;
         [SerializeField] private Image progressFill;
@@ -13,6 +14,7 @@ namespace RistoranteRumble
 
         // W10 — cached camera
         private Camera cachedCamera;
+        private Shown<(CookingStatus, int)> shown;
 
         private void Start()
         {
@@ -33,26 +35,25 @@ namespace RistoranteRumble
 
             progressFill.fillAmount = state.CookProgress;
 
-            switch (state.Status)
-            {
-                case CookingStatus.Cooking:
-                    progressFill.color = Color.yellow;
-                    var recipe = RecipeDatabase.Instance.GetRecipe(state.RecipeIndex);
-                    statusText.text = recipe != null ? recipe.recipeName : "Cooking...";
-                    break;
-                case CookingStatus.Done:
-                    progressFill.color = Color.green;
-                    statusText.text = "Ready!";
-                    break;
-                case CookingStatus.Burned:
-                    progressFill.color = Color.red;
-                    statusText.text = "Burned!";
-                    break;
-            }
+            if (shown.Changes((state.Status, state.RecipeIndex)))
+                Describe(state);
 
             // Billboard — face camera
             if (cachedCamera != null)
                 transform.forward = cachedCamera.transform.forward;
+        }
+
+        private void Describe(CookingStationData state)
+        {
+            var recipe = RecipeDatabase.Instance.GetRecipe(state.RecipeIndex);
+            (HudColor color, string text) = state.Status switch
+            {
+                CookingStatus.Done => (HudColor.Good, "Ready!"),
+                CookingStatus.Burned => (HudColor.Danger, "Burned!"),
+                _ => (HudColor.Money, recipe != null ? recipe.recipeName : "Cooking...")
+            };
+            progressFill.color = style.GetColor(color);
+            statusText.text = text;
         }
     }
 }
