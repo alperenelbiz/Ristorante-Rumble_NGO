@@ -211,6 +211,25 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Hint_StaysAwayFromTheBannerAndTheVaultHint()
+        {
+            var hints = Hud<HintsUI>();
+            var banner = Hud<MatchHud>().GetComponentInChildren<BannerView>();
+            yield return Enter(GameState.NightPhase);
+            Assert.That(hints.Shown, Is.EqualTo(HintId.Steal));
+            Assert.That(Text(hints, "Hint", "Text"), Is.Null, "below the banner");
+
+            banner.Hide();
+            yield return null;
+            Assert.That(Text(hints, "Hint", "Text"), Is.Not.Null, "after the banner");
+
+            MoveTo(RestaurantRegistry.GetByTeamId(TeamManager.TEAM_B).Vault.position + Vector3.back);
+            yield return null;
+            Assert.That(Text(hints, "Hint", "Text"), Is.Null, "at the vault");
+            Assert.That(Text(Hud<NightHud>(), "Panel", "Action"), Is.EqualTo("Hold E to take the money"));
+        }
+
+        [UnityTest]
         public IEnumerator Hud_NeverTakesAClickFromTheScreenBelow()
         {
             var blocking = new Component[] { Hud<MatchHud>(), Hud<NightHud>() }

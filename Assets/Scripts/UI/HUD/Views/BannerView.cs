@@ -10,7 +10,14 @@ namespace RistoranteRumble
         [SerializeField] private TMP_Text title;
         [SerializeField] private TMP_Text task;
 
+        private static BannerView current;
+
+        /// <summary>True while a banner covers the middle of the screen.</summary>
+        public static bool IsShowing => current != null && current.IsVisible;
+
         public bool IsVisible => fading.IsVisible;
+
+        private void OnEnable() => current = this;
 
         public void Show(string titleText, string taskText, float seconds)
         {
