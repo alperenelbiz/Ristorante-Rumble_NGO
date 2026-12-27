@@ -11,10 +11,8 @@ namespace RistoranteRumble.Tests
 {
     public class HintTests
     {
-        private const string TEST_PREFIX = "HintTests.";
         private const int PIZZA = 0;
 
-        private GameOptionsSO options;
         private HintsUI hints;
         private Restaurant own;
         private Restaurant rival;
@@ -22,10 +20,7 @@ namespace RistoranteRumble.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            options = AssetDatabase.LoadAssetAtPath<GameOptionsSO>("Assets/Data/Settings/GameOptions.asset");
-            PlayerPrefs.DeleteKey(TEST_PREFIX + "HintsDone");
             yield return StartHost("Assets/Scenes/Game.unity");
-            GameSettings.Load(options, TEST_PREFIX);
 
             Object.FindFirstObjectByType<CustomerSpawner>().StopAllCoroutines();
             TeamManager.Instance.AssignPlayerToTeam(NetworkManager.ServerClientId, TeamManager.TEAM_A);
@@ -37,12 +32,7 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTearDown]
-        public IEnumerator TearDown()
-        {
-            yield return Stop();
-            PlayerPrefs.DeleteKey(TEST_PREFIX + "HintsDone");
-            GameSettings.Load(options);
-        }
+        public IEnumerator TearDown() => Stop();
 
         private static IEnumerator Frames()
         {

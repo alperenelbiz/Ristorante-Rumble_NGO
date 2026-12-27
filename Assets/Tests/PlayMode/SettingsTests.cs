@@ -12,38 +12,23 @@ namespace RistoranteRumble.Tests
 {
     public class SettingsTests
     {
-        private const string TEST_PREFIX = "SettingsTests.";
         private const BindingFlags PRIVATE = BindingFlags.Instance | BindingFlags.NonPublic;
 
         private GameOptionsSO options;
         private PauseMenuUI menu;
         private InputActionMap controls;
 
-        // Never the real keys: they belong to whoever plays on this computer
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             options = AssetDatabase.LoadAssetAtPath<GameOptionsSO>("Assets/Data/Settings/GameOptions.asset");
-            DeleteTestKeys();
             yield return StartHost("Assets/Scenes/Game.unity");
-            GameSettings.Load(options, TEST_PREFIX);
             menu = Object.FindFirstObjectByType<PauseMenuUI>();
             controls = InputSystem.actions.FindActionMap("Player");
         }
 
         [UnityTearDown]
-        public IEnumerator TearDown()
-        {
-            yield return Stop();
-            DeleteTestKeys();
-            GameSettings.Load(options);
-        }
-
-        private static void DeleteTestKeys()
-        {
-            foreach (string key in new[] { "MasterVolume", "MusicVolume", "EffectsVolume", "LookSensitivity", "InvertLook", "VSync", "Quality", "HintsDone" })
-                PlayerPrefs.DeleteKey(TEST_PREFIX + key);
-        }
+        public IEnumerator TearDown() => Stop();
 
         private static float Yaw(PlayerMovement movement) => (float)typeof(PlayerMovement).GetField("yaw", PRIVATE).GetValue(movement);
         private static float Pitch(PlayerMovement movement) => (float)typeof(PlayerMovement).GetField("pitch", PRIVATE).GetValue(movement);
@@ -82,7 +67,7 @@ namespace RistoranteRumble.Tests
             GameSettings.Quality = 0;
             GameSettings.SetHintDone(HintId.Serve);
 
-            GameSettings.Load(options, TEST_PREFIX);
+            ReloadSettings();
 
             Assert.That(GameSettings.MasterVolume, Is.EqualTo(0.3f));
             Assert.That(GameSettings.MusicVolume, Is.Zero);

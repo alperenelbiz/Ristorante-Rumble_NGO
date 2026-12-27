@@ -15,7 +15,7 @@ MonoBehaviour:
   menuMusic: {fileID: 8300000, guid: a309da83e73b4479bbafa1694be0ce4e, type: 3}
   dayMusic: {fileID: 8300000, guid: 17742aed00d2947f4b7be99ce934c558, type: 3}
   nightMusic: {fileID: 8300000, guid: e19192837ca554ac687916cf4cb2c84f, type: 3}
-  musicVolume: 0.5
+  musicVolume: 0.9
   musicCrossfade: 1.5
   tickFromSeconds: 10
   stepLength: 1.9
