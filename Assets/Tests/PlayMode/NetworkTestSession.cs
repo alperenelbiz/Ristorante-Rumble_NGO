@@ -75,6 +75,10 @@ namespace RistoranteRumble.Tests
             ReloadSettings();
         }
 
+        /// <summary>Every notice is shown at once, for tests that act faster than a player can read.</summary>
+        public static void DoNotQueueNotices() => typeof(NoticeUI)
+            .GetField("minDuration", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(NoticeUI.Instance, 0f);
+
         /// <summary>What a restart of the game does.</summary>
         public static void ReloadSettings() =>
             GameSettings.Load(AssetDatabase.LoadAssetAtPath<GameOptionsSO>("Assets/Data/Settings/GameOptions.asset"), SETTINGS_PREFIX);
