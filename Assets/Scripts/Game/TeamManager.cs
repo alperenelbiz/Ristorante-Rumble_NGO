@@ -12,6 +12,7 @@ namespace RistoranteRumble
 
         private NetworkList<ulong> teamAPlayers;
         private NetworkList<ulong> teamBPlayers;
+        private readonly bool[] abandoned = new bool[2]; // server only
 
         // W9 — stored delegates for proper unsub
         private NetworkList<ulong>.OnListChangedDelegate onTeamAChanged;
@@ -71,6 +72,7 @@ namespace RistoranteRumble
             if (!IsServer) return;
 
             RemoveFromAllTeams(clientId);
+            abandoned[team] = false;
 
             if (team == TEAM_A)
                 teamAPlayers.Add(clientId);
@@ -83,8 +85,17 @@ namespace RistoranteRumble
         public void RemovePlayer(ulong clientId)
         {
             if (!IsServer) return;
+
+            int team = GetPlayerTeam(clientId);
             RemoveFromAllTeams(clientId);
+            if (team >= 0)
+                abandoned[team] = GetTeamCount(team) == 0;
         }
+
+        /// <summary>Server only: everyone in this team left the game. False for a team that never had players.</summary>
+        public bool IsAbandoned(int team) => abandoned[team];
+
+        public static int OtherTeam(int team) => team == TEAM_A ? TEAM_B : TEAM_A;
 
         private void RemoveFromAllTeams(ulong clientId)
         {
