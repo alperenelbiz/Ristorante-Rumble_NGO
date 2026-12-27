@@ -239,8 +239,10 @@ namespace RistoranteRumble.Tests
         {
             var screen = Hud<MatchEndScreen>();
             yield return Enter(GameState.DayPhase);
-            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 300);
-            GameEvents.ReputationChanged(74, 26);
+            var order = new OrderData { RecipeIndex = 0 };
+            int price = RecipeDatabase.Instance.GetRecipe(order.RecipeIndex).sellPrice;
+            GameEvents.OrderCompleted(TeamManager.TEAM_A, order);
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 300); // for example loot that comes back late
 
             yield return Enter(GameState.NightPhase);
             EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 50);
@@ -248,17 +250,62 @@ namespace RistoranteRumble.Tests
             Assert.That(!Cursor.visible, "at night");
             Assert.That(Text(screen, "Ribbon", "Title"), Is.Null, "before the end");
 
-            // The real reputation is even, so the money decides
             yield return Enter(GameState.GameOver);
             Assert.That(Text(screen, "Ribbon", "Title"), Is.EqualTo("YOU WIN!"));
-            Assert.That(Text(screen, "Reputation", "TeamA"), Is.EqualTo("74%"));
-            Assert.That(Text(screen, "Money", "TeamA"), Is.EqualTo("$550"));
-            Assert.That(Text(screen, "Earned", "TeamA"), Is.EqualTo("$300"), "money of the night does not count");
+            Assert.That(Text(screen, "Reputation", "TeamA"), Is.EqualTo($"{ReputationManager.Instance.GetReputation(TeamManager.TEAM_A)}%"));
+            Assert.That(Text(screen, "Money", "TeamA"), Is.EqualTo(HudText.Money(550 + price)));
+            Assert.That(Text(screen, "Earned", "TeamA"), Is.EqualTo(HudText.Money(price)), "only what customers paid");
             Assert.That(Text(screen, "Card", "Countdown"), Does.StartWith("The match closes in"));
+            Assert.That(Text(screen, "Card", "Countdown"), Does.Not.Contain("host"), "alone in the match");
             Assert.That(Cursor.visible);
+
+            // On a client the last numbers can come after the end of the match
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 25);
+            GameEvents.OrderCompleted(TeamManager.TEAM_B, order);
+            yield return null;
+            Assert.That(Text(screen, "Money", "TeamA"), Is.EqualTo(HudText.Money(575 + price)));
+            Assert.That(Text(screen, "Earned", "TeamB"), Is.EqualTo(HudText.Money(price)));
+            Assert.That(Text(screen, "Reputation", "TeamB"), Is.EqualTo($"{ReputationManager.Instance.GetReputation(TeamManager.TEAM_B)}%"));
 
             yield return Enter(GameState.DayPhase);
             Assert.That(Text(screen, "Ribbon", "Title"), Is.Null, "in the next match");
+        }
+
+        [UnityTest]
+        public IEnumerator MatchEnd_TellsTheHostThatLeavingEndsItForAll()
+        {
+            var view = Hud<MatchEndScreen>().GetComponent<MatchEndView>();
+            view.Show(TeamManager.TEAM_A, TeamManager.TEAM_A, 7);
+            view.ShowCountdown(10f, true);
+            yield return null;
+
+            var line = view.GetComponentsInChildren<TMP_Text>().Single(text => text.name == "Countdown");
+            Assert.That(line.text, Does.StartWith("The match closes in 10 s").And.Contain("for all"));
+            Assert.That(!line.isTextTruncated, "fits on the card");
+        }
+
+        [UnityTest]
+        public IEnumerator Night_OnlyBuildsATextWhenItsValueChanges()
+        {
+            const string MARK = "unchanged";
+            var hud = Hud<NightHud>();
+            var health = Player.GetComponent<PlayerHealth>();
+            yield return Enter(GameState.NightPhase);
+            Player.GetComponent<PlayerHeist>().CarriedMoney.Value = 50;
+            yield return null;
+
+            var texts = hud.GetComponentsInChildren<TMP_Text>().Where(text => text.name is "Money" or "Value" or "Count").ToArray();
+            Assert.That(texts, Has.Length.GreaterThanOrEqualTo(4));
+            foreach (var text in texts) text.text = MARK;
+            yield return null;
+            foreach (var text in texts) Assert.That(text.text, Is.EqualTo(MARK), text.transform.parent.name);
+
+            health.TakeDamage(health.MaxHealth, 1);
+            yield return null;
+            var killer = hud.GetComponentsInChildren<TMP_Text>().Single(text => text.name == "Killer");
+            killer.text = MARK;
+            yield return null;
+            Assert.That(killer.text, Is.EqualTo(MARK));
         }
 
         [UnityTest]

@@ -31,6 +31,8 @@ namespace RistoranteRumble
         private int shownHealth = -1;
         private int shownBoosts = -1;
         private PlayerCombat combat;
+        private Shown<(ulong, int)> shownKiller;
+        private string killerName;
 
         private void Awake()
         {
@@ -117,10 +119,18 @@ namespace RistoranteRumble
             SetAmmo(weapon.Ammo, weapon.MagazineSize, weapon.IsReloading);
 
             if (life.IsDead)
-                SetDead(life.KilledBy == ulong.MaxValue ? null
-                    : HudText.Player(life.KilledBy, TeamManager.Instance.GetPlayerTeam(life.KilledBy)), life.RespawnsIn);
+                SetDead(NameOf(life.KilledBy), life.RespawnsIn);
             else
                 SetAlive();
+        }
+
+        private string NameOf(ulong killer)
+        {
+            if (killer == ulong.MaxValue) return null;
+
+            int team = TeamManager.Instance.GetPlayerTeam(killer);
+            if (shownKiller.Changes((killer, team))) killerName = HudText.Player(killer, team);
+            return killerName;
         }
 
         private void ShowVaultHint(PlayerHeist heist, int team)

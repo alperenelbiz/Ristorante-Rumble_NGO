@@ -20,6 +20,8 @@ namespace RistoranteRumble
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<int> teamAEarnedByDay = new();
+        private readonly NetworkVariable<int> teamBEarnedByDay = new();
         private readonly NetworkVariable<int> teamAStealable = new();
         private readonly NetworkVariable<int> teamBStealable = new();
         private readonly int[] nightLimit = new int[2]; // server only
@@ -68,8 +70,15 @@ namespace RistoranteRumble
         // Raised once per order, by the restaurant that served it
         private void OnOrderCompleted(int teamId, OrderData order)
         {
-            AddMoney(teamId, RecipeDatabase.Instance.GetRecipe(order.RecipeIndex).sellPrice);
+            int price = RecipeDatabase.Instance.GetRecipe(order.RecipeIndex).sellPrice;
+            AddMoney(teamId, price);
+            EarnedByDay(teamId).Value += price;
         }
+
+        private NetworkVariable<int> EarnedByDay(int teamId) => teamId == TeamManager.TEAM_A ? teamAEarnedByDay : teamBEarnedByDay;
+
+        /// <summary>What customers have paid this team in the whole match, stolen or spent money included.</summary>
+        public int GetEarnedByDay(int teamId) => EarnedByDay(teamId).Value;
 
         // Returns null for anything but a real team: GetPlayerTeam gives -1 for a player without one
         private NetworkVariable<int> GetTeamMoney(int teamId)
