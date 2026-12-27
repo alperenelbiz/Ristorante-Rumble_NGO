@@ -199,7 +199,7 @@ def kiosk(p, w, h, d):
                 brick(p, 'WoodDark', (x + k * (width - .3) / 4, 1.56, -deep / 2), (.035, .90, .07))
             brick(p, 'WoodDark', (x, 1.70, -deep / 2), (width - .3, .035, .07))
         p.box('WoodLight', (0, 1.08, -deep / 2 - .04), (long, .08, .24), .025)
-        stripes_awning(p, long - .1, round(long / .45) | 1, .42, .16, h - .16, -deep / 2)
+        stripes_awning(p, long - .1, round(long / .45) | 1, .42, .16, h - .16, -deep / 2, plain=True)
 
 
 def fountain(p, w, h, d):
@@ -234,7 +234,7 @@ def stall(p, w, h, d):
         p.at(rot=(0, yaw, 0))
         for i, x in enumerate(xs):
             brick(p, 'Teal' if i % 2 else 'Linen', (x, .44, -d / 2 + .07), (width - .02, .72, .04))
-        stripes_awning(p, w + .1, 9, .56, .24, h, 0)
+        stripes_awning(p, w + .1, 9, .56, .24, h, 0, plain=True)
         p.box('Wood', (-.72, .96, -.27), (.70, .12, .36), .02)
         for i in range(3):
             tomato(p, (-.94 + i * .22, 1.08, -.27), .11, i * 50, 8, 5)
@@ -244,7 +244,7 @@ def stall(p, w, h, d):
 
 def paving():
     """The ground of the streets and the plaza. Lies just above the plain ground of the scene."""
-    p = Piece('Paving', ground=False)
+    p = Piece('Paving', ground=False, underside=False)
     p.middle = (0, 0, 0)
     houses = [((-12, -5), (12, 19)), ((-5, 10), (6, 19))]
     flat = lambda x0, x1, z0, z1, y, part: p.add([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), ((x0 + x1) / 2, y - .1, (z0 + z1) / 2)],
