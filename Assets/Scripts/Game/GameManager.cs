@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -186,22 +188,28 @@ namespace RistoranteRumble
         private void FillEmptyTeam(int team)
         {
             int other = TeamManager.OtherTeam(team);
-            if (TeamManager.Instance.GetTeamCount(team) > 0 || TeamManager.Instance.GetTeamCount(other) < 2) return;
+            if (TeamManager.Instance.GetTeamCount(team) > 0) return;
 
-            ulong player = TeamManager.Instance.GetLastJoined(other);
-            PlayerSpawnManager.Instance.MoveToTeam(player, team);
-            PlayerMovedRpc(player, team);
+            var moved = new List<ulong>();
+            while (TeamManager.Instance.GetTeamCount(other) - TeamManager.Instance.GetTeamCount(team) > 1)
+            {
+                ulong player = TeamManager.Instance.GetLastJoined(other);
+                PlayerSpawnManager.Instance.MoveToTeam(player, team);
+                moved.Add(player);
+            }
+            if (moved.Count > 0)
+                PlayersMovedRpc(moved.ToArray(), team);
         }
 
         [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
-        private void PlayerMovedRpc(ulong clientId, int team)
+        private void PlayersMovedRpc(ulong[] clientIds, int team)
         {
             if (NoticeUI.Instance == null) return;
 
             string teamName = team == TeamManager.TEAM_A ? "red" : "blue";
-            NoticeUI.Instance.Show(clientId == NetworkManager.LocalClientId
+            NoticeUI.Instance.Show(clientIds.Contains(NetworkManager.LocalClientId)
                 ? $"The {teamName} team was empty, so you play for it now"
-                : $"The {teamName} team was empty, so a player moved there");
+                : $"The {teamName} team was empty, so {(clientIds.Length == 1 ? "a player" : $"{clientIds.Length} players")} moved there");
         }
 
         private bool CanStartWith(int players) =>
