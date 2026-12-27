@@ -13,6 +13,7 @@ namespace RistoranteRumble
     
         [SerializeField] private GameObject mainMenuPanel;
         [SerializeField] private GameObject lobbyBrowserPanel;
+        [SerializeField] private SettingsUI settings;
 
         [Header("Shared by all menu panels")]
         [SerializeField] private CanvasGroup canvasGroup;
@@ -63,7 +64,7 @@ namespace RistoranteRumble
     
         private void OnSettingsClicked()
         {
-            // TODO: Settings panel
+            settings.Open();
         }
     
         private void OnQuitClicked()

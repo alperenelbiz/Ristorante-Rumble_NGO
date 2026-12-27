@@ -1,0 +1,136 @@
+#if UNITY_EDITOR
+using System.Collections;
+using NUnit.Framework;
+using Unity.Netcode;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+using static RistoranteRumble.Tests.NetworkTestSession;
+
+namespace RistoranteRumble.Tests
+{
+    public class HintTests
+    {
+        private const int PIZZA = 0;
+
+        private HintsUI hints;
+        private Restaurant own;
+        private Restaurant rival;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            yield return StartHost("Assets/Scenes/Game.unity");
+
+            Object.FindFirstObjectByType<CustomerSpawner>().StopAllCoroutines();
+            TeamManager.Instance.AssignPlayerToTeam(NetworkManager.ServerClientId, TeamManager.TEAM_A);
+            own = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_A);
+            rival = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_B);
+            hints = Object.FindFirstObjectByType<HintsUI>();
+            GameManager.Instance.DebugForceState(GameState.DayPhase);
+            yield return Frames();
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown() => Stop();
+
+        private static IEnumerator Frames()
+        {
+            for (int i = 0; i < 3; i++) yield return null;
+        }
+
+        private NetworkObject SpawnCustomer()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Customer/Customer.prefab");
+            var customer = Object.Instantiate(prefab, own.transform.position + new Vector3(3f, 0f, 6f), Quaternion.identity).GetComponent<NetworkObject>();
+            customer.Spawn();
+            customer.GetComponent<CustomerAgent>().StopAllCoroutines();
+            return customer;
+        }
+
+        [UnityTest]
+        public IEnumerator Day_LeadsFromTheStationToTheCustomerAndThenStaysQuiet()
+        {
+            Assert.That(hints.Shown, Is.Null, "nobody has ordered");
+
+            var customer = SpawnCustomer();
+            own.TryCreateOrder(customer.NetworkObjectId, PIZZA, 60f);
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.Cook));
+
+            // A team mate cooks: this player has still not learned it
+            var oven = System.Array.Find(own.CookingStations, s => s.StationType == RecipeDatabase.Instance.GetRecipe(PIZZA).requiredStation);
+            oven.StartCooking(PIZZA);
+            yield return Frames();
+            Assert.That(!GameSettings.IsHintDone(HintId.Cook), "a team mate cooked");
+            oven.ClearStation();
+
+            MoveTo(oven.transform.position + Vector3.back);
+            RecipeSelectUI.Instance.Open(oven, Player);
+            yield return Frames();
+            Assert.That(hints.Shown, Is.Null, "recipe list open");
+            typeof(RecipeSelectUI).GetMethod("OnRecipeSelected", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(RecipeSelectUI.Instance, new object[] { PIZZA });
+            yield return Frames();
+            Assert.That(GameSettings.IsHintDone(HintId.Cook), "cooked");
+
+            oven.enabled = false; // or it would burn at once
+            oven.StationState.Value = new CookingStationData { StationId = oven.StationId, RecipeIndex = PIZZA, Status = CookingStatus.Done };
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.TakeDish));
+
+            Player.CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Dish, ItemIndex = PIZZA };
+            yield return Frames();
+            Assert.That(GameSettings.IsHintDone(HintId.TakeDish), "took");
+            Assert.That(hints.Shown, Is.EqualTo(HintId.Serve));
+
+            // On the counter is not served
+            Player.CarriedItem.Value = CarriedItemData.Empty;
+            yield return Frames();
+            Assert.That(!GameSettings.IsHintDone(HintId.Serve), "put away");
+
+            yield return new WaitForSecondsRealtime(0.4f);
+            Player.CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Dish, ItemIndex = PIZZA };
+            yield return Frames();
+            MoveTo(customer.transform.position + Vector3.back);
+            Send("ServeCustomerRpc", customer.NetworkObjectId);
+            yield return Frames();
+            Assert.That(GameSettings.IsHintDone(HintId.Serve), "served");
+
+            own.TryCreateOrder(customer.NetworkObjectId, PIZZA, 60f);
+            yield return Frames();
+            Assert.That(hints.Shown, Is.Null, "everything is known");
+
+            GameSettings.ResetHints();
+            yield return Frames();
+            Assert.That(hints.Shown, Is.Not.Null, "after a reset");
+        }
+
+        [UnityTest]
+        public IEnumerator Night_LeadsToTheRivalsVaultAndBack()
+        {
+            var thief = Player.GetComponent<PlayerHeist>();
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.Steal));
+
+            thief.CarriedMoney.Value = 40;
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.BringHome));
+
+            thief.CarriedMoney.Value = 0; // lost it
+            yield return Frames();
+            Assert.That(!GameSettings.IsHintDone(HintId.BringHome), "lost");
+            Assert.That(hints.Shown, Is.Null, "stealing is known");
+
+            yield return new WaitForSecondsRealtime(0.4f);
+            thief.CarriedMoney.Value = 40;
+            yield return Frames();
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 40);
+            thief.CarriedMoney.Value = 0;
+            yield return Frames();
+            Assert.That(GameSettings.IsHintDone(HintId.BringHome), "brought home");
+        }
+    }
+}
+#endif

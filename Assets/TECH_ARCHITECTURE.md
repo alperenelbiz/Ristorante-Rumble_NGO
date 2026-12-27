@@ -256,6 +256,9 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
+| Her sesin klipleri, seviyesi, duyulma mesafesi, aynı anda kaç tane çalacağı, adım uzunluğu, müzik geçişi | `Settings/AudioLibrary` |
+| Ayarlar ekranının varsayılanları, hassasiyet sınırları, kalite seçenekleri | `Settings/GameOptions` |
+| İlk oyun ipuçlarının metinleri | `Settings/HintSettings` |
 | Gecelik çalınma sınırı, bir seferde alınan pay, alma süresi, taşırken hız, çanta toplama mesafesi | `Settings/NightPhaseSettings` |
 
 - **Yeni tarif veya malzeme:** Project penceresinde Create > RistoranteRumble ile asset oluştur, `Game.unity` içindeki `RecipeDatabase` listesine ekle. Malzemenin mutfakta alınabilmesi için bir `IngredientSource` da gerekir.
@@ -686,6 +689,16 @@ Assets/
 │   │   ├── ✅ CustomerAgent.cs        # NPC AI + NavMesh
 │   │   └── ⬜ FakeCustomerSystem.cs   # Demodan sonra
 │   │
+│   ├── Audio/                         # Hiçbir kurala karar vermez, sadece dinler
+│   │   ├── ✅ AudioManager.cs         # Kaynak havuzu, aynı anda çalma sınırı, müzik geçişi, oyuncudaki dinleyici
+│   │   ├── ✅ GameSounds.cs           # Faz, süre, para, sipariş, istasyon ve buton sesleri
+│   │   ├── ✅ PlayerSounds.cs         # Adım, al/bırak, para alma; atış, can ve şarjör için metotlar
+│   │   └── ✅ CustomerSounds.cs       # Servis edildi, kızıp gitti
+│   │
+│   ├── Settings/
+│   │   ├── ✅ GameSettings.cs         # Oyuncunun ayarları, PlayerPrefs'te "Settings." ile başlar
+│   │   └── ✅ GameSettingsLoader.cs
+│   │
 │   ├── DayPhase/                      # Gündüz fazı sistemleri
 │   │   ├── ✅ CookingStation.cs
 │   │   ├── ✅ ServingCounter.cs
@@ -709,9 +722,12 @@ Assets/
 │   │   ├── ✅ LobbyItemUI.cs
 │   │   ├── ✅ LoadingScreenUI.cs
 │   │   ├── ✅ NetworkManagerUI.cs     # Debug UI
+│   │   ├── ✅ SettingsUI.cs           # Ayarlar ekranı, menüde ve oyunda aynı prefab
+│   │   ├── ✅ PauseMenuUI.cs          # Esc: maç sürer, "Player" input map'i kapanır
 │   │   ├── HUD/
 │   │   │   ├── ✅ DayPhaseHUD.cs      # Para, süre, eldeki eşya
 │   │   │   ├── ✅ RecipeSelectUI.cs   # Tarif seçim paneli
+│   │   │   ├── ✅ HintsUI.cs          # İlk oyun ipuçları, metinler HintSettings'te
 │   │   │   ├── ✅ MatchHud.cs         # Faz, itibar, son şans, faz duyurusu
 │   │   │   ├── ✅ NightHud.cs         # Para ve kasa ipucu bağlı, can ve silah savaşla bağlanır
 │   │   │   ├── ✅ MatchEndScreen.cs   # Sonuç, birkaç sayı, menüye dönüş
@@ -738,10 +754,9 @@ Assets/
 │   ├── Animations/
 │   └── VFX/
 │
-├── ⬜ Audio/
-│   ├── Music/
-│   ├── SFX/
-│   └── UI/
+├── ✅ Audio/                         # Hepsini `tools/make_sounds.py` üretir, elle değiştirilmez
+│   ├── Music/                         # Menü, gündüz, gece döngüleri
+│   └── SFX/
 │
 ├── ✅ InputSystem_Actions.inputactions # Tüm input map'ler
 │
