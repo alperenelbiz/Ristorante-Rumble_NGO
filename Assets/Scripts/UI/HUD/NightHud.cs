@@ -31,6 +31,7 @@ namespace RistoranteRumble
         private int shownHealth = -1;
         private int shownBoosts = -1;
         private PlayerCombat combat;
+        private PlayerHealth life;
         private Shown<(ulong, int)> shownKiller;
         private string killerName;
 
@@ -51,14 +52,17 @@ namespace RistoranteRumble
         private void OnDisable()
         {
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
-            Follow(null);
+            Follow(null, null);
         }
 
-        private void Follow(PlayerCombat player)
+        private void Follow(PlayerHealth newLife, PlayerCombat newCombat)
         {
             if (combat != null) combat.OnHitConfirmed -= ShowHitMarker;
-            combat = player;
+            if (life != null) life.OnHurt -= ShowDamage;
+            combat = newCombat;
+            life = newLife;
             if (combat != null) combat.OnHitConfirmed += ShowHitMarker;
+            if (life != null) life.OnHurt += ShowDamage;
         }
 
         private void OnGameStateChanged(GameState prev, GameState current)
@@ -112,9 +116,9 @@ namespace RistoranteRumble
             boosts.Show(activeBoosts);
         }
 
-        private void ShowFight(PlayerHealth life, PlayerCombat weapon)
+        private void ShowFight(PlayerHealth playerLife, PlayerCombat weapon)
         {
-            if (weapon != combat) Follow(weapon);
+            if (weapon != combat) Follow(playerLife, weapon);
             SetHealth(life.Health.Value, life.MaxHealth);
             SetAmmo(weapon.Ammo, weapon.MagazineSize, weapon.IsReloading);
 
@@ -165,13 +169,10 @@ namespace RistoranteRumble
             return null;
         }
 
-        /// <summary>Also flashes the edges of the screen when there is less health than before.</summary>
         public void SetHealth(int current, int max)
         {
             if (current == shownHealth) return;
 
-            if (current < shownHealth)
-                damageFlash.Show(style.damageFlashDuration);
             shownHealth = current;
             health.gameObject.SetActive(true);
             health.Show(current, max);
@@ -182,6 +183,8 @@ namespace RistoranteRumble
             ammo.gameObject.SetActive(true);
             ammo.Show(current, magazineSize, reloading);
         }
+
+        private void ShowDamage() => damageFlash.Show(style.damageFlashDuration);
 
         public void ShowHitMarker() => hitMarker.Show(style.hitMarkerDuration);
 

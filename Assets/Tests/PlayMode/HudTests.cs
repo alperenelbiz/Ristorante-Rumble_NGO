@@ -167,23 +167,29 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
-        public IEnumerator Night_FlashesOnDamageOnly()
+        public IEnumerator Night_FlashesOnHitsOnly()
         {
             var hud = Hud<NightHud>();
+            var health = Player.GetComponent<PlayerHealth>();
             yield return Enter(GameState.NightPhase);
             var flash = hud.GetComponentsInChildren<FadingView>().Single(v => v.name == "DamageFlash");
-
-            hud.SetHealth(100, 100);
             Assert.That(!flash.IsVisible, "first value");
-            hud.SetHealth(60, 100);
-            Assert.That(flash.IsVisible, "less health");
+
+            // The end of Extra Health looks like this
+            health.Health.Value = 60;
+            yield return null;
             Assert.That(Text(hud, "Health", "Number"), Is.EqualTo("60"));
+            Assert.That(!flash.IsVisible, "less health without a hit");
+
+            health.TakeDamage(40, ulong.MaxValue);
+            Assert.That(flash.IsVisible, "after a hit");
+            yield return null;
+            Assert.That(Text(hud, "Health", "Number"), Is.EqualTo("! 20"));
 
             flash.Hide();
-            hud.SetHealth(100, 100);
+            health.Health.Value = health.MaxHealth;
+            yield return null;
             Assert.That(!flash.IsVisible, "more health");
-            hud.SetHealth(20, 100);
-            Assert.That(Text(hud, "Health", "Number"), Is.EqualTo("! 20"));
         }
 
         [UnityTest]
