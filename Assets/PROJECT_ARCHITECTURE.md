@@ -396,12 +396,14 @@ Scenes/
 │   │       ├── DayCamera (CinemachineCamera — top down, oyuncuyu takip eder)
 │   │       └── NightCamera (CinemachineCamera — 3rd person, gündüz düşük priority)
 │   ├── RecipeDatabase
-│   ├── Directional Light        # Gündüz/gece rengi ve şiddeti LightingManager ile değişir
+│   ├── Directional Light        # Yönü, rengi ve şiddeti LightingManager ile değişir (LightingSettings.asset)
 │   ├── Environment
 │   │   ├── Ground
-│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 2 masa
+│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 2 masa, kasa
 │   │   ├── Restaurant_TeamB     # Aynı yapı
-│   │   └── NightArena           # Duvarlar, sokak, siperler (prefab, yerleşimi `NightArenaLayout.asset`)
+│   │   ├── NightArena           # Duvarlar, evler, siperler (prefab, yerleşimi `NightArenaLayout.asset`, modelleri `Assets/Art/Arena`)
+│   │   ├── Terrace_TeamA/B      # Restoranların zemini, fenerleri ve saksıları, çarpışması yok
+│   │   └── Street               # Sokak taşları ve fenerler, çarpışması yok
 │   ├── SpawnPoints
 │   │   ├── TeamA (TeamA_Spawn0-4)   # Kendi restoranının içinde, iki fazda da aynı
 │   │   └── TeamB (TeamB_Spawn0-4)
@@ -441,6 +443,9 @@ Prefabs/
 │
 ├── Restaurants/
 │   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
+│
+├── Restaurant/                    # İstasyon, masa, kasa, para çantası, zemin ve süs modelleri. Script'li nesnelerin `Visual` çocuğu olarak durur
+│                                  # Kaynağı docs/visual-style/models, takım rengi PropsTeamA / PropsTeamB malzemesi
 │
 └── UI/
     ├── LobbyItem.prefab           # Lobi listesi item

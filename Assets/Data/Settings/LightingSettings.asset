@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9d6850451b1b478a8c332c53e354200, type: 3}
+  m_Name: LightingSettings
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.LightingSettingsSO
+  day:
+    sunColor: {r: 1, g: 0.9372549, b: 0.8392157, a: 1}
+    sunIntensity: 1.35
+    sunAngles: {x: 62, y: 30}
+    ambientSky: {r: 0.5764706, g: 0.7058824, b: 0.8235294, a: 1}
+    ambientHorizon: {r: 0.72156864, g: 0.6509804, b: 0.59607846, a: 1}
+    ambientGround: {r: 0.54509807, g: 0.36078432, b: 0.3137255, a: 1}
+    skyTop: {r: 0.09019608, g: 0.5294118, b: 0.9098039, a: 1}
+    skyHorizon: {r: 0.6627451, g: 0.89411765, b: 1, a: 1}
+    clouds: {r: 1, g: 0.98, b: 0.95, a: 0.75}
+    stars: 0
+  night:
+    sunColor: {r: 0.7058824, g: 0.7058824, b: 0.9411765, a: 1}
+    sunIntensity: 0.6
+    sunAngles: {x: 46, y: 38}
+    ambientSky: {r: 0.2627451, g: 0.29803923, b: 0.57254905, a: 1}
+    ambientHorizon: {r: 0.32941177, g: 0.2509804, b: 0.41568628, a: 1}
+    ambientGround: {r: 0.15294118, g: 0.12156863, b: 0.23529412, a: 1}
+    skyTop: {r: 0.039215688, g: 0.0627451, b: 0.21176471, a: 1}
+    skyHorizon: {r: 0.23137255, g: 0.22745098, b: 0.47058824, a: 1}
+    clouds: {r: 0.28, g: 0.22, b: 0.45, a: 0.5}
+    stars: 1
+  changeTime: 2.5
+  dayLook: {fileID: 11400000, guid: 74b0c16a39f7042b78773ed3b7a9de10, type: 2}
+  nightLook: {fileID: 11400000, guid: 64197dbc113e5401e8e2d871e2be4fd7, type: 2}
+  sky: {fileID: 2100000, guid: 5b6df551d9ba74a998743d0edf795c8f, type: 2}

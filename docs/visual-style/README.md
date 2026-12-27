@@ -11,7 +11,7 @@ Yukarıdan bakan gündüz kamerası:
 
 ![Oyun kamerası](day_game.jpg)
 
-Resimler Unity'de, projenin render ayarlarıyla alındı. Modeller kodla üretildi ve deneme amaçlı. Oyuna sadece karakterler girdi (`Assets/Art/Chef`), gerisi hâlâ küp. Kaynağı `prototype/cartoon-look` branch'inde.
+Resimler Unity'de, projenin render ayarlarıyla alındı. Bu resimlerdeki modeller deneme amaçlı, kaynağı `prototype/cartoon-look` branch'inde. Oyundaki karakterler `Assets/Art/Chef`, restoranlar ve yemekler `Assets/Art/Restaurant` ile `Assets/Art/Food` içinde. Restoran modellerinin kaynağı: [models](models/README.md).
 
 ## Şekil kuralları
 
@@ -53,6 +53,18 @@ Resimler Unity'de, projenin render ayarlarıyla alındı. Modeller kodla üretil
 - Fenerler gölge çizmez.
 - Gündüz kamerasını kapatan pergola ve sarmaşık gündüz gizlenir.
 
+### Oyunun kendisi
+
+Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mesh ve fenerler gölge çizmez. Aynı bilgisayar ve çözünürlük, Unity Editor içinde, makine başka işlerle yüklüyken (load 11-20) art arda iki tur, 200 karenin ortancası:
+
+| Görüntü | Küplerle | Modellerle |
+| --- | --- | --- |
+| Gündüz kamerası | 5,2 ve 8,7 ms | 6,2 ve 15,3 ms |
+| Gece, oyuncu kamerası | 5,1 ve 4,7 ms | 7,2 ve 15,7 ms |
+| Gece, restorana bakış | 5,2 ve 5,4 ms | 8,5 ve 12,8 ms |
+
+Turlar arasındaki fark büyük, yani sayılar kaba. Boş makinede ve hedef bilgisayarda build ile ayrıca ölçülmeli.
+
 ## Renkler
 
 | Yer | Renk |
@@ -80,11 +92,11 @@ Sahnede bugün geçerli olan ölçülerden çıkarıldı. 1 Unity birimi 1 metre
 | --- | --- | --- |
 | Oyuncu | 1,75 m boy, 0,6 m en | Aynı |
 | Müşteri | 1,6 m boy, 0,6 m en | Aynı |
-| Zemin karesi | 1 x 1 m, her şey bu ızgaraya oturur | Kare yok |
-| İstasyon ve malzeme kutusu | 1 x 1 m taban, 0,9 m tezgâh yüksekliği | 0,87 m küp |
-| Masa | 1 x 1 m taban, 0,8 m yükseklik | Aynı |
-| Sandalye | 0,5 x 0,5 m taban, oturma yüksekliği 0,45 m | 0,53 m küp, karakterin oturma animasyonu buna göre |
-| Tezgâh üstü ve elde taşınan eşya | Gerçeğin yaklaşık 1,5 katı | Yok |
+| Zemin karesi | 1 x 1 m, her şey bu ızgaraya oturur | Aynı |
+| İstasyon ve malzeme kutusu | 1 x 1 m taban, 0,9 m tezgâh yüksekliği | 0,87 m |
+| Masa | 1 x 1 m taban, 0,8 m yükseklik | 0,87 m, müşterinin eli buna göre |
+| Sandalye | 0,5 x 0,5 m taban, oturma yüksekliği 0,45 m | 0,53 m, karakterin oturma animasyonu buna göre |
+| Tezgâh üstü ve elde taşınan eşya | Gerçeğin yaklaşık 1,5 katı | Yemekler var |
 | İki eşya arası yol | En az 1 m | Aynı |
 | Kapı ve geçit | En az 1,5 m en, 2,4 m yükseklik | Yok |
 

@@ -203,6 +203,7 @@ Assets/Scripts/Data/
 ├── ✅ IngredientSO.cs
 ├── ✅ PlayerSettingsSO.cs               # Hareket, zıplama, etkileşim mesafesi
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
+├── ✅ LightingSettingsSO.cs             # Gündüz ve gece ışığı, gökyüzü, geçiş süresi, kamera görüntüsü
 ├── ✅ ShopSettingsSO.cs                 # Başlangıç stoku, sabah tamamlaması, paket, güçlendirmeler
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 ├── ✅ HudStyleSO.cs                     # Arayüz renkleri, yazı boyları, bildirim süreleri
@@ -649,7 +650,7 @@ Assets/
 │   ├── Game/                          # Oyun state yönetimi
 │   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
 │   │   ├── ✅ TeamManager.cs
-│   │   ├── ✅ LightingManager.cs
+│   │   ├── ✅ LightingManager.cs      # Güneş, ambient, gökyüzü ve post processing: gündüz/gece arası geçiş
 │   │   ├── 🔶 EconomyManager.cs       # Takım parası, sipariş kazancı, dükkan harcaması
 │   │   └── ✅ ReputationManager.cs
 │   │
@@ -684,6 +685,7 @@ Assets/
 │   │   ├── ✅ Restaurant.cs           # Takım restoranı: istasyonlar, tezgah, koltuklar
 │   │   ├── ✅ RestaurantRegistry.cs   # Takıma göre restoran bulma (statik)
 │   │   ├── ✅ SeatAnchor.cs           # Koltuk ve doluluk durumu
+│   │   ├── ✅ NightLamp.cs            # Fenerler gece yanar
 │   │   ├── ⬜ SlotSystem.cs           # Slot logic, yerleştirme/kaldırma — demodan sonra
 │   │   └── ⬜ UpgradeManager.cs       # Upgrade satın alma, kademeli reset — demodan sonra
 │   │
@@ -705,6 +707,7 @@ Assets/
 │   ├── DayPhase/                      # Gündüz fazı sistemleri
 │   │   ├── ✅ CookingStation.cs
 │   │   ├── ✅ ServingCounter.cs
+│   │   ├── ✅ CounterDishes.cs        # Tezgahtaki yemekleri gösterir
 │   │   ├── ✅ IngredientSource.cs
 │   │   ├── ✅ RecipeDatabase.cs
 │   │   ├── ✅ NetworkStructs.cs       # Ağdan giden struct'lar
@@ -869,7 +872,6 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   └── ✅ ReputationManager
 ├── RecipeDatabase
 ├── Directional Light (gündüz warm/bright, gece cool/dark — LightingManager)
-├── ⬜ Gece spot ışıkları
 ├── Environment
 │   ├── Ground
 │   ├── Restaurant_TeamA
@@ -877,11 +879,14 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   │   ├── Tomato, Cheese, Dough, Meat (malzeme kaynakları)
 │   │   ├── ServingCounter
 │   │   ├── Table_0, Table_1 (her birinde iki Seat)
-│   │   └── ⬜ Freezer, Safe
+│   │   ├── Vault
+│   │   └── ⬜ Freezer
 │   ├── Restaurant_TeamB
 │   │   └── (aynı yapı)
 │   ├── ⬜ Shops (ortada, her iki takımın erişebildiği)
-│   └── NightArena (duvarlar, sokak, siperler; `NightArenaLayout.asset`'ten üretilen prefab)
+│   ├── NightArena (duvarlar, sokak, siperler; `NightArenaLayout.asset`'ten üretilen prefab)
+│   ├── Terrace_TeamA, Terrace_TeamB (zemin, saksılar, gece yanan 4 fener)
+│   └── Street (sokak taşı ve fenerler)
 ├── SpawnPoints
 │   ├── TeamA (TeamA_Spawn0-4)
 │   └── TeamB (TeamB_Spawn0-4)
