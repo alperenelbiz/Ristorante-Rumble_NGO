@@ -223,6 +223,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 - **Taşıma:** Para taşıyan %70 hızla gider.
 - **Düşen para:** Ölen veya oyundan çıkan hırsızın çantası yere düşer. Paranın sahibi takımdan biri üstünden geçerse para hemen kasaya döner, rakip geçerse taşımaya devam eder.
 - **Gece sonu:** Yerine ulaşmamış para çalındığı takıma döner. Toplam para soygunla artmaz veya azalmaz.
+- **Bildirim:** Soyulan takım paranın çalındığını hemen görür (`stealAlarm` ile kapanır) ve geri dönünce haber alır. Hırsızın takımı para kasaya girince haber alır.
 - Miktarın servis edilen yemek değerine bağlanması ⬜, denemelerden sonra.
 
 ```

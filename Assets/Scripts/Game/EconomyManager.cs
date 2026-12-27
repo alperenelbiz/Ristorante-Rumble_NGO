@@ -3,6 +3,8 @@ using UnityEngine;
 
 namespace RistoranteRumble
 {
+    public enum MoneyNotice : byte { Stolen, BackInVault, BroughtHome }
+
     public class EconomyManager : NetworkBehaviour
     {
         public static EconomyManager Instance { get; private set; }
@@ -25,6 +27,7 @@ namespace RistoranteRumble
         private readonly NetworkVariable<int> teamAStealable = new();
         private readonly NetworkVariable<int> teamBStealable = new();
         private readonly int[] nightLimit = new int[2]; // server only
+        private readonly int[] returnedNow = new int[2]; // server only, not yet announced
 
         // C1 — stored delegates for proper unsub
         private NetworkVariable<int>.OnValueChangedDelegate onTeamAMoneyChanged;
@@ -149,6 +152,8 @@ namespace RistoranteRumble
             if (amount <= 0 || !SpendMoney(teamId, amount)) return 0;
 
             Stealable(teamId).Value -= amount;
+            if (nightSettings.stealAlarm)
+                Notify(teamId, MoneyNotice.Stolen, amount);
             return amount;
         }
 
@@ -159,7 +164,54 @@ namespace RistoranteRumble
 
             AddMoney(teamId, amount);
             Stealable(teamId).Value = Mathf.Min(Stealable(teamId).Value + amount, nightLimit[teamId]);
+            returnedNow[teamId] += amount;
         }
+
+        /// <summary>Stolen money that reached the thief's vault.</summary>
+        public void BringHome(int teamId, int amount)
+        {
+            if (!IsServer || amount <= 0) return;
+
+            AddMoney(teamId, amount);
+            Notify(teamId, MoneyNotice.BroughtHome, amount);
+        }
+
+        // Several bags can come back at once when the night ends: one notice with the sum
+        private void Update()
+        {
+            if (!IsSpawned || !IsServer) return;
+
+            for (int team = TeamManager.TEAM_A; team <= TeamManager.TEAM_B; team++)
+            {
+                if (returnedNow[team] <= 0) continue;
+
+                Notify(team, MoneyNotice.BackInVault, returnedNow[team]);
+                returnedNow[team] = 0;
+            }
+        }
+
+        private void Notify(int teamId, MoneyNotice notice, int amount)
+        {
+            if (TeamManager.Instance == null) return;
+
+            foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
+                if (TeamManager.Instance.GetPlayerTeam(clientId) == teamId)
+                    NoticeRpc(notice, amount, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void NoticeRpc(MoneyNotice notice, int amount, RpcParams rpcParams = default)
+        {
+            if (NoticeUI.Instance != null)
+                NoticeUI.Instance.Show(Describe(notice, amount));
+        }
+
+        private static string Describe(MoneyNotice notice, int amount) => notice switch
+        {
+            MoneyNotice.Stolen => $"${amount} was stolen",
+            MoneyNotice.BackInVault => $"${amount} is back in the vault",
+            _ => $"${amount} brought home"
+        };
 
         private static bool IsValidAmount(int amount)
         {

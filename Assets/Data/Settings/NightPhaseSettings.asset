@@ -18,3 +18,4 @@ MonoBehaviour:
   stealMoveLimit: 1.5
   carrySpeedMultiplier: 0.7
   pickupRadius: 1.2
+  stealAlarm: 1
