@@ -433,7 +433,9 @@ namespace RistoranteRumble.Tests
             var boxes = own.IngredientSources.OrderBy(s => s.transform.position.z).Take(2).ToArray();
             foreach (var box in boxes.Concat(boxes.Reverse()))
             {
-                MoveTo((boxes[0].transform.position + boxes[1].transform.position) / 2f);
+                // A little closer to the other one
+                var other = boxes[0] == box ? boxes[1] : boxes[0];
+                MoveTo(Vector3.Lerp(box.transform.position, other.transform.position, 0.6f));
                 Player.GetComponent<PlayerMovement>().Face(box.transform.position);
                 Player.transform.LookAt(box.transform.position);
                 yield return PressE();
