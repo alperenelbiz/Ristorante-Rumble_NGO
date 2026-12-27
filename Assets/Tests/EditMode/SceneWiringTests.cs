@@ -182,6 +182,21 @@ namespace RistoranteRumble.Tests
         }
 
         [Test]
+        public void Game_HeistIsWired()
+        {
+            EditorSceneManager.OpenScene(GAME);
+            Assert.That(Reference(FindAll<EconomyManager>().Single(), "nightSettings"), Is.Not.Null);
+
+            var prefabs = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/DefaultNetworkPrefabs.asset").PrefabList;
+            var player = prefabs.Select(p => p.Prefab.GetComponent<PlayerHeist>()).Single(p => p != null);
+            var bag = Reference(player, "droppedMoneyPrefab") as DroppedMoney;
+            Assert.That(bag, Is.Not.Null);
+            Assert.That(prefabs.Any(p => p.Prefab == bag.gameObject), "clients can not spawn the bag");
+            Assert.That(Reference(bag, "settings"), Is.EqualTo(Reference(player, "settings")));
+            Assert.That(new SerializedObject(bag.GetComponent<NetworkObject>()).FindProperty("GlobalObjectIdHash").uintValue, Is.Not.Zero);
+        }
+
+        [Test]
         public void Game_RecipePanelScriptIsActive()
         {
             EditorSceneManager.OpenScene(GAME);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -27,6 +28,7 @@ namespace RistoranteRumble
         private bool isNight;
         private float yaw;
         private float pitch;
+        private readonly Dictionary<object, float> speedMultipliers = new();
 
         private InputAction moveAction;
         private InputAction jumpAction;
@@ -78,6 +80,12 @@ namespace RistoranteRumble
             isNight = night;
         }
 
+        /// <summary>One value per source, so a boost and a heavy bag multiply. 1 means no effect. Counts on the owner's computer.</summary>
+        public void SetSpeedMultiplier(object source, float multiplier)
+        {
+            speedMultipliers[source] = multiplier;
+        }
+
         private void Update()
         {
             if (moveAction == null) return;
@@ -113,6 +121,8 @@ namespace RistoranteRumble
 
             // Movement — preserve Y (gravity/jump)
             float speed = isSprinting ? settings.sprintSpeed : settings.moveSpeed;
+            foreach (float multiplier in speedMultipliers.Values)
+                speed *= multiplier;
             // By day the camera looks north, at night it looks where the player looks
             Quaternion heading = isNight ? Quaternion.Euler(0f, yaw, 0f) : Quaternion.identity;
             Vector3 moveDir = heading * new Vector3(moveInput.x, 0f, moveInput.y);

@@ -128,7 +128,7 @@ namespace RistoranteRumble
             {
                 bool hasLoot = heist.CarriedMoney.Value > 0;
                 var vault = hasLoot ? own.Vault : rival.Vault;
-                if (vault == null) return null;
+                if (vault == null || (!hasLoot && EconomyManager.Instance.GetStealable(rival.TeamId) <= 0)) return null;
                 target = vault.position;
                 return Open(hasLoot ? HintId.BringHome : HintId.Steal);
             }

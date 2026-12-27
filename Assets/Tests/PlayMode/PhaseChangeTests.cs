@@ -91,7 +91,9 @@ namespace RistoranteRumble.Tests
                 yield return WaitUntil(() => today.All(c => c == null), $"the customers to go home {when}");
                 Time.timeScale = 1f;
 
-                heist.CarriedMoney.Value = 30;
+                MoveTo(RestaurantRegistry.GetByTeamId(B).Vault.position + Vector3.back);
+                StartStealing(heist);
+                yield return WaitUntil(() => heist.CarriedMoney.Value > 0, $"the stolen money {when}");
                 yield return EndPhase();
                 Assert.That(heist.CarriedMoney.Value, Is.Zero, $"money in the hands {when}");
                 Assert.That((dayCleanups, nightCleanups), Is.EqualTo((round, round)), $"cleanups {when}");
