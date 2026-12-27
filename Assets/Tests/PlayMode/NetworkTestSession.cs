@@ -20,6 +20,7 @@ namespace RistoranteRumble.Tests
         public const string NETWORK_PREFABS = "Assets/DefaultNetworkPrefabs.asset";
         public const ushort PORT = 17777;
         private const float TIMEOUT = 20f;
+        private const string SETTINGS_PREFIX = "Tests.";
 
         public static PlayerInteraction Player =>
             NetworkManager.Singleton.LocalClient.PlayerObject.GetComponent<PlayerInteraction>();
@@ -36,12 +37,25 @@ namespace RistoranteRumble.Tests
             go.SetActive(true);
 
             Assert.That(manager.StartHost(), "Host did not start");
+            UseTestSettings();
             string sceneName = System.IO.Path.GetFileNameWithoutExtension(scenePath);
             manager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
 
             yield return WaitUntil(() => SceneManager.GetActiveScene().name == sceneName &&
                                          manager.LocalClient?.PlayerObject != null, "player spawn");
         }
+
+        /// <summary>Default settings, and nothing a test does is saved as what the player of this computer chose or learned.</summary>
+        public static void UseTestSettings()
+        {
+            foreach (string key in new[] { "MasterVolume", "MusicVolume", "EffectsVolume", "LookSensitivity", "InvertLook", "VSync", "Quality", "HintsDone" })
+                PlayerPrefs.DeleteKey(SETTINGS_PREFIX + key);
+            ReloadSettings();
+        }
+
+        /// <summary>What a restart of the game does.</summary>
+        public static void ReloadSettings() =>
+            GameSettings.Load(AssetDatabase.LoadAssetAtPath<GameOptionsSO>("Assets/Data/Settings/GameOptions.asset"), SETTINGS_PREFIX);
 
         public static IEnumerator Stop()
         {
