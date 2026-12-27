@@ -79,7 +79,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- `EconomyManager` takım parasını tutar ve senkronlar. Teslim edilen sipariş, tarifin fiyatını takıma ekler. Henüz hiçbir şey para harcatmaz.
+- `EconomyManager` takım parasını tutar ve senkronlar. Teslim edilen sipariş, tarifin fiyatını takıma ekler; maç sonu ekranı için bu kazanç ayrıca sayılır. Dükkan para harcatır.
 - Lobi `LobbyManager`, Relay bağlantısı `RelayManager` içindedir. İkisi de ✅.
 
 ### 2.2 Day Phase Systems (Gündüz Fazı Sistemleri)
@@ -437,7 +437,7 @@ Prefabs/
 │   └── DestroyCustomer.prefab     # Eski müşteri çıkış noktası, kullanılmıyor
 │
 ├── Kitchen/
-│   └── StationNeeds.prefab        # Bekleyen istasyonların üstündeki malzeme listesi
+│   └── StationNeeds.prefab        # Bekleyen istasyonların üstündeki resimli malzeme listesi
 │
 ├── Restaurants/
 │   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
