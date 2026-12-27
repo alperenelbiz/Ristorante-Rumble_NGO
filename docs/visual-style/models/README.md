@@ -25,5 +25,5 @@ Blender -b --factory-startup -P docs/visual-style/models/build.py -- Oven Pizza 
 - Çiğ malzeme ahşap tahtada, pişmiş yemek beyaz tabakta durur.
 - Her parça tek mesh ve tek malzeme. Takım rengi malzemeden gelir: `PropsTeamA`, `PropsTeamB`, ortadaki parçalarda `PropsNeutral`.
 - Haritada bir bloğun ölçüsü değişince önce `build.py`, sonra Tools > Night Arena > Build Prefab çalışır. Modeli olmayan blok küp olarak kalır. Çarpışma her zaman küpten gelir.
-- Görünmeyen yüzler (başka bir şeklin içinde yerin altında ya da bel hizasının altında aşağı bakanlar) modele girmez, `kit.py` bunları kendisi siler. Alttan görünen bir parça `ground=False` ile yapılır.
+- Görünmeyen yüzler (başka bir şeklin içinde, yerin altında ya da bel hizasının altında aşağı bakanlar) modele girmez, `kit.py` bunları kendisi siler. Alttan görünen bir parça `ground=False` ile yapılır.
 - İlk uv'nin x'i palet sütunu, y'si modele işlenmiş ambient occlusion. İkinci uv desenin yeri.
