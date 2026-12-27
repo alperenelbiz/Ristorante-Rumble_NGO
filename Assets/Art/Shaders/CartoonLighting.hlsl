@@ -54,7 +54,8 @@ half3 CartoonShade(CartoonSurface surface, half3 scatterColor, half3 rimColor, f
     uint lightCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(lightCount)
         Light lamp = GetAdditionalLight(lightIndex, positionWS, half4(1, 1, 1, 1));
-        result += CartoonLight(surface, scatterColor, normal, view, lamp.direction, lamp.color * min(lamp.distanceAttenuation, 1.2), lamp.shadowAttenuation) * surface.occlusion;
+        half strength = lamp.distanceAttenuation / (1 + 2.4 * lamp.distanceAttenuation); // or a wall right beside a lamp burns out to white
+        result += CartoonLight(surface, scatterColor, normal, view, lamp.direction, lamp.color * strength, lamp.shadowAttenuation) * surface.occlusion;
     LIGHT_LOOP_END
     #endif
 
