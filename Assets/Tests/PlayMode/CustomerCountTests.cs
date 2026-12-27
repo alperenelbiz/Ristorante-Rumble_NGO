@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -46,6 +48,24 @@ namespace RistoranteRumble.Tests
             float start = Time.time;
             yield return WaitUntil(() => Customers >= 4, "four customers");
             Assert.That(Time.time - start, Is.LessThan(4f), "one every 4 / 9 s");
+        }
+
+        [UnityTest]
+        public IEnumerator Customers_TakeEverySeatOfBothRestaurants()
+        {
+            Time.timeScale = 4f;
+            day.customerSpawnInterval = 0.4f;
+            day.maxCustomers = 20;
+            var seats = Object.FindObjectsByType<SeatAnchor>(FindObjectsSortMode.None);
+            foreach (var restaurant in RestaurantRegistry.All)
+                Assert.That(restaurant.Seats.Count, Is.EqualTo(6), restaurant.name);
+
+            var used = new HashSet<SeatAnchor>();
+            yield return WaitUntil(() =>
+            {
+                used.UnionWith(Object.FindObjectsByType<CustomerAgent>(FindObjectsSortMode.None).Select(c => c.Seat).Where(s => s != null));
+                return used.Count == seats.Length;
+            }, "a customer on every seat");
         }
 
         [Test]

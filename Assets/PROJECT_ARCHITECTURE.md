@@ -399,7 +399,7 @@ Scenes/
 │   ├── Directional Light        # Yönü, rengi ve şiddeti LightingManager ile değişir (LightingSettings.asset)
 │   ├── Environment
 │   │   ├── Ground
-│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 2 masa, kasa
+│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 3 masa, kasa
 │   │   ├── Restaurant_TeamB     # Aynı yapı
 │   │   ├── NightArena           # Duvarlar, evler, siperler (prefab, yerleşimi `NightArenaLayout.asset`, modelleri `Assets/Art/Arena`)
 │   │   ├── Terrace_TeamA/B      # Restoranların zemini, fenerleri ve saksıları, çarpışması yok
@@ -555,7 +555,7 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
 - **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
 - **Sabır** - Yemeği zamanında gelmeyen müşteri ödemeden kalkar. Tek kişilik takımda 45 saniye bekler, takımdaki her ek oyuncu için 4 saniye az ✅
-- **Müşteri sayısı** - 1'e 1 maçta 4 saniyede bir gelir, aynı anda en fazla 8. Her ek oyuncu müşterileri %20 sıklaştırır, sınırı %6 artırır ✅
+- **Müşteri sayısı** - 1'e 1 maçta 4 saniyede bir gelir, aynı anda en fazla 8. Her ek oyuncu müşterileri %20 sıklaştırır, sınırı %15 artırır ✅
 - **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ✅ Kutudan almak stoktan bir eksiltir; kutuya geri koymak, Q ile bırakmak, tarifi iptal etmek, günün bitmesi ve oyuncunun çıkması geri verir. Pişmeye başlayan malzeme geri gelmez. Çıkan oyuncunun elindeki yemek takımın tezgahına konur, tezgah doluysa malzemeleri stoka döner. `ShopSettings.carryIngredients` kapatılırsa pişirmek malzemeyi doğrudan stoktan alır
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar

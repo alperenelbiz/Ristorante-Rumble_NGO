@@ -327,7 +327,7 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 
 ## 3. Restoran Sistemi
 
-**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve dört koltuklu iki masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır. Gece soyulan kasanın yeri `Restaurant.Vault`, içindeki para `EconomyManager`'dadır.
+**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve toplam altı koltuklu üç masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır. Gece soyulan kasanın yeri `Restaurant.Vault`, içindeki para `EconomyManager`'dadır.
 
 Bu bölümün geri kalanı ⬜ hedef tasarımdır:
 
@@ -877,7 +877,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   │   ├── CookingStation_Oven, CookingStation_Grill
 │   │   ├── Tomato, Cheese, Dough, Meat (malzeme kaynakları)
 │   │   ├── ServingCounter
-│   │   ├── Table_0, Table_1 (her birinde iki Seat)
+│   │   ├── Table_0, Table_1, Table_2 (her birinde iki Seat)
 │   │   ├── Vault
 │   │   └── ⬜ Freezer
 │   ├── Restaurant_TeamB

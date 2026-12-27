@@ -19,8 +19,8 @@ namespace RistoranteRumble
         [Min(0f)] public float moreOftenPerExtraPlayer = 0.2f;
         [Tooltip("The most customers at once in a match of 1 vs 1, both restaurants and those on their way together.")]
         public int maxCustomers = 8;
-        [Tooltip("How much this limit grows for every player beyond 1 vs 1. 0.06 = 9 in 2 vs 2 and 12 in 5 vs 5. Far more customers than seats give up at the entrance.")]
-        [Min(0f)] public float moreCustomersPerExtraPlayer = 0.06f;
+        [Tooltip("How much this limit grows for every player beyond 1 vs 1. 0.15 = 10 in 2 vs 2 and 18 in 5 vs 5. Far more customers than seats give up at the entrance.")]
+        [Min(0f)] public float moreCustomersPerExtraPlayer = 0.15f;
         [Tooltip("Seconds a customer waits for its dish when one player runs the restaurant.")]
         public float customerPatience = 45f;
         [Tooltip("Seconds less patience for every team mate of that player. 4 = 41 s for two players, 29 s for five.")]
