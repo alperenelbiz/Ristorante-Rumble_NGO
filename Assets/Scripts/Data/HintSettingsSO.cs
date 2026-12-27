@@ -25,13 +25,18 @@ namespace RistoranteRumble
     [CreateAssetMenu(fileName = "HintSettings", menuName = "RistoranteRumble/HintSettings")]
     public class HintSettingsSO : ScriptableObject
     {
-        [Tooltip("How high above its target the lower edge of a hint floats, in metres. High enough to leave the order bubble or the list of ingredients free.")]
-        public float height = 5.2f;
+        [Tooltip("How high above its target the lower edge of a hint floats, in metres. Low, so that it does not seem to belong to the next box.")]
+        public float height = 2.4f;
+        [Tooltip("The same above a customer with an order or a station with a dish or a list of ingredients: high enough to leave those free.")]
+        public float heightAboveLabel = 5.2f;
         [Tooltip("Where the lower edge of a hint may be by day, in parts of the screen from the lower left corner. Keeps it off the HUD.")]
         public Rect dayArea = new(0.14f, 0.18f, 0.72f, 0.53f);
         [Tooltip("The same at night: above the crosshair and below the reputation.")]
         public Rect nightArea = new(0.14f, 0.545f, 0.72f, 0.09f);
         public Hint[] hints;
+
+        public float HeightOf(HintId id) =>
+            id is HintId.TakeDish or HintId.Serve or HintId.BringIngredient ? heightAboveLabel : height;
 
         public string TextOf(HintId id)
         {

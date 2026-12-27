@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da13075e7c2d749e5a741792a2584a62, type: 3}
   m_Name: HintSettings
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.HintSettingsSO
-  height: 5.2
+  height: 2.4
+  heightAboveLabel: 5.2
   dayArea:
     serializedVersion: 2
     x: 0.14

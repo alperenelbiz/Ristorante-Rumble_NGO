@@ -70,7 +70,7 @@ namespace RistoranteRumble
             if (!show) return;
 
             text.text = settings.TextOf(Shown.Value);
-            panel.position = OnScreen(Camera.main, target + Vector3.up * settings.height);
+            panel.position = OnScreen(Camera.main, target + Vector3.up * settings.HeightOf(Shown.Value));
         }
 
         private bool FindPlayer()
