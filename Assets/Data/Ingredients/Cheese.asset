@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Cheese
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
   ingredientName: Cheese
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 76a3727787f4a4d03a08cf10bba76bf5, type: 3}
   model: {fileID: 3226667621555907146, guid: f8701807a281444e18405253e0325f63, type: 3}
   purchasePrice: 10

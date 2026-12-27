@@ -16,6 +16,14 @@ namespace RistoranteRumble
         // All ingredients of team A, then all of team B
         private NetworkList<int> stock;
 
+        private readonly NetworkVariable<bool> carryIngredients = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
+        /// <summary>Whether players carry ingredients to the stations. The test scenes have no stock and cook for free.</summary>
+        public static bool CarryIngredients => Instance != null && Instance.carryIngredients.Value;
+
         private static int IngredientCount => RecipeDatabase.Instance != null ? RecipeDatabase.Instance.IngredientCount : 0;
 
         private void Awake()
@@ -34,6 +42,7 @@ namespace RistoranteRumble
         {
             if (IsServer)
             {
+                carryIngredients.Value = settings.carryIngredients;
                 for (int i = 0; i < TEAM_COUNT * IngredientCount; i++)
                     stock.Add(settings.startingStock);
                 GameEvents.OnGameStateChanged += OnGameStateChanged;
@@ -104,6 +113,15 @@ namespace RistoranteRumble
             if (!IsServer || index < 0 || amount <= 0) return;
 
             stock[index] += amount;
+        }
+
+        /// <summary>Takes one from the stock. False if there is none.</summary>
+        public bool TryTake(int teamId, int ingredientIndex)
+        {
+            if (!IsServer || GetStock(teamId, ingredientIndex) <= 0) return false;
+
+            stock[IndexOf(teamId, ingredientIndex)]--;
+            return true;
         }
 
         /// <summary>Takes everything a recipe needs, or nothing if anything is missing.</summary>

@@ -11,6 +11,8 @@ namespace RistoranteRumble
         Serve = 2,
         Steal = 3,
         BringHome = 4,
+        FetchIngredient = 5,
+        BringIngredient = 6,
     }
 
     [Serializable]
@@ -25,8 +27,10 @@ namespace RistoranteRumble
     {
         [Tooltip("How high above its target a hint floats, in metres.")]
         public float height = 2.4f;
-        [Tooltip("A hint whose target is not in view stays this far from the edge of the screen, as a part of the screen.")]
-        [Range(0f, 0.5f)] public float screenMargin = 0.12f;
+        [Tooltip("Where the middle of a hint may be by day, in parts of the screen from the lower left corner. Keeps it off the HUD.")]
+        public Rect dayArea = new(0.14f, 0.18f, 0.72f, 0.5f);
+        [Tooltip("The same at night: above the crosshair and below the reputation.")]
+        public Rect nightArea = new(0.14f, 0.59f, 0.72f, 0.09f);
         public Hint[] hints;
 
         public string TextOf(HintId id)

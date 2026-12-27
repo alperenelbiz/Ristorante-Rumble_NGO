@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Meat
   m_EditorClassIdentifier: Assembly-CSharp::IngredientSO
   ingredientName: Meat
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 9f734bd778a4c47348fd8229b4c46b6f, type: 3}
   model: {fileID: 5439917719537834191, guid: 39ff80dbb368d4a16a785b8b7438b42d, type: 3}
   purchasePrice: 10

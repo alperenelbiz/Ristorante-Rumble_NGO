@@ -120,12 +120,12 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 "Sonra" yazan parçalar demodan sonradır.
 
-- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek tarifin malzemelerini takım stokundan düşer (`StockManager`), eksik varsa başlamaz.
+- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. İstasyonda tarif seçilir, malzemeler takım stokundan (`StockManager`) elle taşınır, sonuncusu gelince pişme başlar.
 - **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular henüz servis yapamaz (Aşama 1).
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
-Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır, oyuncular tabancayla savaşır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
+Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'unun yerini gece HUD'u alır, mutfak etkileşimi kapanır, oyuncular tabancayla savaşır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -408,7 +408,7 @@ Scenes/
 │   │   ├── TeamA (TeamA_Spawn0-4)   # Kendi restoranının içinde, iki fazda da aynı
 │   │   └── TeamB (TeamB_Spawn0-4)
 │   ├── EventSystem
-│   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+│   └── GameCanvas (DayPhaseHUD, tarif seçim paneli, MatchHud, NightHud, MatchEndScreen)
 │
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
@@ -438,6 +438,9 @@ Prefabs/
 │   ├── Customer.prefab            # Müşteri (NavMesh), Interactable layer'ında
 │   └── DestroyCustomer.prefab     # Eski müşteri çıkış noktası, kullanılmıyor
 │
+├── Kitchen/
+│   └── StationNeeds.prefab        # Bekleyen istasyonların üstündeki malzeme listesi
+│
 ├── Restaurants/
 │   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
 │
@@ -447,6 +450,9 @@ Prefabs/
 └── UI/
     ├── LobbyItem.prefab           # Lobi listesi item
     ├── PlayerItem.prefab          # Lobi oda player item
+    ├── MatchHud.prefab            # Faz, round, itibar çubuğu, son şans, faz başı duyurusu
+    ├── NightHud.prefab            # Nişangâh, can, mermi, para, kasa ipucu, ölüm ekranı
+    ├── MatchEndScreen.prefab      # Maç sonucu
     └── RecipeButton.prefab        # Tarif seçim butonu
 ```
 
@@ -469,7 +475,6 @@ Prefabs/
 │   └── DroppedMoney.prefab        # NetworkObject — düşürülen para
 │
 └── UI/
-    ├── OrderBubble.prefab         # World-space sipariş baloncuğu
     └── DamageNumber.prefab        # World-space hasar UI
 ```
 
@@ -540,17 +545,17 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 ## 12. Notlar ve Kısıtlamalar
 
 ### Oyun Kuralları
-- **Etkileşim tuşu E** - Gündüz ve gece aynı. Space iki fazda da zıplama ✅
+- **Etkileşim tuşu E** - Gündüz ve gece aynı. Gündüz sadece kendi restoranında çalışır, birden çok şey yakınsa oyuncunun baktığı seçilir. Space iki fazda da zıplama ✅
 - **Gündüz kamerası sabit** - Her takım kendi restoranının tamamını görür, kamera oyuncuyu takip etmez ✅
 - **Başlangıç ekipmanı** - Her restoran bir fırın ve bir ızgarayla başlar ✅
 - **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
 - **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır). Boş elle E, sabrı en az kalan müşterinin yemeğini verir, istenen yemek yoksa en eskisini
-- **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅
+- **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅ E, yakındaki müşterilerden elindeki yemeği isteyeni seçer
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
 - **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
 - **Sabır** - Yemeği 45 saniyede gelmeyen müşteri ödemeden kalkar. Süre bütün müşterilerde aynıdır ✅ (Aşama 1'de ayarlanır)
-- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ⬜ Aşama 4 (tarif miktarları ve taşıma sayısı o zaman ayarlanır)
+- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ✅ Kutudan almak stoktan bir eksiltir; kutuya geri koymak, Q ile bırakmak, tarifi iptal etmek, günün bitmesi ve oyuncunun çıkması geri verir. Pişmeye başlayan malzeme geri gelmez. Çıkan oyuncunun elindeki yemek takımın tezgahına konur, tezgah doluysa malzemeleri stoka döner. `ShopSettings.carryIngredients` kapatılırsa pişirmek malzemeyi doğrudan stoktan alır
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
 - **Friendly fire YOK** - Takım arkadaşına hasar verilemez, mermi içinden geçer ✅

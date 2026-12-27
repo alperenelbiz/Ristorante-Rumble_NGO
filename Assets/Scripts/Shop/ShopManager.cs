@@ -118,8 +118,10 @@ namespace RistoranteRumble
             if (!IsBoost(item, out var boost))
                 return $"{settings.packSize} {RecipeDatabase.Instance.GetIngredient(item).ingredientName}";
 
-            return boost == NightBoost.ExtraHealth ? "Extra Health" : "Fast Shoes";
+            return GetName(boost);
         }
+
+        public static string GetName(NightBoost boost) => boost == NightBoost.ExtraHealth ? "Extra Health" : "Fast Shoes";
 
         /// <summary>Server only. Takes the money and hands the item over, or changes nothing at all.</summary>
         public ShopResult TryBuy(int teamId, int item)

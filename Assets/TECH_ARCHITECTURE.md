@@ -206,6 +206,7 @@ Assets/Scripts/Data/
 ├── ✅ LightingSettingsSO.cs             # Gündüz ve gece ışığı, gökyüzü, geçiş süresi, kamera görüntüsü
 ├── ✅ ShopSettingsSO.cs                 # Başlangıç stoku, sabah tamamlaması, paket, güçlendirmeler
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
+├── ✅ HudStyleSO.cs                     # Arayüz renkleri, yazı boyları, bildirim süreleri
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ✅ MatchSettingsSO.cs                # İtibar miktarları, kazanma, maç sonu
@@ -229,6 +230,7 @@ Assets/Data/
 │   ├── ✅ PhaseSettings.asset
 │   ├── ✅ CombatSettings.asset
 │   ├── ✅ DayPhaseSettings.asset
+│   ├── ✅ HudStyle.asset
 │   ├── ✅ NightArenaLayout.asset
 │   └── ✅ PlayerSettings.asset
 │
@@ -256,7 +258,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
 | Can, bekleme süresi, hasar, atış hızı, menzil, şarjör, doldurma süresi | `Settings/CombatSettings` |
-| Başlangıç stoku, sabah bedava tamamlanan stok, paket büyüklüğü, güçlendirme fiyatları ve etkileri | `Settings/ShopSettings` |
+| Malzeme elle mi taşınır, başlangıç stoku, sabah bedava tamamlanan stok, paket büyüklüğü, güçlendirme fiyatları ve etkileri | `Settings/ShopSettings` |
 | Her sesin klipleri, seviyesi, duyulma mesafesi, aynı anda kaç tane çalacağı, adım uzunluğu, müzik geçişi | `Settings/AudioLibrary` |
 | Ayarlar ekranının varsayılanları, hassasiyet sınırları, kalite seçenekleri | `Settings/GameOptions` |
 | İlk oyun ipuçlarının metinleri | `Settings/HintSettings` |
@@ -729,9 +731,11 @@ Assets/
 │   │   │   ├── ✅ DayPhaseHUD.cs      # Para, süre, eldeki eşya
 │   │   │   ├── ✅ RecipeSelectUI.cs   # Tarif seçim paneli
 │   │   │   ├── ✅ HintsUI.cs          # İlk oyun ipuçları, metinler HintSettings'te
-│   │   │   ├── ⬜ ReputationBarUI.cs
-│   │   │   ├── ⬜ HealthBarUI.cs      # Gece fazı
-│   │   │   └── ⬜ CrosshairUI.cs      # Gece fazı
+│   │   │   ├── ✅ MatchHud.cs         # Faz, itibar, son şans, faz duyurusu
+│   │   │   ├── ✅ NightHud.cs         # Can, mermi, isabet, para, kasa ipucu, ölüm ekranı
+│   │   │   ├── ✅ MatchEndScreen.cs   # Sonuç, birkaç sayı, menüye dönüş
+│   │   │   └── ✅ Views/              # Sadece verilen değeri gösteren küçük parçalar
+│   │   ├── ✅ Style/                  # HudStyle'ı uygulayan parçalar, oyuncuya görünen metinler
 │   │   └── World/
 │   │       ├── ✅ CookingProgressUI.cs
 │   │       ├── ⬜ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
@@ -777,7 +781,7 @@ Her sistemin network authority modeli:
 | Health/HP | **Server** | NetworkVariable<int> | Hile koruması | ✅ |
 | Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative | ✅ |
 | İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative | ⬜ |
-| Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar | ✅ |
+| Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar. `Waiting` durumunda `Delivered`, getirilen malzemeleri bit bit tutar | ✅ |
 | Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri. Her yer için bir kayıt, boş yer -1. Liste boyu değişmez, çünkü değişim anında katılan client eklemeyi iki kez alır | ✅ |
 | Eldeki eşya | **Server** | NetworkVariable<CarriedItemData> | Oyuncu tek eşya taşır | ✅ |
 | Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server faz, şarjör, hız ve çıkış noktasını denetler | ✅ |
@@ -886,7 +890,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── TeamA (TeamA_Spawn0-4)
 │   └── TeamB (TeamB_Spawn0-4)
 ├── EventSystem
-├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+├── GameCanvas (DayPhaseHUD, tarif seçim paneli, MatchHud, NightHud, MatchEndScreen)
 └── CustomerSpawner (Managers altında, gündüz fazında aktif)
 ```
 
@@ -941,7 +945,7 @@ ROUND DÖNGÜSÜ:
 │ • Cursor lock     │
 │ • Silah equip     │ ✅
 │ • Müşteriler çıkar│ ⬜
-│ • UI swap         │  (restoran HUD → combat HUD) 🔶 gündüz HUD'u kapanır
+│ • UI swap         │  (restoran HUD → combat HUD) ✅
 └────────┬─────────┘
          │
          ▼
