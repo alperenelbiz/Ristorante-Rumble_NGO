@@ -18,13 +18,10 @@ GameObject:
   - component: {fileID: 5183596147207184707}
   - component: {fileID: 1940891282326426307}
   - component: {fileID: 7420000000000001}
-<<<<<<< HEAD
   - component: {fileID: 1278192504710958632}
   - component: {fileID: 8598167303185515314}
   - component: {fileID: 7212180816311463260}
-=======
   - component: {fileID: 7455988250075518715}
->>>>>>> feature/night-and-match
   m_Layer: 8
   m_Name: Player Animated
   m_TagString: Player
@@ -474,11 +471,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
-<<<<<<< HEAD
 --- !u!114 &1278192504710958632
-=======
---- !u!114 &7455988250075518715
->>>>>>> feature/night-and-match
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -487,7 +480,6 @@ MonoBehaviour:
   m_GameObject: {fileID: 4416926081852918481}
   m_Enabled: 1
   m_EditorHideFlags: 0
-<<<<<<< HEAD
   m_Script: {fileID: 11500000, guid: 502e8a6e82944654a40548bee1c22ff2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.PlayerHealth
@@ -787,8 +779,15 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 8862721342544099237, guid: e1ad159121fde4d2f84ae4f9e85b5b0b, type: 3}
   m_PrefabInstance: {fileID: 465743967224974385}
   m_PrefabAsset: {fileID: 0}
-=======
+--- !u!114 &7455988250075518715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4416926081852918481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 393f81e5ca1ac471f9d04071cdb30870, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.PlayerSounds
->>>>>>> feature/night-and-match
