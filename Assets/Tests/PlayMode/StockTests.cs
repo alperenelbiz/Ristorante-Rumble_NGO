@@ -12,6 +12,7 @@ using static RistoranteRumble.Tests.NetworkTestSession;
 
 namespace RistoranteRumble.Tests
 {
+    /// <summary>The stock itself, and cooking straight from it with carryIngredients off. CarryTests has the rest.</summary>
     public class StockTests
     {
         private const int OWN = TeamManager.TEAM_A;
@@ -29,6 +30,7 @@ namespace RistoranteRumble.Tests
             yield return StartHost("Assets/Scenes/Game.unity");
             GameManager.Instance.DebugForceState(GameState.DayPhase);
             TeamManager.Instance.AssignPlayerToTeam(NetworkManager.ServerClientId, OWN);
+            SetCarrying(false);
             own = RestaurantRegistry.GetByTeamId(OWN);
             oven = own.CookingStations.First(s => s.StationType == CookingStationType.Oven);
             grill = own.CookingStations.First(s => s.StationType == CookingStationType.Grill);

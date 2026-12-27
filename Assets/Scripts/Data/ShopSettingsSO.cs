@@ -5,6 +5,10 @@ namespace RistoranteRumble
     [CreateAssetMenu(fileName = "ShopSettings", menuName = "RistoranteRumble/ShopSettings")]
     public class ShopSettingsSO : ScriptableObject
     {
+        [Header("Kitchen")]
+        [Tooltip("On: players carry every ingredient from its box to the station, cooking starts with the last one. Off: cooking takes the ingredients straight from the stock. Read when a match starts.")]
+        public bool carryIngredients = true;
+
         [Header("Stock")]
         [Tooltip("How many of each ingredient a team has when the match starts.")]
         [Min(0)] public int startingStock = 6;

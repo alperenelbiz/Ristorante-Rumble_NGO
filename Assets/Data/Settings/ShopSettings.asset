@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ca3730bf173c459ea2983a0ebb2ce14, type: 3}
   m_Name: ShopSettings
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.ShopSettingsSO
+  carryIngredients: 1
   startingStock: 6
   morningStock: 3
   packSize: 5
