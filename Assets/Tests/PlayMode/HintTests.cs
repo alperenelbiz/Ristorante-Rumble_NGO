@@ -69,9 +69,9 @@ namespace RistoranteRumble.Tests
             var hint = (RectTransform)hints.transform.Find("Hint");
             Assert.That(hint.gameObject.activeInHierarchy);
             Bounds body = station.GetComponentsInChildren<MeshRenderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
-            Vector3 top = Camera.main.WorldToScreenPoint(new Vector3(body.center.x, body.max.y, body.center.z));
-            Assert.That(ScreenRect(hint).yMin, Is.GreaterThan(top.y));
-            Assert.That(ScreenRect(hint).center.x, Is.EqualTo(top.x).Within(Screen.width * 0.03f), "not over its neighbour");
+            Vector3 back = Camera.main.WorldToScreenPoint(new Vector3(body.center.x, body.max.y, body.max.z));
+            Assert.That(ScreenRect(hint).yMin, Is.GreaterThan(back.y));
+            Assert.That(ScreenRect(hint).center.x, Is.EqualTo(back.x).Within(Screen.width * 0.03f), "not over its neighbour");
         }
 
         [UnityTest]
