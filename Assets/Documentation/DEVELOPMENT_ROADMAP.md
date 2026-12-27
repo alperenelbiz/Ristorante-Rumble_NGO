@@ -131,7 +131,7 @@ Bu aşamanın sonunda **demo özellikleri tamamdır**. Sonrasında yeni özellik
 
 | # | İş | Kim | Bekler | Kabul kriteri |
 | --- | --- | --- | --- | --- |
-| 4.1 | Takım malzeme stoku | Tuna | Aşama 3 | Pişirmek tarifteki malzemeyi takım stokundan düşer. Stok yoksa pişmez ve sebebi görünür |
+| 4.1 | Takım malzeme stoku | Tuna | Aşama 3 | Pişirmek tarifteki malzemeyi takım stokundan düşer. Stok yoksa pişmez ve sebebi görünür. Malzeme istasyona elle taşınır |
 | 4.2 | Basit dükkân | Alperen | 4.1 | Malzeme ve bir geceliğine geçerli güçlendirme satılır. Yetersiz para ve aynı anda alım sunucuda doğru işlenir |
 | 4.3 | İtibar | Tuna | Aşama 3 | Servis, kaçan müşteri, öldürme ve ölme itibarı GDD'deki yönde değiştirir. İki takımın toplamı hep %100 |
 | 4.4 | Kazanma ve maç sonu | Tuna | 4.3 | %70'e ulaşınca son süre başlar. Rakip toparlanamazsa maç biter, sonuç ekranı gelir, lobiye dönülür |
@@ -207,7 +207,14 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | 10 oyuncuda yavaşlar | Müşteri, mermi ve oyuncu aynı anda | Aşama 4'te 6 kişi, Aşama 5'te 10 kişi | Aşama 5 |
 | Oyun testine kişi bulunamaz | Kapılar 4, 6 ve 8 kişi istiyor | Aşama 1 sürerken sabit bir test grubu kurmak | Aşama 1 |
 
-**Bilinen denge sorunu:** İki tarif de 5 saniyede pişip 100 kazandırıyor. Malzeme tüketimi geldi: pizza 3, burger 2 malzeme istiyor. Bugünkü fiyatlarla pizza 70, burger 80 kâr bırakır, yani pizza hem daha çok yol hem daha az para demek. 4.6'da çözülecek.
+**Bilinen denge sorunu:** Pizza 3, burger 2 malzeme istiyor ama pizzanın malzemeleri fırına yakın. Yani pizza bir sefer fazla, yol olarak daha kısa. Bir oyuncunun bir yemek için harcadığı iş (sahnedeki yerlerden hesap; oyuncu her noktanın 1,2 m yanında durur, 5 m/sn yürür, her E 0,6 sn sayılır):
+
+| | Malzeme yolu | Servis yolu | E | İş | Fiyat - malzeme | İş saniyesi başına |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pizza | 8,8 m | 7,1 m | 8 | 8,0 sn | 105 - 30 = 75 | 9,4 |
+| Burger | 18,8 m | 6,6 m | 6 | 8,7 sn | 100 - 20 = 80 | 9,2 |
+
+Pizza bu yüzden 100'den 105'e çıktı, pişme süreleri 5 saniyede kaldı. Bu bir öneridir: oyuncu daha uzaktan basarsa pizza öne geçer (2 m'de 12,5'e 11,8), koşarsa burger (11,0'a 11,8). Taşıma kapalıyken burger sipariş başına 5 fazla bırakır. Müşteri rastgele istediği için fiyat, seçimden çok geliri etkiler. 4.6'da gerçek maçlarla ayarlanacak.
 
 ## Teknik borç
 

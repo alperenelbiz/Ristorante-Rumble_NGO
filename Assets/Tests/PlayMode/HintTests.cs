@@ -122,6 +122,36 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Ingredients_LeadFromTheBoxToTheStation()
+        {
+            SetCarrying(true);
+            var recipe = RecipeDatabase.Instance.GetRecipe(PIZZA);
+            var oven = System.Array.Find(own.CookingStations, s => s.StationType == recipe.requiredStation);
+            int dough = RecipeDatabase.Instance.GetIngredientIndex(recipe.requiredIngredients[0].ingredient);
+            var box = System.Array.Find(own.IngredientSources, s => s.IngredientIndex == dough);
+            oven.ChooseRecipe(PIZZA);
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.FetchIngredient));
+
+            MoveTo(box.transform.position + Vector3.back);
+            Send("PickUpIngredientRpc", dough);
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.BringIngredient));
+
+            Send("ReturnIngredientRpc", dough);
+            yield return Frames();
+            Assert.That(!GameSettings.IsHintDone(HintId.BringIngredient), "back in the box");
+
+            yield return new WaitForSecondsRealtime(0.4f);
+            Send("PickUpIngredientRpc", dough);
+            yield return Frames();
+            MoveTo(oven.transform.position + Vector3.back);
+            Send("DeliverIngredientRpc", oven.NetworkObjectId);
+            yield return Frames();
+            Assert.That(GameSettings.IsHintDone(HintId.BringIngredient) && GameSettings.IsHintDone(HintId.Cook), "brought");
+        }
+
+        [UnityTest]
         public IEnumerator Night_LeadsToTheRivalsVaultAndBack()
         {
             var thief = Player.GetComponent<PlayerHeist>();

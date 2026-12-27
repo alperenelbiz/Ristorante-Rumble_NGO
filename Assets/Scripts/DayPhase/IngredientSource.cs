@@ -12,6 +12,8 @@ namespace RistoranteRumble
             ? RecipeDatabase.Instance.GetIngredientIndex(ingredient)
             : -1;
 
+        public int TeamId => restaurant != null ? restaurant.TeamId : -1;
+
         private Restaurant restaurant;
         private TMP_Text label;
 

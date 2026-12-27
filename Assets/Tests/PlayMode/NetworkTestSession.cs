@@ -115,6 +115,10 @@ namespace RistoranteRumble.Tests
         public static void StartStealing(PlayerHeist thief) => typeof(PlayerHeist)
             .GetMethod("UseVaultRpc", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(thief, null);
 
+        /// <summary>The switch in ShopSettings, for the running match only.</summary>
+        public static void SetCarrying(bool carry) => ((NetworkVariable<bool>)typeof(StockManager)
+            .GetField("carryIngredients", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(StockManager.Instance)).Value = carry;
+
         public static void MoveTo(Vector3 position)
         {
             // Interpolation would show the old position for another frame, depending on the frame rate

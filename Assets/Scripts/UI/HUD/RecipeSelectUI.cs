@@ -17,6 +17,7 @@ namespace RistoranteRumble
         public bool IsOpen => panel.activeSelf;
 
         private CookingStation currentStation;
+        private CookingStationData shownState;
         private PlayerInteraction playerInteraction;
         private InputAction cancelAction;
         private readonly List<(RecipeSO recipe, Button button, TMP_Text label)> rows = new();
@@ -62,6 +63,7 @@ namespace RistoranteRumble
             if (ShopUI.Instance != null) ShopUI.Instance.Close();
 
             currentStation = station;
+            shownState = station.StationState.Value;
             playerInteraction = player;
 
             // Clear old buttons
@@ -69,14 +71,12 @@ namespace RistoranteRumble
             foreach (Transform child in buttonContainer)
                 Destroy(child.gameObject);
 
-            // Create buttons for compatible recipes
+            // A station that waits for ingredients only offers to give them back
             var db = RecipeDatabase.Instance;
             for (int i = 0; i < db.RecipeCount; i++)
             {
                 var recipe = db.GetRecipe(i);
-                if (recipe.requiredStation != CookingStationType.Any &&
-                    recipe.requiredStation != station.StationType)
-                    continue;
+                if (station.IsWaiting ? i != shownState.RecipeIndex : !station.Fits(i)) continue;
 
                 int recipeIndex = i;
                 var btnGO = Instantiate(recipeButtonPrefab, buttonContainer);
@@ -97,8 +97,15 @@ namespace RistoranteRumble
         {
             foreach (var (recipe, button, label) in rows)
             {
+                if (shownState.Status == CookingStatus.Waiting)
+                {
+                    label.text = $"Cancel {recipe.recipeName}\n<size=75%>The ingredients go back</size>";
+                    continue;
+                }
+
                 string missing = StockManager.Instance != null ? StockManager.Instance.MissingFor(currentStation.TeamId, recipe) : "";
-                button.interactable = missing.Length == 0;
+                // A team mate can already have the missing one in their hands
+                button.interactable = missing.Length == 0 || StockManager.CarryIngredients;
                 label.text = missing.Length == 0
                     ? $"{recipe.recipeName} ({recipe.cookingTime}s) - ${recipe.sellPrice}"
                     : $"{recipe.recipeName}\n<size=75%>Missing: {missing}</size>";
@@ -115,17 +122,26 @@ namespace RistoranteRumble
         {
             if (currentStation == null || playerInteraction == null) return;
 
-            playerInteraction.RequestStartCooking(currentStation, recipeIndex);
+            if (shownState.Status == CookingStatus.Waiting)
+                playerInteraction.RequestCancelRecipe(currentStation, recipeIndex);
+            else
+                playerInteraction.RequestStartCooking(currentStation, recipeIndex);
             Close();
+        }
+
+        private bool HasChanged()
+        {
+            var now = currentStation.StationState.Value;
+            return now.Status != shownState.Status || now.RecipeIndex != shownState.RecipeIndex;
         }
 
         private void Update()
         {
             if (!panel.activeSelf) return;
 
-            // Close on Escape, when the station is gone or in use, or when the player left it
+            // Close on Escape, when the station is gone or someone else used it, or when the player left it
             bool cancelled = cancelAction != null && cancelAction.WasPressedThisFrame();
-            if (cancelled || currentStation == null || !currentStation.IsIdle ||
+            if (cancelled || currentStation == null || HasChanged() ||
                 playerInteraction == null || !playerInteraction.IsInReach(currentStation.transform.position))
                 Close();
         }
