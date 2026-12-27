@@ -44,6 +44,25 @@ namespace RistoranteRumble.Tests
                     Assert.Zero(Number(pipeline, feature), $"{feature} of {Name(pipeline)}");
         }
 
+        // A build leaves out what a switched off feature needs, but still starts the feature: the player shows nothing
+        [Test]
+        public void NoRenderer_HasASwitchedOffFeature()
+        {
+            foreach (var pipeline in Pipelines())
+            {
+                var renderers = pipeline.FindProperty("m_RendererDataList");
+                for (int i = 0; i < renderers.arraySize; i++)
+                {
+                    var features = new SerializedObject(renderers.GetArrayElementAtIndex(i).objectReferenceValue).FindProperty("m_RendererFeatures");
+                    for (int k = 0; k < features.arraySize; k++)
+                    {
+                        var feature = new SerializedObject(features.GetArrayElementAtIndex(k).objectReferenceValue);
+                        Assert.NotZero(Number(feature, "m_Active"), $"{Name(feature)} of {Name(pipeline)}");
+                    }
+                }
+            }
+        }
+
         private static string Name(SerializedObject pipeline) => pipeline.targetObject.name;
 
         private static double Number(SerializedObject pipeline, string field)
