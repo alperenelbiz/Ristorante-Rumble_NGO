@@ -8,6 +8,7 @@
         "Unity.Netcode.Runtime",
         "Unity.Networking.Transport",
         "Unity.TextMeshPro",
+        "Unity.Cinemachine",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

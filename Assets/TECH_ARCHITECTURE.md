@@ -120,7 +120,7 @@ KARAR: Gündüz top-down fixed, Gece 3rd person shooter
 - ✅ İki ayrı `CinemachineCamera` (gündüz + gece), priority swap ile smooth geçiş
 - ✅ Geçiş ve gece fazında cursor lock, gündüz cursor free
 - ✅ Gündüz kamerası sabittir ve kendi restoranının tamamını gösterir (62°). Yeri her `Restaurant` altındaki `DayViewpoint`'tir, restoran büyürse o taşınır
-- ✅ Gece kamerası oyuncuyu arkadan takip eder ve fareyle bakılır. Kamera duvara çarpınca yaklaşmaz ⬜
+- ✅ Gece kamerası oyuncuyu omuz üstünden takip eder, fareyle bakılır ve duvarın önünde kalır: `CinemachineThirdPersonFollow` > Avoid Obstacles, `Default` ve `Ground` layer'ları. Near clip 0,1 m, yoksa duvara değen kamera duvarın içini görür
 
 ### 2.3 Movement Sistemi (Çift Mod)
 
@@ -227,6 +227,7 @@ Assets/Data/
 │   ├── ✅ PhaseSettings.asset
 │   ├── ✅ CombatSettings.asset
 │   ├── ✅ DayPhaseSettings.asset
+│   ├── ✅ NightArenaLayout.asset
 │   └── ✅ PlayerSettings.asset
 │
 ├── ⬜ Weapons/
@@ -606,6 +607,8 @@ Assets/
 │   │   ├── ⬜ ServingCounter.prefab
 │   │   ├── ⬜ Freezer.prefab
 │   │   └── ⬜ Safe.prefab
+│   ├── Environment/
+│   │   └── ✅ NightArena.prefab       # Gece haritası
 │   ├── Customer/
 │   │   ├── ✅ Customer.prefab         # NPC müşteri (NavMesh)
 │   │   └── ⬜ FakeCustomer.prefab     # Demodan sonra
@@ -666,6 +669,10 @@ Assets/
 │   ├── Camera/
 │   │   ├── ✅ CameraManager.cs        # Faz bazlı kamera swap
 │   │   └── ⬜ NightCameraController.cs # 3rd person kamera ayarları
+│   │
+│   ├── Map/
+│   │   ├── ✅ ArenaLayoutSO.cs        # Gece haritasının blokları, tek yarı
+│   │   └── ✅ Editor/NightArenaBuilder.cs # Yerleşimden prefab üretir, NavMesh bake eder
 │   │
 │   ├── Restaurants/
 │   │   ├── ✅ Restaurant.cs           # Takım restoranı: istasyonlar, tezgah, koltuklar
@@ -853,11 +860,10 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── Restaurant_TeamB
 │   │   └── (aynı yapı)
 │   ├── ⬜ Shops (ortada, her iki takımın erişebildiği)
-│   └── ⬜ NightArena (savaş alanı, restoranlar arası)
+│   └── NightArena (duvarlar, sokak, siperler; `NightArenaLayout.asset`'ten üretilen prefab)
 ├── SpawnPoints
 │   ├── TeamA (TeamA_Spawn0-4)
-│   ├── TeamB (TeamB_Spawn0-4)
-│   └── ⬜ Geceye özel spawn noktaları
+│   └── TeamB (TeamB_Spawn0-4)
 ├── EventSystem
 ├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
 └── CustomerSpawner (Managers altında, gündüz fazında aktif)
