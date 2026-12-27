@@ -280,7 +280,7 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 6731fb571c23b429f9dc8c2eb4d38745, type: 2}
   groundLayer:
     serializedVersion: 2
-    m_Bits: 128
+    m_Bits: 129
   groundDistance: 0.25
 --- !u!1001 &465743967224974385
 PrefabInstance:

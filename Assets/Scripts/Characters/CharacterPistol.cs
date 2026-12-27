@@ -39,8 +39,11 @@ namespace RistoranteRumble
         private const float SLIDE_PULL = 62f / 60f;
         private const float SLIDE_BACK = 68f / 60f;
         private const float SLIDE_FREE = 70f / 60f;
+        private const float SHORTEST_RELOAD = 0.3f;
         private const float SETTLE_TIME = 0.06f;
         private const float PITCH_BLEND_TIME = 0.05f;
+        // Higher, and the pistol goes through the face
+        private const float MAX_PITCH = 25f;
 
         private static readonly int AIMING = Animator.StringToHash("Aiming");
         private static readonly int DRAW = Animator.StringToHash("Draw");
@@ -53,6 +56,7 @@ namespace RistoranteRumble
         private Animator animator;
         private Step step;
         private float time;
+        private float reloadedAt; // of a reload that waits for the draw, else 0
         private float speed = 1f;
         private float flashLeft;
         private bool inHand;
@@ -98,6 +102,7 @@ namespace RistoranteRumble
         public void PutAwayAtOnce()
         {
             step = Step.None;
+            reloadedAt = 0f;
             settling = null;
             animator.SetBool(AIMING, false);
             ResetTriggers();
@@ -108,6 +113,13 @@ namespace RistoranteRumble
 
         public void Reload(float duration)
         {
+            // First the pistol has to be in the hand
+            if (step == Step.Draw)
+            {
+                reloadedAt = Time.time + duration;
+                return;
+            }
+
             float clipSpeed = RELOAD_LENGTH / Mathf.Max(0.01f, duration);
             animator.SetFloat(RELOAD_SPEED, clipSpeed);
             Begin(Step.Reload, RELOAD, clipSpeed);
@@ -122,12 +134,13 @@ namespace RistoranteRumble
         }
 
         /// <summary>Degrees up from level.</summary>
-        public void Aim(float pitch) => animator.SetFloat(AIM_PITCH, pitch, PITCH_BLEND_TIME, Time.deltaTime);
+        public void Aim(float pitch) => animator.SetFloat(AIM_PITCH, Mathf.Min(pitch, MAX_PITCH), PITCH_BLEND_TIME, Time.deltaTime);
 
         private void Begin(Step next, int trigger, float clipSpeed)
         {
             step = next;
             time = 0f;
+            reloadedAt = 0f;
             speed = clipSpeed;
             ResetTriggers();
             animator.SetTrigger(trigger);
@@ -177,7 +190,11 @@ namespace RistoranteRumble
                         MoveTo(pistol, rightGrip, Vector3.zero, Quaternion.identity);
                     }
                     if (time >= DRAW_LENGTH)
+                    {
                         step = Step.None;
+                        if (reloadedAt > 0f)
+                            Reload(Mathf.Max(SHORTEST_RELOAD, reloadedAt - Time.time));
+                    }
                     break;
                 case Step.Holster:
                     if (Passed(DRAW_LENGTH - DRAW_GRAB))
