@@ -253,7 +253,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
-| Bir soygunda alınan pay (prototip) | `Settings/NightPhaseSettings` |
+| Gecelik çalınma sınırı, bir seferde alınan pay, alma süresi, taşırken hız, çanta toplama mesafesi | `Settings/NightPhaseSettings` |
 
 - **Yeni tarif veya malzeme:** Project penceresinde Create > RistoranteRumble ile asset oluştur, `Game.unity` içindeki `RecipeDatabase` listesine ekle. Malzemenin mutfakta alınabilmesi için bir `IngredientSource` da gerekir.
 - **Sahneye özel olanlar sahnede kalır:** istasyon, masa ve doğma noktalarının yeri ve sayısı, ışık ve kamera.
@@ -317,14 +317,13 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 
 ## 3. Restoran Sistemi
 
-**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve dört koltuklu iki masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır.
+**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve dört koltuklu iki masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır. Gece soyulan kasanın yeri `Restaurant.Vault`, içindeki para `EconomyManager`'dadır.
 
 Bu bölümün geri kalanı ⬜ hedef tasarımdır:
 
 | Parça | Ne zaman |
 |-------|----------|
 | Malzeme stoku ve malzeme dükkanı | Aşama 4 |
-| Kasa | Aşama 3 (prototipi Aşama 2) |
 | Tek gecelik güçlendirme | Aşama 4 |
 | Slot sistemi, serbest yerleştirme, upgrade'ler, sahte müşteri, ek silahlar | Demodan sonra |
 
@@ -452,7 +451,7 @@ Tier 4 (Geç Oyun)      → $1500+, güçlü ama pahalı
 
 ### 3.4 Restoran Network Mimarisi
 
-⬜ Hedef tasarım. Bugün `Restaurant` bir NetworkBehaviour'dır, `teamId` sahnede atanan sabit bir alandır ve takım parası `EconomyManager`'dadır. Kasa Aşama 3, malzeme stoku Aşama 4, slotlar ve upgrade listesi demodan sonra.
+⬜ Hedef tasarım. Bugün `Restaurant` bir NetworkBehaviour'dır, `teamId` sahnede atanan sabit bir alandır ve takım parası `EconomyManager`'dadır. Malzeme stoku Aşama 4, slotlar ve upgrade listesi demodan sonra.
 
 ```csharp
 // Her restoran bir NetworkObject
@@ -691,8 +690,6 @@ Assets/
 │   │   ├── ⬜ CombatManager.cs
 │   │   ├── ⬜ WeaponSystem.cs
 │   │   ├── ⬜ Projectile.cs
-│   │   ├── ⬜ HeistManager.cs
-│   │   ├── ⬜ SafeSystem.cs
 │   │   └── ⬜ SpectatorSystem.cs      # Demodan sonra
 │   │
 │   ├── UI/
@@ -765,7 +762,8 @@ Her sistemin network authority modeli:
 | Sipariş | **Server** | NetworkList<OrderData> | `Restaurant` açık siparişleri tutar. Sabrın bitiş zamanı bir kez gönderilir, kalan süreyi her client hesaplar. `GameEvents.OnOrder...` olayları sadece server'da çalışır | ✅ |
 | Faz geçişleri | **Server** | NetworkVariable<GameState> | Senkronize timer | ✅ |
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
-| Kasa (safe) | **Server** | NetworkVariable<int> | Soygun miktarını server hesaplar | ⬜ |
+| Kasa (safe) | **Server** | NetworkVariable<int> | `EconomyManager` gecelik sınırı tutar, `PlayerHeist` süreyi, mesafeyi ve fazı denetler | ✅ |
+| Düşen para | **Server** | NetworkObject + NetworkVariable<int> | `DroppedMoney`, toplayanı server mesafeyle bulur | ✅ |
 | Spawn/Respawn | **Server** | Server spawn | Pozisyon ve zamanlama | 🔶 Spawn var, respawn yok |
 | Takım atama | **Server** | NetworkList<ulong> | Server belirler | ✅ |
 
@@ -925,7 +923,7 @@ ROUND DÖNGÜSÜ:
 │                  │
 │ • 3rd person cam  │
 │ • PvP savaş       │ ⬜
-│ • Düşman kasasını  │ ⬜
+│ • Düşman kasasını  │ ✅
 │   soy             │
 │ • Kendi kasanı     │ ⬜
 │   koru            │

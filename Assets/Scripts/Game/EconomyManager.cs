@@ -8,6 +8,7 @@ namespace RistoranteRumble
         public static EconomyManager Instance { get; private set; }
 
         [SerializeField] private DayPhaseSettingsSO settings;
+        [SerializeField] private NightPhaseSettingsSO nightSettings;
 
         public NetworkVariable<int> TeamAMoney = new(
             0,
@@ -18,6 +19,10 @@ namespace RistoranteRumble
             0,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+
+        private readonly NetworkVariable<int> teamAStealable = new();
+        private readonly NetworkVariable<int> teamBStealable = new();
+        private readonly int[] nightLimit = new int[2]; // server only
 
         // C1 — stored delegates for proper unsub
         private NetworkVariable<int>.OnValueChangedDelegate onTeamAMoneyChanged;
@@ -47,6 +52,7 @@ namespace RistoranteRumble
                 TeamAMoney.Value = settings.startingMoney;
                 TeamBMoney.Value = settings.startingMoney;
                 GameEvents.OnOrderCompleted += OnOrderCompleted;
+                GameEvents.OnGameStateChanged += OnGameStateChanged;
                 Debug.Log($"[EconomyManager] Starting money: {settings.startingMoney}");
             }
         }
@@ -56,6 +62,7 @@ namespace RistoranteRumble
             TeamAMoney.OnValueChanged -= onTeamAMoneyChanged;
             TeamBMoney.OnValueChanged -= onTeamBMoneyChanged;
             GameEvents.OnOrderCompleted -= OnOrderCompleted;
+            GameEvents.OnGameStateChanged -= OnGameStateChanged;
         }
 
         // Raised once per order, by the restaurant that served it
@@ -101,6 +108,48 @@ namespace RistoranteRumble
             money.Value -= amount;
             Debug.Log($"[EconomyManager] Team {teamId} -{amount} = {money.Value}");
             return true;
+        }
+
+        private void OnGameStateChanged(GameState prev, GameState current)
+        {
+            if (prev == current) return;
+
+            float share = current == GameState.NightPhase && nightSettings != null ? nightSettings.nightlyStealShare : 0f;
+            for (int team = TeamManager.TEAM_A; team <= TeamManager.TEAM_B; team++)
+            {
+                nightLimit[team] = Mathf.FloorToInt(GetMoney(team) * share);
+                Stealable(team).Value = nightLimit[team];
+            }
+        }
+
+        private NetworkVariable<int> Stealable(int teamId) => teamId == TeamManager.TEAM_A ? teamAStealable : teamBStealable;
+
+        /// <summary>How much of this team's money rivals can still take tonight. 0 outside the night.</summary>
+        public int GetStealable(int teamId)
+        {
+            return Mathf.Min(Stealable(teamId).Value, GetMoney(teamId));
+        }
+
+        /// <summary>Takes one trip's worth out of the vault. Returns the amount, 0 when nothing is left to steal.</summary>
+        public int TakeStealable(int teamId)
+        {
+            if (!IsServer || nightSettings == null) return 0;
+
+            int trip = Mathf.CeilToInt(nightLimit[teamId] * nightSettings.tripStealShare);
+            int amount = Mathf.Min(trip, GetStealable(teamId));
+            if (amount <= 0 || !SpendMoney(teamId, amount)) return 0;
+
+            Stealable(teamId).Value -= amount;
+            return amount;
+        }
+
+        /// <summary>Stolen money that comes back can be stolen again: the limit is on what a team loses.</summary>
+        public void ReturnStolen(int teamId, int amount)
+        {
+            if (!IsServer || amount <= 0) return;
+
+            AddMoney(teamId, amount);
+            Stealable(teamId).Value = Mathf.Min(Stealable(teamId).Value + amount, nightLimit[teamId]);
         }
 
         private static bool IsValidAmount(int amount)
