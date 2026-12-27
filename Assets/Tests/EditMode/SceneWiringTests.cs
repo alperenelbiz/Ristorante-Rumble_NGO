@@ -51,6 +51,23 @@ namespace RistoranteRumble.Tests
         }
 
         [Test]
+        public void MainMenu_OpensTheSettingsScreen()
+        {
+            EditorSceneManager.OpenScene(MAIN_MENU);
+
+            Assert.That(Reference(FindAll<MainMenuUI>().Single(), "settings"), Is.EqualTo(FindAll<SettingsUI>().Single()));
+        }
+
+        [TestCase(MAIN_MENU)]
+        [TestCase(GAME)]
+        public void Scene_HasSound(string path)
+        {
+            EditorSceneManager.OpenScene(path);
+
+            Assert.That(FindAll<AudioManager>().Length, Is.EqualTo(1));
+        }
+
+        [Test]
         public void Game_HasOneNetworkedRestaurantPerTeam()
         {
             EditorSceneManager.OpenScene(GAME);

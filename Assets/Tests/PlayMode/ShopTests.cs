@@ -239,6 +239,22 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Escape_LeavesThePauseMenuClosedWhileTheShopIsOpen()
+        {
+            var menu = Object.FindFirstObjectByType<PauseMenuUI>();
+            var escape = typeof(PauseMenuUI).GetMethod("OnEscape", PRIVATE);
+            yield return PressE();
+            Assert.That(ShopUI.Instance.IsOpen);
+
+            escape.Invoke(menu, null);
+            Assert.That(!PauseMenuUI.IsOpen, "shop open");
+
+            ShopUI.Instance.Close();
+            escape.Invoke(menu, null);
+            Assert.That(PauseMenuUI.IsOpen, "shop closed");
+        }
+
+        [UnityTest]
         public IEnumerator Panel_DoesNotOpenAtTheRivalsShop()
         {
             MoveTo(InFrontOfShop(RIVAL));

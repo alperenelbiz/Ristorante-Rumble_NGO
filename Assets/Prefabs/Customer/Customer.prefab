@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 7164277482546968518}
   - component: {fileID: 4973491844227466442}
   - component: {fileID: 2780735674085996184}
+  - component: {fileID: 8283119987151099247}
   m_Layer: 6
   m_Name: Customer
   m_TagString: Untagged
@@ -678,3 +679,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e1aff189032b4de8b06e529da5f4f45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.CharacterBody
+--- !u!114 &8283119987151099247
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6430328541649051980}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17370c6e853b648e79e7fbcdc7412792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.CustomerSounds
