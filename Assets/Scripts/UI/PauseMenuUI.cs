@@ -20,7 +20,11 @@ namespace RistoranteRumble
         [SerializeField] private Button leaveButton;
         [Tooltip("Only the host sees this.")]
         [SerializeField] private TMP_Text hostWarning;
+        [Tooltip("When a phase change closes a window, Esc does nothing for this many seconds: the player meant that window.")]
+        [SerializeField, Min(0f)] private float escapePause = 0.5f;
 
+        private bool wasWindowOpen;
+        private float escapeWorksAt;
         private InputActionMap playerInput;
 
         public static bool IsOpen { get; private set; }
@@ -51,6 +55,9 @@ namespace RistoranteRumble
 
         private void OnGameStateChanged(GameState prev, GameState current)
         {
+            // The windows may have closed themselves before this call
+            if (wasWindowOpen || IsAnotherWindowOpen()) escapeWorksAt = Time.unscaledTime + escapePause;
+
             // The result belongs to everyone, also to those who were in the menu
             if (IsOpen && current == GameState.GameOver) Close();
         }
@@ -59,6 +66,7 @@ namespace RistoranteRumble
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 OnEscape();
+            wasWindowOpen = IsAnotherWindowOpen();
         }
 
         private void OnEscape()
@@ -67,7 +75,7 @@ namespace RistoranteRumble
 
             if (IsOpen)
                 Close();
-            else if (!IsAnotherWindowOpen())
+            else if (!IsAnotherWindowOpen() && Time.unscaledTime >= escapeWorksAt)
                 Open();
         }
 

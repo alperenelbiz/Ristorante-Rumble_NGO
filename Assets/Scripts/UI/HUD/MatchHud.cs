@@ -9,6 +9,8 @@ namespace RistoranteRumble
         [SerializeField] private HudStyleSO style;
         [SerializeField] private TMP_Text phaseText;
         [SerializeField] private BannerView banner;
+        [Tooltip("Dark for a moment while the camera jumps.")]
+        [SerializeField] private FadingView cameraFade;
         [SerializeField] private ReputationView reputation;
         [SerializeField] private MatchSettingsSO settings;
 
@@ -43,6 +45,8 @@ namespace RistoranteRumble
             state = current;
             shownRound = -1;
             bannerPending = true;
+            if (CameraManager.IsNightView(prev) != CameraManager.IsNightView(current))
+                cameraFade.Show(style.cameraFadeDuration);
         }
 
         private void OnReputationChanged(int newTeamA, int newTeamB)

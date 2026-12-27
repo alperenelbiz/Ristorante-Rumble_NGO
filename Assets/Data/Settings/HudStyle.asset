@@ -32,4 +32,5 @@ MonoBehaviour:
   bannerDuration: 4.5
   hitMarkerDuration: 0.25
   damageFlashDuration: 0.7
+  cameraFadeDuration: 0.6
   lowHealth: 0.3

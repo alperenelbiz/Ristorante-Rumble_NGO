@@ -66,6 +66,8 @@ namespace RistoranteRumble
         [Min(0f)] public float bannerDuration = 4.5f;
         [Min(0.01f)] public float hitMarkerDuration = 0.25f;
         [Min(0.01f)] public float damageFlashDuration = 0.7f;
+        [Tooltip("How many seconds the picture takes to come back after the camera jumped between day and night.")]
+        [Min(0.01f)] public float cameraFadeDuration = 0.6f;
 
         [Header("Health")]
         [Tooltip("From this part of the health down the bar warns.")]
