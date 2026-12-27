@@ -3634,6 +3634,8 @@ MonoBehaviour:
   panel: {fileID: 1656551360}
   buttonContainer: {fileID: 1422435309}
   recipeButtonPrefab: {fileID: 4218401218477360975, guid: 7d3c55b36deca0f4bbfee7487698a73a, type: 3}
+  cancelButtonPrefab: {fileID: 6804585512948480867, guid: 6cde57288cba7470bb3408b7433611f4, type: 3}
+  title: {fileID: 0}
 --- !u!114 &2034934549
 MonoBehaviour:
   m_ObjectHideFlags: 0

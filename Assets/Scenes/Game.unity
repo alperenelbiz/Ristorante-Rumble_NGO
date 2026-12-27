@@ -3283,6 +3283,8 @@ MonoBehaviour:
   panel: {fileID: 875058005}
   buttonContainer: {fileID: 797612571}
   recipeButtonPrefab: {fileID: 4218401218477360975, guid: 7d3c55b36deca0f4bbfee7487698a73a, type: 3}
+  cancelButtonPrefab: {fileID: 6804585512948480867, guid: 6cde57288cba7470bb3408b7433611f4, type: 3}
+  title: {fileID: 700615446}
 --- !u!1 &939167097
 GameObject:
   m_ObjectHideFlags: 0
@@ -15879,8 +15881,6 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
-  m_MaxWidth: -1
-  m_MaxHeight: -1
 --- !u!114 &633157342
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15993,8 +15993,6 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
-  m_MaxWidth: -1
-  m_MaxHeight: -1
 --- !u!114 &890777944
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16428,8 +16426,6 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
-  m_MaxWidth: -1
-  m_MaxHeight: -1
 --- !u!114 &2089320591
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16542,8 +16538,6 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
-  m_MaxWidth: -1
-  m_MaxHeight: -1
 --- !u!114 &2109500477
 MonoBehaviour:
   m_ObjectHideFlags: 0
