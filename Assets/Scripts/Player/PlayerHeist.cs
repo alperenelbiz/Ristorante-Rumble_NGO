@@ -32,7 +32,7 @@ namespace RistoranteRumble
             OnCarriedMoneyChanged(0, CarriedMoney.Value);
 
             if (IsServer)
-                GameEvents.OnDayPhaseCleanup += ReturnMoney;
+                GameEvents.OnNightPhaseCleanup += ReturnMoney;
             if (IsOwner)
                 interactAction = InputSystem.actions.FindAction("Interact");
         }
@@ -43,7 +43,7 @@ namespace RistoranteRumble
             if (IsServer)
                 ReturnMoney();
 
-            GameEvents.OnDayPhaseCleanup -= ReturnMoney;
+            GameEvents.OnNightPhaseCleanup -= ReturnMoney;
             CarriedMoney.OnValueChanged -= OnCarriedMoneyChanged;
             interactAction = null;
         }

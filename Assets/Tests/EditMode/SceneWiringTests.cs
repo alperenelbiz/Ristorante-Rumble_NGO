@@ -78,6 +78,16 @@ namespace RistoranteRumble.Tests
         }
 
         [Test]
+        public void Game_MatchRulesAreConfigured()
+        {
+            EditorSceneManager.OpenScene(GAME);
+
+            Assert.That(FindAll<ReputationManager>().Single().GetComponent<NetworkObject>(), Is.Not.Null);
+            Assert.That(Reference(FindAll<ReputationManager>().Single(), "settings"), Is.Not.Null, "reputation");
+            Assert.That(Reference(FindAll<GameManager>().Single(), "matchSettings"), Is.Not.Null, "winning");
+        }
+
+        [Test]
         public void Game_KitchenIsReachableAndConfigured()
         {
             EditorSceneManager.OpenScene(GAME);

@@ -167,6 +167,23 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator MatchEnd_StopsTheKitchenAndPlaysOneJingle()
+        {
+            own.CookingStations[0].StartCooking(PIZZA);
+            own.CookingStations[1].StartCooking(1);
+            yield return Frames(3);
+            Assert.That(Sounds.CountPlaying(SoundId.CookingLoop), Is.GreaterThan(0), "before");
+
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 500); // decides a match with equal reputation
+            GameManager.Instance.DebugForceState(GameState.GameOver);
+            yield return Frames(3);
+            Assert.That(Sounds.CountPlaying(SoundId.CookingLoop), Is.Zero, "after");
+            Assert.That(Sounds.CountPlaying(SoundId.Win), Is.EqualTo(1));
+            Assert.That(Sounds.CountPlaying(SoundId.Lose), Is.Zero);
+            Assert.That(Sounds.Track, Is.EqualTo(MusicTrack.Menu));
+        }
+
+        [UnityTest]
         public IEnumerator LastSeconds_TickOncePerSecondEvenWhenTheClockIsCorrected()
         {
             GameManager.Instance.enabled = false; // its own clock would tick in between

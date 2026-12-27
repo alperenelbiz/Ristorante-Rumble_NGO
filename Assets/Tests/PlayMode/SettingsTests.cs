@@ -160,6 +160,22 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator PauseMenu_MakesRoomForTheResultButStillOpensThere()
+        {
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
+            menu.Open();
+            GameManager.Instance.DebugForceState(GameState.GameOver);
+            Assert.That(!PauseMenuUI.IsOpen, "when the match ends");
+            Assert.That(controls.enabled);
+
+            menu.Open();
+            yield return null;
+            Assert.That(PauseMenuUI.IsOpen, "opened on the result");
+            menu.Close();
+            Assert.That(Cursor.visible, "the result needs the cursor");
+        }
+
+        [UnityTest]
         public IEnumerator Escape_ClosesTheRecipesBeforeItOpensTheMenu()
         {
             var escape = typeof(PauseMenuUI).GetMethod("OnEscape", PRIVATE);

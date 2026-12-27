@@ -51,6 +51,7 @@ namespace RistoranteRumble
                 case GameState.WaitingForPlayers:
                 case GameState.Starting:
                 case GameState.DayPhase:
+                case GameState.GameOver:
                     targetColor = dayColor;
                     targetIntensity = dayIntensity;
                     break;

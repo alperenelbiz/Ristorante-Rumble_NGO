@@ -32,12 +32,15 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 ```
 
 ### Kazanma Koşulu
-⬜ Hedef tasarım (Aşama 4).
+✅ Kurallar çalışıyor, sonuç ekranı ayrı iş. Sayılar `MatchSettings` asset'inde.
 
 - Başlangıç: Her takım **%50 itibar** ile başlar
 - Hedef: İtibar oranını **%70-%30** seviyesine getirmek
-- %70'e ulaşan takım için son zamanlayıcı başlar
-- Kaybeden takım toparlamazsa oyun biter
+- Bir takım %70'e ulaşınca rakibin son şansı başlar: o round'un kalanı ve bir sonraki round'un tamamı
+- Rakip bu sürede %70'in altına çekerse son şans iptal olur, çekemezse maç biter
+- 7 round sonunda maç her durumda biter: önce itibar, eşitse para, o da eşitse berabere
+- Bir takımdaki herkes çıkarsa 20 saniye sonra diğer takım kazanır
+- Maçtan 10 saniye sonra herkes ana menüye döner
 
 ---
 
@@ -199,9 +202,9 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 ### 4.1 Para Kaynakları
 | Kaynak | Açıklama | Durum |
 |--------|----------|-------|
-| Müşteri siparişi | Başarılı teslimat = para + itibar | 🔶 Para ✅, itibar Aşama 4 |
+| Müşteri siparişi | Başarılı teslimat = para + itibar | ✅ |
 | Çalınan para | Gece fazında düşman kasasından | ⬜ Aşama 3 |
-| Düşman ölümü | Direkt para yok, sadece itibar etkisi | ⬜ Aşama 4 |
+| Düşman ölümü | Direkt para yok, sadece itibar etkisi | ✅ |
 
 ### 4.2 Harcama Alanları
 | Alan | Açıklama | Durum |
@@ -236,19 +239,21 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 
 ## 5. İtibar (Reputation) Sistemi
 
-⬜ Hedef tasarım (Aşama 4). Tariflerde `reputationGain` alanı var, ama henüz hiçbir kod kullanmıyor.
+✅ `ReputationManager`. İki takım 100 puanı paylaşır, birinin kazandığını diğeri kaybeder. Sahte müşteri demodan sonra.
 
 ### 5.1 İtibar Değişimleri
 | Eylem | Etki |
 |-------|------|
-| Başarılı sipariş teslimi | + İtibar |
-| Başarısız/gecikmeli sipariş | - İtibar |
-| Gece fazında öldürme | + İtibar (küçük) |
-| Gece fazında ölme | - İtibar (küçük) |
+| Başarılı sipariş teslimi | +3 (tarifteki `reputationGain`) |
+| Sabrı biten müşteri | -2 (gün bitince giden müşteri sayılmaz) |
+| Gece fazında öldürme | +1 |
+| Gece fazında ölme | -1 (yani bir öldürme toplam 2 puan kaydırır) |
 | Sahte müşteri (başarılı servis), demodan sonra | - İtibar (küçük) |
 | Sahte müşteri (başarısız servis), demodan sonra | - İtibar (büyük) |
 
 ### 5.2 İtibar Etkileri
+Yeni müşteri restoranı itibar oranında seçer: %70 itibarlı takıma 100 müşteriden yaklaşık 70'i gelir. Restoran doluysa diğerine gider.
+
 ```
 İTİBAR YÜKSEK (%60+)
     │
@@ -307,7 +312,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 |--------|-----------|---------|-------|
 | Oyuncu pozisyonu | Real-time | Yüksek | ✅ |
 | Sağlık/Hasar | Real-time | Yüksek | ⬜ |
-| Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
+| Para/İtibar | Server-authoritative | Yüksek | ✅ |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
 | Sipariş durumu | Server-authoritative | Orta | ✅ `Restaurant` açık siparişleri tutar. Oyuncu servisi Aşama 1 |
 | Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |

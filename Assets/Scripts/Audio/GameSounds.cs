@@ -133,7 +133,9 @@ namespace RistoranteRumble
 
         private void OnMatchEnded(int winner)
         {
-            sounds.Play(winner == OwnTeam() ? SoundId.Win : SoundId.Lose);
+            // A draw is nobody's defeat, so it gets the neutral bell
+            if (winner < 0) sounds.Play(SoundId.PhaseDay);
+            else sounds.Play(winner == OwnTeam() ? SoundId.Win : SoundId.Lose);
         }
 
         // --- Kitchens ---

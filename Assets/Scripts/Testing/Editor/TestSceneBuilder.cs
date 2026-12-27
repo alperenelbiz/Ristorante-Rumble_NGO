@@ -15,6 +15,7 @@ namespace RistoranteRumble.Editor
     {
         private const string SCENE_PATH = "Assets/Scenes/Tests/Test_Core.unity";
         private const string PHASE_SETTINGS_PATH = "Assets/Data/Settings/PhaseSettings.asset";
+        private const string MATCH_SETTINGS_PATH = "Assets/Data/Settings/MatchSettings.asset";
         private const string DAY_SETTINGS_PATH = "Assets/Data/Settings/DayPhaseSettings.asset";
         private const string PLAYER_PREFAB_PATH = "Assets/Prefabs/Player/Player Animated.prefab";
 
@@ -79,6 +80,7 @@ namespace RistoranteRumble.Editor
             {
                 var so = new SerializedObject(gm);
                 so.FindProperty("settings").objectReferenceValue = phaseSettings;
+                so.FindProperty("matchSettings").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MatchSettingsSO>(MATCH_SETTINGS_PATH);
                 so.ApplyModifiedProperties();
                 Debug.Log("[TestSceneBuilder] PhaseSettingsSO assigned to GameManager");
             }

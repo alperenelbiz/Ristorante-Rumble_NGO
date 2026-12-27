@@ -28,6 +28,27 @@ namespace RistoranteRumble
             }
         }
 
+        private void OnEnable()
+        {
+            GameEvents.OnMatchEnded += OnMatchEnded;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnMatchEnded -= OnMatchEnded;
+        }
+
+        // Kept right away: whoever closes the session from now on, this player returns with the result
+        private void OnMatchEnded(int winner)
+        {
+            menuMessage = winner switch
+            {
+                TeamManager.TEAM_A => "The match is over. The red team won.",
+                TeamManager.TEAM_B => "The match is over. The blue team won.",
+                _ => "The match is over. It is a draw."
+            };
+        }
+
         // Call after every StartHost/StartClient: NGO creates a new SceneManager each session.
         // W3 — unsub before sub (idempotent)
         public void SubscribeToSessionEvents()
@@ -59,13 +80,14 @@ namespace RistoranteRumble
 
         /// <summary>
         /// Ends the running session. OnSessionStopped does the actual return to the menu.
+        /// Without a message the menu shows the result of the match, if it is over.
         /// </summary>
-        public void ReturnToMenu(string message = "")
+        public void ReturnToMenu(string message = null)
         {
             if (NetworkManager.Singleton == null) return;
 
             Debug.Log("[SceneController] Returning to menu...");
-            menuMessage = message;
+            menuMessage = message ?? menuMessage ?? "";
             NetworkManager.Singleton.Shutdown();
         }
 
