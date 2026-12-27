@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RistoranteRumble
 {
     /// <summary>What one player does, heard on every computer. The public methods are for the night fight.</summary>
-    [RequireComponent(typeof(PlayerInteraction), typeof(PlayerHeist))]
+    [RequireComponent(typeof(PlayerInteraction), typeof(PlayerHeist), typeof(PlayerCombat))]
     public class PlayerSounds : MonoBehaviour
     {
         // Faster than any player: a spawn or a correction by the network, not running
@@ -12,6 +12,8 @@ namespace RistoranteRumble
 
         private PlayerInteraction interaction;
         private PlayerHeist heist;
+        private PlayerHealth health;
+        private PlayerCombat combat;
 
         private bool isListening;
         private CarriedItemData knownItem;
@@ -25,6 +27,8 @@ namespace RistoranteRumble
         {
             interaction = GetComponent<PlayerInteraction>();
             heist = GetComponent<PlayerHeist>();
+            health = GetComponent<PlayerHealth>();
+            combat = GetComponent<PlayerCombat>();
         }
 
         private void Update()
@@ -38,8 +42,12 @@ namespace RistoranteRumble
                 knownItem = interaction.CarriedItem.Value;
                 knownMoney = heist.CarriedMoney.Value;
                 lastPosition = transform.position;
+                health.Health.OnValueChanged += OnHealthChanged;
+                combat.OnShot += OnShot;
+                combat.OnHitConfirmed += OnHitConfirmed;
             }
 
+            SetReloading(combat.IsReloading);
             ListenToHands();
             ListenToSteps();
         }
@@ -98,7 +106,8 @@ namespace RistoranteRumble
         {
             if (now <= 0 && before > 0) Play(SoundId.Death);
             else if (now > 0 && before <= 0) Play(SoundId.Respawn);
-            else if (now < before) Play(SoundId.Hit);
+            // By day only the health boost ends
+            else if (now < before && GameManager.Instance != null && GameManager.Instance.CurrentState.Value == GameState.NightPhase) Play(SoundId.Hit);
         }
 
         /// <summary>May be called every frame.</summary>

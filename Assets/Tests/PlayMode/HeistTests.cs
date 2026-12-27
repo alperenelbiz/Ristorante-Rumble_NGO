@@ -107,6 +107,16 @@ namespace RistoranteRumble.Tests
             Assert.That(player.CarriedMoney.Value, Is.GreaterThan(0), "stole nothing");
         }
 
+        private static void Kill(PlayerHeist player, ulong killer = ulong.MaxValue) =>
+            Assert.That(player.GetComponent<PlayerHealth>().TakeDamage(int.MaxValue, killer), "did not die");
+
+        /// <summary>A respawn without the way home.</summary>
+        private static void StandUp(PlayerHeist player)
+        {
+            var health = player.GetComponent<PlayerHealth>();
+            health.Health.Value = health.MaxHealth;
+        }
+
         private static int Money(int team) => EconomyManager.Instance.GetMoney(team);
 
         private static int Total() => Money(TeamManager.TEAM_A) + Money(TeamManager.TEAM_B)
@@ -166,8 +176,8 @@ namespace RistoranteRumble.Tests
 
             if (reason == "moving") Place(thief, NextTo(rival) + Vector3.back * 1.6f); // still in reach of the vault
             if (reason == "release") Call(thief, "StopStealingRpc");
-            if (reason == "hit") thief.CancelStealing();
-            if (reason == "death") GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+            if (reason == "hit") Assert.That(thief.GetComponent<PlayerHealth>().TakeDamage(1, ulong.MaxValue));
+            if (reason == "death") Kill(thief);
 
             yield return null;
             Assert.That(!thief.IsStealing);
@@ -242,7 +252,7 @@ namespace RistoranteRumble.Tests
         {
             yield return Steal(thief, rival);
             Place(thief, new Vector3(0f, 1.2f, -5f)); // in the air, in a jump
-            GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+            Kill(thief);
             AssertMoney(START, START - TRIP, 0, "after dying");
 
             yield return Frames(5);
@@ -250,12 +260,26 @@ namespace RistoranteRumble.Tests
             Assert.That(bag.Amount.Value, Is.EqualTo(TRIP));
             Assert.That(bag.transform.position.y, Is.EqualTo(0f).Within(0.05f), "not on the ground");
 
-            Place(thief, NextTo(own)); // respawned
-            yield return Frames(2);
             Place(thief, bag.transform.position);
             yield return Frames(2);
-            AssertMoney(START, START - TRIP, TRIP, "after coming back for it");
+            AssertMoney(START, START - TRIP, 0, "while still dead");
+
+            StandUp(thief);
+            yield return Frames(2);
+            AssertMoney(START, START - TRIP, TRIP, "after getting up on the spot");
             Assert.That(DroppedMoney.All, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Thief_StealsAgainAfterGettingUpOnTheSpot_ButNotBefore()
+        {
+            Place(thief, NextTo(rival));
+            Kill(thief);
+            Call(thief, "UseVault");
+            Assert.That(!thief.IsStealing, "steals while dead");
+
+            StandUp(thief);
+            yield return Steal(thief, rival);
         }
 
         [UnityTest]
@@ -267,13 +291,13 @@ namespace RistoranteRumble.Tests
 
             yield return Steal(thief, rival);
             Place(thief, place);
-            GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+            Kill(thief);
             Place(partner, place);
             yield return Frames(2);
             Assert.That(partner.CarriedMoney.Value, Is.EqualTo(TRIP), "partner");
             Assert.That(Money(TeamManager.TEAM_B), Is.EqualTo(START - TRIP));
 
-            GameEvents.PlayerKilled(102, 101);
+            Kill(partner, 101);
             Place(defender, place);
             yield return Frames(2);
             Assert.That(defender.CarriedMoney.Value, Is.Zero, "defender");
@@ -299,7 +323,7 @@ namespace RistoranteRumble.Tests
         {
             yield return Steal(thief, rival);
             Place(thief, new Vector3(500f, 0f, 500f));
-            GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+            Kill(thief);
             AssertMoney(START, START, 0, "after falling off the map");
         }
 
@@ -310,7 +334,7 @@ namespace RistoranteRumble.Tests
             var partner = AddPlayer(102, TeamManager.TEAM_A);
             yield return Steal(partner, rival);
             Place(partner, new Vector3(0f, 0f, -5f));
-            GameEvents.PlayerKilled(102, ulong.MaxValue);
+            Kill(partner);
             yield return Steal(thief, rival);
             AssertMoney(START, START - LIMIT, TRIP, "before the end");
 
@@ -353,7 +377,10 @@ namespace RistoranteRumble.Tests
                 if (action < 5)
                     UseVault(player, random.Next(2) == 0 ? own : rival);
                 else if (action < 7)
-                    GameEvents.PlayerKilled(player.OwnerClientId, ulong.MaxValue);
+                {
+                    if (player.GetComponent<PlayerHealth>().IsDead) StandUp(player);
+                    else Kill(player);
+                }
                 else if (action == 7 && DroppedMoney.All.Count > 0)
                     Place(player, DroppedMoney.All[random.Next(DroppedMoney.All.Count)].transform.position);
                 else if (action == 8 && player != thief)
