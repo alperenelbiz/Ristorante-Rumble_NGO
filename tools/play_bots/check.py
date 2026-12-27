@@ -119,9 +119,9 @@ if any(e["k"] == "hurtevent" for e in P["p0"]): # since then everybody is brough
                         if str(c) in x["players"] and x["players"][str(c)][0] * (1 if t else -1) < 5: bug("not at home", f"player {c} of team {t} is at {x['players'][str(c)][:3]} 1 s after the night")
 def ref_time(p, w): # this computer played at that time
     return bool(snaps[p]) and snaps[p][0]["w"] + 1 < w < min(leave[p], snaps[p][-1]["w"]) - 1.5
-def gone_at_once(b, aft, c): # the dropped money went home or into other hands in the same moment, because somebody stood there
+def gone_at_once(b, aft, c, died): # put into the own vault just before the shot, or went home or into other hands in the same moment, because somebody stood there
     n = b["loot"][c]; t = next((t for t in (0, 1) if int(c) in b["teams"][t]), None); end = b["w"] + 0.8
-    home = any(e["k"] == "log" and b["w"] <= e["w"] < end and (m := re.match(r"\[EconomyManager\] Team (\d) \+(\d+) ", e["text"])) and int(m[1]) == 1 - t and int(m[2]) == n for e in P["p0"]) if t is not None else False
+    home = any(e["k"] == "log" and b["w"] <= e["w"] < end and (m := re.match(r"\[EconomyManager\] Team (\d) \+(\d+) ", e["text"])) and (int(m[1]) == 1 - t or int(m[1]) == t and e["w"] <= died) and int(m[2]) == n for e in P["p0"]) if t is not None else False
     return home or any(e["loot"].get(o, 0) == b["loot"].get(o, 0) + n for e in aft if e["w"] < end for o in e["loot"] if o != c)
 persist("p0", "hands at night", lambda e: e["state"] in QUIET and any(i[0] for i in e["item"].values()) and str(e["item"]), 0.3, "left over after the day")
 persist("p0", "seats at night", lambda e: e["state"] in QUIET and any(s != -1 for s in e["seats"]) and str(e["seats"]), 0.5, "left over after the day")
@@ -338,7 +338,7 @@ if hostshots:
         c = str(d["of"]); before = [e for e in H if d["w"] - 0.35 < e["w"] < d["w"]]; aft = [e for e in H if d["w"] + 0.05 < e["w"] < d["w"] + 0.6]
         if before and before[-1]["loot"].get(c, 0) > 0 and aft:
             dead_with += 1
-            if any(e["loot"].get(c, 0) > 0 for e in aft[2:]) or not any(e["opt"].get("dropped") for e in aft) and not gone_at_once(before[-1], aft, c): bug("fight", f"player {c} died with {before[-1]['loot'][c]} at {at(before[-1])}: afterwards loot {aft[-1]['loot'].get(c)} dropped {aft[-1]['opt'].get('dropped')}")
+            if any(e["loot"].get(c, 0) > 0 for e in aft[2:]) or not any(e["opt"].get("dropped") for e in aft) and not gone_at_once(before[-1], aft, c, d["w"]): bug("fight", f"player {c} died with {before[-1]['loot'][c]} at {at(before[-1])}: afterwards loot {aft[-1]['loot'].get(c)} dropped {aft[-1]['opt'].get('dropped')}")
         back = next((e for e in hp0 if e["of"] == d["of"] and e["w"] > d["w"] and e["now"] > 0), None)
         if back and back["w"] - d["w"] > 6.3: bug("fight", f"player {c} was dead for {back['w']-d['w']:.1f} s")
         d["for"] = back["w"] - d["w"] if back else None
