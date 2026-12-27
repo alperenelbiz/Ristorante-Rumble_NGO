@@ -386,9 +386,8 @@ namespace RistoranteRumble
                 if (!IsCurrentLobby(lobbyId)) return;
 
                 joinedLobby = lobby;
-                pollTimer = 0f;
                 Debug.Log($"[LobbyManager] Room open for match {playedMatch + 1}");
-                OnLobbyUpdated?.Invoke(joinedLobby);
+                await SetPlayerReady(false);
             }
             catch (LobbyServiceException e)
             {
