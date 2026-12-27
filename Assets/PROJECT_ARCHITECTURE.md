@@ -70,7 +70,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ ✅ implemente    │ │ ⬜ Aşama 4       │ │ 🔶 kısmen        │  │
 │  │ • Static         │ │ • İtibar         │ │ • Takım parası ✅│  │
 │  │   event bus      │ │   hesaplama      │ │ • Kazanç ⬜      │  │
-│  │ • GameState      │ │ • Kazanma        │ │ • Kasa ⬜        │  │
+│  │ • GameState      │ │ • Kazanma        │ │ • Kasa ✅        │  │
 │  └──────────────────┘ └──────────────────┘ └──────────────────┘  │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
@@ -122,7 +122,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
-⬜ Tamamı hedef tasarımdır. Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır. "Sonra" yazan parçalar demodan sonradır.
+Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -138,8 +138,8 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
 │  ┌─────────────────────────┐  ┌─────────────────────────┐        │
-│  │ HeistManager            │  │ SafeSystem              │        │
-│  │ ⬜ Aşama 2-3            │  │ ⬜ Aşama 2-3            │        │
+│  │ PlayerHeist             │  │ EconomyManager          │        │
+│  │ ✅                      │  │ ✅                      │        │
 │  │ • Para çalma            │  │ • Kasa içeriği          │        │
 │  │ • Para taşıma           │  │ • Çalınabilir miktar    │        │
 │  │ • Para düşürme          │  │                         │        │
@@ -194,13 +194,13 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ## 4. Ekonomi Sistemi
 
-Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettings.asset`). Aşağıdaki kaynaklar, harcamalar ve kasa ⬜ hedef tasarımdır.
+Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettings.asset`). Kasa ve soygun ✅, kalan kaynaklar ve harcamalar aşağıdaki tablolarda.
 
 ### 4.1 Para Kaynakları
 | Kaynak | Açıklama | Durum |
 |--------|----------|-------|
 | Müşteri siparişi | Başarılı teslimat = para + itibar | 🔶 Para ✅, itibar Aşama 4 |
-| Çalınan para | Gece fazında düşman kasasından | ⬜ Aşama 3 |
+| Çalınan para | Gece fazında düşman kasasından | ✅ |
 | Düşman ölümü | Direkt para yok, sadece itibar etkisi | ⬜ Aşama 4 |
 
 ### 4.2 Harcama Alanları
@@ -213,7 +213,14 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 
 ### 4.3 Kasa Sistemi
 
-⬜ Hedef tasarım (Aşama 3).
+✅ Sayılar `NightPhaseSettings.asset` içindedir.
+
+- **Gecelik sınır:** Bir takım gecede en fazla, gece başlarken kasasında olanın %30'unu kaybeder. Bir seferde bu sınırın yarısı alınır. Geri gelen para yeniden çalınabilir, çünkü sınır takımın kaybı içindir.
+- **Alma:** Rakip kasada E 2 saniye basılı tutulur. Bırakmak, uzaklaşmak, vurulmak veya ölmek iptal eder. Kendi kasana koymak anlıktır.
+- **Taşıma:** Para taşıyan %70 hızla gider.
+- **Düşen para:** Ölen veya oyundan çıkan hırsızın çantası yere düşer. Paranın sahibi takımdan biri üstünden geçerse para hemen kasaya döner, rakip geçerse taşımaya devam eder.
+- **Gece sonu:** Yerine ulaşmamış para çalındığı takıma döner. Toplam para soygunla artmaz veya azalmaz.
+- Miktarın servis edilen yemek değerine bağlanması ⬜, denemelerden sonra.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
