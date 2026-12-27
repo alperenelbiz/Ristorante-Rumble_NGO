@@ -154,10 +154,10 @@ Bu aşamanın sonunda **demo özellikleri tamamdır**. Sonrasında yeni özellik
 | 5.3 | Restoran ve mutfak | Alperen | 5.2, Aşama 4 | Küpler kalkar. Her istasyon uzaktan ayırt edilir. Seçilen stil hedef bilgisayarda 60 FPS çalışır |
 | 5.4 | Müşteri, yemek ve silah | Alperen | 5.3 | Yemekler gündüz kamerasından tanınır. Takımlar gece ayırt edilir |
 | 5.5 | Gece haritası | Alperen | 5.3 | Siperler ve yollar Aşama 3'teki ölçüleri korur |
-| 5.6 | Ses altyapısı ve sesler | Tuna | 5.2 | Pişme, servis, para, atış, faz geçişi ve ayak sesi. Üç müzik: menü, gündüz, gece |
+| 5.6 | Ses altyapısı ve sesler | Tuna | 5.2 | Pişme, servis, para, atış, faz geçişi ve ayak sesi. Üç müzik: menü, gündüz, gece. Yapıldı, sesler `tools/make_sounds.py` ile üretildi; kulakla dinleyip ses seviyelerini ayarlamak kaldı |
 | 5.7 | Arayüzün son hâli | Alperen | 5.1 | Bütün ekranlar aynı stilde. Hatalar oyuncuya anlaşılır mesajla görünür |
-| 5.8 | Ayarlar ekranı | Tuna | 5.7 | Ses, görüntü ve fare hassasiyeti kaydedilir |
-| 5.9 | İlk oyun yönlendirmesi | Tuna | 5.7 | Kısa, yerinde ipuçları. Ayrı bir eğitim bölümü yok |
+| 5.8 | Ayarlar ekranı | Tuna | 5.7 | Ses, görüntü ve fare hassasiyeti kaydedilir. Yapıldı, görünüşü 5.7'de |
+| 5.9 | İlk oyun yönlendirmesi | Tuna | 5.7 | Kısa, yerinde ipuçları. Ayrı bir eğitim bölümü yok. Yapıldı, görünüşü 5.7'de |
 
 **Kapı:**
 
@@ -207,7 +207,7 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | 10 oyuncuda yavaşlar | Müşteri, mermi ve oyuncu aynı anda | Aşama 4'te 6 kişi, Aşama 5'te 10 kişi | Aşama 5 |
 | Oyun testine kişi bulunamaz | Kapılar 4, 6 ve 8 kişi istiyor | Aşama 1 sürerken sabit bir test grubu kurmak | Aşama 1 |
 
-**Bilinen denge sorunu:** İki tarif de 5 saniyede pişip 100 kazandırıyor. Malzeme tüketimi gelince pizza 3, burger 2 malzeme isteyecek. Bugünkü fiyatlarla pizza 70, burger 80 kâr bırakır, yani pizza hem daha çok yol hem daha az para demek. 4.6'da çözülecek.
+**Bilinen denge sorunu:** İki tarif de 5 saniyede pişip 100 kazandırıyor. Malzeme tüketimi geldi: pizza 3, burger 2 malzeme istiyor. Bugünkü fiyatlarla pizza 70, burger 80 kâr bırakır, yani pizza hem daha çok yol hem daha az para demek. 4.6'da çözülecek.
 
 ## Teknik borç
 

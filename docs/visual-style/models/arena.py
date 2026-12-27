@@ -192,6 +192,9 @@ def kiosk(p, w, h, d):
             brick(p, 'Window', (x, 1.56, -deep / 2 + .02), (width - .3, .86, .06))
             for k in (-1, 0, 1):
                 brick(p, 'WoodDark', (x + k * (width - .3) / 2, 1.56, -deep / 2), (.07, .92, .08))
+            for k in (-1, 1):
+                brick(p, 'WoodDark', (x + k * (width - .3) / 4, 1.56, -deep / 2), (.035, .90, .07))
+            brick(p, 'WoodDark', (x, 1.70, -deep / 2), (width - .3, .035, .07))
         p.box('WoodLight', (0, 1.08, -deep / 2 - .04), (long, .08, .24), .025)
         stripes_awning(p, long - .1, round(long / .45) | 1, .42, .16, h - .16, -deep / 2)
 

@@ -127,6 +127,15 @@ namespace RistoranteRumble
                 return;
             }
 
+            // Shop interaction
+            if (closest.TryGetComponent(out ShopPoint shop))
+            {
+                if (ShopUI.Instance != null && OwnRestaurant() != null && shop.TeamId == OwnRestaurant().TeamId)
+                    ShopUI.Instance.Toggle(shop, this);
+                interactionCooldown = INTERACTION_COOLDOWN;
+                return;
+            }
+
             // IngredientSource interaction
             if (closest.TryGetComponent(out IngredientSource source))
             {
@@ -252,8 +261,21 @@ namespace RistoranteRumble
             // W6 — proximity check
             if (!ValidateProximity(netObj.transform.position)) return;
 
-            station.StartCooking(recipeIndex);
+            if (!station.StartCooking(recipeIndex))
+            {
+                CookingRefusedRpc(recipeIndex);
+                return;
+            }
             Debug.Log($"[PlayerInteraction] Player {OwnerClientId} started cooking recipe {recipeIndex} on station {station.StationId}");
+        }
+
+        // The panel already shows what is missing, but a teammate can take the last ingredient first
+        [Rpc(SendTo.Owner)]
+        private void CookingRefusedRpc(int recipeIndex)
+        {
+            var recipe = RecipeDatabase.Instance.GetRecipe(recipeIndex);
+            if (NoticeUI.Instance != null && recipe != null)
+                NoticeUI.Instance.Show($"Not enough ingredients for {recipe.recipeName}");
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

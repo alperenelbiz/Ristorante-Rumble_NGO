@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -13,9 +14,15 @@ namespace RistoranteRumble
         [SerializeField] private Transform buttonContainer;
         [SerializeField] private GameObject recipeButtonPrefab;
 
+        /// <summary>The player of this computer asked to cook here.</summary>
+        public event System.Action<CookingStation> OnRecipeChosen;
+
+        public bool IsOpen => panel.activeSelf;
+
         private CookingStation currentStation;
         private PlayerInteraction playerInteraction;
         private InputAction cancelAction;
+        private readonly List<(RecipeSO recipe, Button button, TMP_Text label)> rows = new();
 
         private void Awake()
         {
@@ -33,11 +40,13 @@ namespace RistoranteRumble
         private void OnEnable()
         {
             GameEvents.OnGameStateChanged += OnGameStateChanged;
+            GameEvents.OnStockChanged += OnStockChanged;
         }
 
         private void OnDisable()
         {
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameEvents.OnStockChanged -= OnStockChanged;
         }
 
         private void OnGameStateChanged(GameState prev, GameState cur)
@@ -46,12 +55,20 @@ namespace RistoranteRumble
                 Close();
         }
 
+        private void OnStockChanged(int team, int ingredient, int amount)
+        {
+            if (panel.activeSelf) RefreshRows();
+        }
+
         public void Open(CookingStation station, PlayerInteraction player)
         {
+            if (ShopUI.Instance != null) ShopUI.Instance.Close();
+
             currentStation = station;
             playerInteraction = player;
 
             // Clear old buttons
+            rows.Clear();
             foreach (Transform child in buttonContainer)
                 Destroy(child.gameObject);
 
@@ -68,15 +85,27 @@ namespace RistoranteRumble
                 var btnGO = Instantiate(recipeButtonPrefab, buttonContainer);
 
                 var label = btnGO.GetComponentInChildren<TMP_Text>();
-                if (label != null)
-                    label.text = $"{recipe.recipeName} ({recipe.cookingTime}s) - ${recipe.sellPrice}";
-
                 var btn = btnGO.GetComponent<Button>();
                 if (btn != null)
                     btn.onClick.AddListener(() => OnRecipeSelected(recipeIndex));
+
+                rows.Add((recipe, btn, label));
             }
 
+            RefreshRows();
             panel.SetActive(true);
+        }
+
+        private void RefreshRows()
+        {
+            foreach (var (recipe, button, label) in rows)
+            {
+                string missing = StockManager.Instance != null ? StockManager.Instance.MissingFor(currentStation.TeamId, recipe) : "";
+                button.interactable = missing.Length == 0;
+                label.text = missing.Length == 0
+                    ? $"{recipe.recipeName} ({recipe.cookingTime}s) - ${recipe.sellPrice}"
+                    : $"{recipe.recipeName}\n<size=75%>Missing: {missing}</size>";
+            }
         }
 
         public void Close()
@@ -90,6 +119,7 @@ namespace RistoranteRumble
             if (currentStation == null || playerInteraction == null) return;
 
             playerInteraction.RequestStartCooking(currentStation, recipeIndex);
+            OnRecipeChosen?.Invoke(currentStation);
             Close();
         }
 

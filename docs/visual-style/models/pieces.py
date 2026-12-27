@@ -510,36 +510,30 @@ def lantern():
 
 
 def shop_stand():
-    """Market stall, 2 x 1.2 m, sold from the front (-z)."""
+    """Market stall on 1 x 1 m, sold from the front (-z)."""
     p = Piece('ShopStand')
-    p.box('Wood', (0, .42, -.12), (1.90, .74, .72), .03)
-    for i in range(8):
-        p.box('Teal' if i % 2 else 'Linen', (-.84 + i * .24, .42, -.49), (.22, .66, .04), .016, grain='y')
-    p.box('WoodLight', (0, .825, -.14), (2.04, .09, .86), .03, seg=2)
-    for x in (-.96, .96):
-        p.tube('WoodDark', [(x, 0, .44), (x, 2.34, .44)], .05, 8)
-        p.tube('WoodDark', [(x, .8, -.50), (x, 1.05, -.50)], .04, 6)
-    p.box('Wood', (0, 1.42, .42), (1.86, .06, .26), .02)
-    p.box('WoodLight', (0, 1.02, .50), (1.86, .80, .04), .015, grain='x')
+    p.box('Wood', (0, .42, .02), (.92, .78, .90), .03)
+    for i in range(6):
+        p.box('Teal' if i % 2 else 'Linen', (-.40 + i * .16, .42, -.44), (.145, .70, .04), .012, grain='y')
+    p.box('WoodLight', (0, COUNTER - .04, 0), (1.0, .08, 1.0), .03, seg=2)
+    for x in (-.44, .44):
+        p.tube('WoodDark', [(x, .8, .44), (x, 1.86, .44)], .04, 7)
     # awning, cut back so the day camera sees the goods
-    stripes_awning(p, 2.2, 7, .72, .26, 2.42, .50)
-    # goods
-    for i, x in enumerate((-.72, -.52, -.32)):
-        bottle(p, (x, COUNTER, .0), ('GlassRed', 'Glass', 'GlassRed')[i], 1.15)
-    p.box('Wood', (.10, COUNTER + .05, -.12), (.44, .12, .40), .02)
+    stripes_awning(p, 1.0, 5, .42, .18, 1.92, .48)
+    p.box('Wood', (-.24, COUNTER + .05, -.20), (.42, .11, .40), .02)
     for i in range(4):
-        tomato(p, (.0 + .20 * (i % 2), COUNTER + .15, -.21 + .19 * (i // 2)), .10, i * 40, 8, 5)
-    for x in (.56, .76):   # running shoes
-        p.ball('Shoe', (x, COUNTER + .06, -.18), (.075, .055, .16), 10, 6)
-        p.ball('Shoe', (x, COUNTER + .10, -.08), (.068, .10, .085), 9, 6)
-        p.box('White', (x, COUNTER + .018, -.155), (.15, .036, .34), .017)
-    wedge(p, (.45, 1.45, .40), .20, .12, (0, 140, 0))
-    coins(p, (.75, 1.45, .40), .07, 5, 10)
-    coins(p, (.88, COUNTER, .12), .07, 4, 10)
+        tomato(p, (-.34 + .20 * (i % 2), COUNTER + .15, -.29 + .19 * (i // 2)), .10, i * 40, 8, 5)
+    for x in (.14, .33):   # running shoes
+        p.ball('Shoe', (x, COUNTER + .06, -.26), (.075, .055, .16), 8, 5)
+        p.ball('Shoe', (x, COUNTER + .10, -.16), (.068, .10, .085), 8, 5)
+        p.box('White', (x, COUNTER + .018, -.235), (.15, .036, .34), .017)
+    for i, x in enumerate((-.30, -.12)):
+        bottle(p, (x, COUNTER, .20), ('GlassRed', 'Glass')[i], 1.1)
+    coins(p, (.24, COUNTER, .16), .09, 5, 10)
     # sign
-    p.lathe('WoodDark', (0, 2.62, .42), [(0, 0), (.24, 0), (.24, .06), (0, .06)], 18, (-90, 0, 0))
-    p.lathe('Gold', (0, 2.62, .375), [(0, 0), (.20, 0), (.19, .03), (0, .03)], 18, (-90, 0, 0))
-    dollar(p, 'WoodDark', (0, 2.62, .335), .28, thick=.15)
+    p.lathe('WoodDark', (0, 2.08, .42), [(0, 0), (.21, 0), (.21, .06), (0, .06)], 16, (-90, 0, 0))
+    p.lathe('Gold', (0, 2.08, .375), [(0, 0), (.17, 0), (.16, .03), (0, .03)], 16, (-90, 0, 0))
+    dollar(p, 'WoodDark', (0, 2.08, .335), .24, thick=.15)
     return p
 
 
