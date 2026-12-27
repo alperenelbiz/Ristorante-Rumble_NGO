@@ -71,9 +71,9 @@ def screen(p, w, h, d):
 
 
 def lamp(p, w, h, d):
-    p.lathe('Iron', (0, h - .10, 0), [(0, 0), (.17, 0), (.15, .03), (.05, .09), (0, .09)], 10)
-    p.lathe('Lamp', (0, .05, 0), [(0, 0), (.08, 0), (.13, .05), (.14, .12), (.12, .2), (0, .2)], 10)
-    p.lathe('Iron', (0, 0, 0), [(0, 0), (.06, 0), (.10, .05), (0, .05)], 10)
+    p.lathe('Iron', (0, h - .10, 0), [(0, 0), (.17, 0), (.15, .03), (.05, .09), (0, .09)], 18)
+    p.lathe('Lamp', (0, .05, 0), [(0, 0), (.07, 0), (.11, .025), (.135, .065), (.141, .11), (.133, .16), (.11, .2), (0, .2)], 20)
+    p.lathe('Iron', (0, 0, 0), [(0, 0), (.06, 0), (.10, .05), (0, .05)], 18)
 
 
 def window(p, x, y, shutters):
@@ -161,20 +161,23 @@ def planter(p, w, h, d):
     (xs, cw), (zs, cd) = spread(w, .75), spread(d, .75)
     for x in xs:
         for z in zs:
-            p.ball('LeafLight' if p.random.random() < .4 else 'Leaf', (x, box + .14, z), (cw * .56, h - box - .10, cd * .56), 9, 5, lumps=.08)
+            p.ball('LeafLight' if p.random.random() < .4 else 'Leaf', (x, box + .14, z), (cw * .60, h - box - .10, cd * .60), 14, 9)
             for _ in range(2):
                 a = p.random.random() * 6.3
-                p.ball(('Blossom', 'BlossomTwo', 'White')[next(blooms) % 3], (x + math.cos(a) * cw * .3, h - .03, z + math.sin(a) * cd * .3), (.09, .08, .09), 6, 4)
+                p.ball(('Blossom', 'BlossomTwo', 'White')[next(blooms) % 3], (x + math.cos(a) * cw * .3, h - .03, z + math.sin(a) * cd * .3), (.09, .08, .09), 8, 6)
 
 
 def hedge(p, w, h, d):
     p.box('Stone', (0, .16, 0), (w, .32, d), .04)
-    p.box('Leaf', (0, h / 2 + .1, 0), (w - .30, h - .5, d - .30), .12)
-    (xs, cw), (ys, ch), (zs, cd) = spread(w, .85), spread(h - .3, .7), spread(d, .85)
+    p.box('Leaf', (0, h / 2 + .1, 0), (w - .24, h - .5, d - .24), .22, seg=3)
+    (xs, cw), (ys, ch), (zs, cd) = spread(w, .72), spread(h - .3, .62), spread(d, .72)
     for x in xs:
         for y in ys:
             for z in zs:
-                p.ball('LeafLight' if p.random.random() < .25 else 'Leaf', (x, .3 + (h - .3) / 2 + y, z), (cw * .66, ch * .62, cd * .52), 9, 5, (0, p.random.random() * 40, 0), .06)
+                size = p.random.uniform(.90, 1.04)   # uneven, or it looks like stacked balls
+                p.ball('LeafLight' if p.random.random() < .25 else 'Leaf',
+                       (x + cw * p.random.uniform(-.07, .07), .3 + (h - .3) / 2 + y + ch * p.random.uniform(-.09, .05), z),
+                       (cw * .74 * size, ch * .74 * size, cd * .66 * size), 14, 9, (0, p.random.random() * 40, 0))
 
 
 def kiosk(p, w, h, d):

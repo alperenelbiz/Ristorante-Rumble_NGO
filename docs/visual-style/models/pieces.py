@@ -39,13 +39,13 @@ def leaf(p, pos, size, rot=(0, 0, 0), part='Leaf'):
     p.slab(part, [(x * size, z * size) for x, z in outline], size * .16, size * .05, pos, rot, dome=size * .06)
 
 
-def bush(p, pos, r, height, blobs=7, n=8, rows=5):
+def bush(p, pos, r, height, blobs=7, n=12, rows=8):
     x, y, z = pos
     for i in range(blobs):
         a, out = i * 2.4, r * (.62 if i else 0)
         high = y + height * (.35 + .5 * ((i * 3) % blobs) / blobs) if i else y + height * .72
         p.ball(('Leaf', 'LeafLight', 'Leaf')[i % 3], (x + math.cos(a) * out, high, z + math.sin(a) * out),
-               (r * .6, height * .36, r * .6), n, rows, (0, i * 40, 0), .1)
+               (r * .6, height * .36, r * .6), n, rows, (0, i * 40, 0))
 
 
 def bottle(p, pos, part, scale=1):
@@ -488,10 +488,10 @@ def planter():
     p = Piece('Planter')
     p.lathe(['Terracotta'] * 6 + ['Soot'], (0, 0, 0), [(0, 0), (.17, 0), (.19, .02), (.25, .34), (.29, .35), (.29, .44), (.24, .44), (0, .40)], 16)
     p.lathe('Team', (0, .17, 0), [(0, 0), (.222, 0), (.235, .07), (0, .07)], 16)
-    bush(p, (0, .38, 0), .33, .52, 8, 9, 5)
+    bush(p, (0, .38, 0), .33, .52, 8)
     for i in range(9):
         a, d = i * 2.4 + .7, .10 + .034 * i
-        p.ball(('Blossom', 'BlossomTwo', 'White')[i % 3], (math.cos(a) * d, .97 - d * d * 1.9, math.sin(a) * d), (.07, .06, .07), 7, 4)
+        p.ball(('Blossom', 'BlossomTwo', 'White')[i % 3], (math.cos(a) * d, .97 - d * d * 1.9, math.sin(a) * d), (.07, .06, .07), 8, 6)
     return p
 
 
@@ -499,13 +499,13 @@ def lantern():
     """Lamp post. The light hangs over the side that looks at +x."""
     p = Piece('Lantern')
     p.lathe('Stone', (0, 0, 0), [(0, 0), (.16, 0), (.17, .04), (.12, .14), (.08, .16), (0, .16)], 12)
-    p.tube('WoodDark', [(0, .1, 0), (0, 1.2, 0), (0, 2.42, 0)], [.06, .052, .05], 9)
+    p.tube('WoodDark', [(0, .1, 0), (0, 1.2, 0), (0, 2.42, 0)], [.06, .052, .05], 12)
     p.box('TeamPaint', (0, 1.55, 0), (.13, .16, .13), .03)
-    p.ball('Gold', (0, 2.49, 0), (.075, .075, .075), 9, 6)
-    p.tube('Iron', [(0, 2.12, 0), (.14, 2.30, 0), (.30, 2.36, 0), (.40, 2.30, 0), (.40, 2.24, 0)], .022, 7)
-    p.lathe('Iron', (.40, 2.18, 0), [(0, 0), (.13, 0), (.12, .025), (.04, .07), (0, .07)], 12)
-    p.lathe('Lamp', (.40, 1.87, 0), [(0, 0), (.08, .0), (.135, .05), (.155, .15), (.135, .26), (.09, .31), (0, .31)], 14)
-    p.lathe('Iron', (.40, 1.84, 0), [(0, 0), (.06, 0), (.095, .035), (0, .035)], 12)
+    p.ball('Gold', (0, 2.49, 0), (.075, .075, .075), 12, 8)
+    p.tube('Iron', [(0, 2.12, 0), (.05, 2.22, 0), (.12, 2.30, 0), (.20, 2.345, 0), (.28, 2.35, 0), (.35, 2.325, 0), (.39, 2.28, 0), (.40, 2.24, 0)], .022, 8)
+    p.lathe('Iron', (.40, 2.18, 0), [(0, 0), (.13, 0), (.12, .025), (.04, .07), (0, .07)], 20)
+    p.lathe('Lamp', (.40, 1.87, 0), [(0, 0), (.07, 0), (.11, .022), (.139, .06), (.154, .11), (.155, .16), (.145, .21), (.122, .26), (.09, .31), (0, .31)], 22)
+    p.lathe('Iron', (.40, 1.84, 0), [(0, 0), (.06, 0), (.095, .035), (0, .035)], 20)
     return p
 
 

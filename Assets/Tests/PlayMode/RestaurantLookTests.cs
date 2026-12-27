@@ -66,6 +66,18 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Scene_HasAMaterialAndAMeshForEverythingItShows()
+        {
+            var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.That(renderers, Is.Not.Empty);
+            var broken = renderers
+                .Where(r => r.sharedMaterials.Any(m => m == null) || (r.TryGetComponent(out MeshFilter filter) && filter.sharedMesh == null))
+                .Select(r => $"{r.transform.root.name}/{r.name}");
+            Assert.That(broken, Is.Empty);
+            yield break;
+        }
+
+        [UnityTest]
         public IEnumerator Night_TurnsTheLampsOn_AndDayTurnsThemOff()
         {
             var lamps = Object.FindObjectsByType<NightLamp>(FindObjectsSortMode.None).Select(l => l.GetComponent<Light>()).ToArray();
