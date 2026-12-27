@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Unity.Netcode;
@@ -42,6 +43,53 @@ namespace RistoranteRumble.Tests
 
             Assert.That(broken, Is.Empty);
         }
+
+        // A field that changes its type keeps the old reference in the scene file and is null in the game
+        [TestCase(MAIN_MENU)]
+        [TestCase(GAME)]
+        public void Scene_HasNoReferenceOfTheWrongTypeOrToNothing(string path)
+        {
+            EditorSceneManager.OpenScene(path);
+
+            Assert.That(FindAll<MonoBehaviour>().SelectMany(BrokenReferences), Is.Empty);
+        }
+
+        [Test]
+        public void Prefabs_HaveNoReferenceOfTheWrongTypeOrToNothing()
+        {
+            var behaviours = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .SelectMany(path => AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<MonoBehaviour>(true));
+
+            Assert.That(behaviours.SelectMany(BrokenReferences), Is.Empty);
+        }
+
+        private static IEnumerable<string> BrokenReferences(MonoBehaviour behaviour)
+        {
+            if (behaviour == null || behaviour.GetType().Assembly != typeof(GameManager).Assembly) yield break;
+
+            var property = new SerializedObject(behaviour).GetIterator();
+            while (property.NextVisible(true))
+                if (property.propertyType == SerializedPropertyType.ObjectReference &&
+                    (property.objectReferenceValue == null ? HasReference(property) : !HasRightType(property)))
+                    yield return $"{behaviour.name}/{behaviour.GetType().Name}.{property.propertyPath}";
+        }
+
+        // The editor still shows the object of the old type here. property.type is like "PPtr<$PlayerItemUI>"
+        private static bool HasRightType(SerializedProperty property)
+        {
+            string wanted = property.type.Replace("PPtr<", "").Trim('$', '>');
+            for (var type = property.objectReferenceValue.GetType(); type != null; type = type.BaseType)
+                if (type.Name == wanted) return true;
+            return false;
+        }
+
+        private static bool HasReference(SerializedProperty property) =>
+#if UNITY_6000_5_OR_NEWER
+            property.objectReferenceEntityIdValue != EntityId.None;
+#else
+            property.objectReferenceInstanceIDValue != 0;
+#endif
 
         [Test]
         public void MainMenu_NetworkManagerHasTransport()

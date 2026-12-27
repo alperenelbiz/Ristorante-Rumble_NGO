@@ -5926,7 +5926,7 @@ MonoBehaviour:
   lobbyCodeText: {fileID: 365469817}
   copyCodeButton: {fileID: 2013211634}
   playerListContent: {fileID: 1210195611}
-  playerItemPrefab: {fileID: 4688352259654884063, guid: 6aee2e4f02c89254782ff2fb5e9159b9, type: 3}
+  playerItemPrefab: {fileID: 7657039564700751778, guid: 6aee2e4f02c89254782ff2fb5e9159b9, type: 3}
   readyButton: {fileID: 1626736430}
   startGameButton: {fileID: 1372572544}
   leaveButton: {fileID: 612595055}
