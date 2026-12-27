@@ -49,6 +49,7 @@ namespace RistoranteRumble
             {
                 Health.Value = MaxHealth;
                 GameEvents.OnGameStateChanged += OnGameStateChanged;
+                GameEvents.OnNightPhaseCleanup += OnNightPhaseCleanup;
             }
             Health.OnValueChanged += OnHealthChanged;
             OnHealthChanged(Health.Value, Health.Value);
@@ -57,6 +58,7 @@ namespace RistoranteRumble
         public override void OnNetworkDespawn()
         {
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            GameEvents.OnNightPhaseCleanup -= OnNightPhaseCleanup;
             Health.OnValueChanged -= OnHealthChanged;
         }
 
@@ -66,15 +68,19 @@ namespace RistoranteRumble
             body.excludeLayers = current > 0 ? 0 : 1 << gameObject.layer;
         }
 
-        // Every phase starts with everyone alive and well: a boost bought by day counts at night, a death does not reach the day
+        // A boost bought by day counts from the first second of the night
         private void OnGameStateChanged(GameState prev, GameState current)
         {
+            if (current == GameState.NightPhase)
+                Health.Value = MaxHealth;
+        }
+
+        // Neither a death nor a wound reaches the day
+        private void OnNightPhaseCleanup()
+        {
             if (IsDead)
-            {
                 SendHome();
-                Revive();
-            }
-            Health.Value = MaxHealth;
+            Revive();
         }
 
         private void Update()
