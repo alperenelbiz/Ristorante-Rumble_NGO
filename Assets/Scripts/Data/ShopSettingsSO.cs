@@ -20,12 +20,12 @@ namespace RistoranteRumble
         [Min(1)] public int packSize = 5;
 
         [Header("Boosts for One Night")]
-        [Tooltip("More health for the whole team during the next night.")]
-        [Min(0)] public int extraHealthPrice = 150;
+        [Tooltip("More health for the whole team during the next night. A restaurant earns $700 to $1200 a day after ingredients; both boosts together should cost about a good day.")]
+        [Min(0)] public int extraHealthPrice = 600;
         [Tooltip("Health on top of the normal maximum.")]
         [Min(0)] public int extraHealth = 50;
         [Tooltip("More speed for the whole team during the next night.")]
-        [Min(0)] public int fastShoesPrice = 120;
+        [Min(0)] public int fastShoesPrice = 500;
         [Tooltip("Speed with fast shoes. 1.25 = a quarter faster.")]
         [Min(1f)] public float fastShoesSpeed = 1.25f;
     }

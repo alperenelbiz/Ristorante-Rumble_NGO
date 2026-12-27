@@ -25,6 +25,8 @@ namespace RistoranteRumble
         public ulong CustomerId;
         public int RecipeIndex;
         public double ExpiresAtServerTime;
+        /// <summary>How long the customer waits in total, in seconds.</summary>
+        public float Patience;
 
         public float SecondsLeft(double serverTime) => (float)Math.Max(0, ExpiresAtServerTime - serverTime);
 
@@ -33,13 +35,15 @@ namespace RistoranteRumble
             serializer.SerializeValue(ref CustomerId);
             serializer.SerializeValue(ref RecipeIndex);
             serializer.SerializeValue(ref ExpiresAtServerTime);
+            serializer.SerializeValue(ref Patience);
         }
 
         public bool Equals(OrderData other) =>
             CustomerId == other.CustomerId &&
             RecipeIndex == other.RecipeIndex &&
-            ExpiresAtServerTime == other.ExpiresAtServerTime;
-        public override int GetHashCode() => HashCode.Combine(CustomerId, RecipeIndex, ExpiresAtServerTime);
+            ExpiresAtServerTime == other.ExpiresAtServerTime &&
+            Patience == other.Patience;
+        public override int GetHashCode() => HashCode.Combine(CustomerId, RecipeIndex, ExpiresAtServerTime, Patience);
     }
 
     public struct CookingStationData : INetworkSerializable, IEquatable<CookingStationData>

@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -99,9 +100,67 @@ namespace RistoranteRumble.Tests
             Assert.That(shown, Is.EqualTo(3), "a shot after R");
 
             // The server has refused both, and says nothing about it
-            yield return new WaitForSeconds(0.6f);
+            yield return new WaitForSeconds(1.1f);
             Press("Fire");
             Assert.That(shown, Is.EqualTo(4), "blocked for ever");
+        }
+
+        [UnityTest]
+        public IEnumerator Runner_IsHitWhereTheShooterSawThem()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<CombatSettingsSO>("Assets/Data/Settings/CombatSettings.asset");
+            string saved = JsonUtility.ToJson(settings);
+            // Not spawned: both sides read the teams from the one instance
+            var teams = new GameObject("TeamManager", typeof(NetworkObject), typeof(TeamManager));
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/Player Animated.prefab");
+            var runner = Object.Instantiate(prefab, new Vector3(0f, 100f, 8f), Quaternion.identity).GetComponent<PlayerCombat>();
+            try
+            {
+                settings.damage = 1;
+                settings.fireInterval = 0.1f;
+                settings.fireIntervalGrace = 0.3f;
+                settings.maxRewind = 0.5f;
+                settings.magazineSize = 100;
+
+                var members = (List<ulong>[])typeof(TeamManager).GetField("members", PRIVATE).GetValue(TeamManager.Instance);
+                members[TeamManager.TEAM_A].Add(client.LocalClientId);
+                members[TeamManager.TEAM_B].Add(NetworkManager.ServerClientId);
+                runner.NetworkObject.SpawnWithOwnership(NetworkManager.ServerClientId);
+                AmmoOnHost.Value = settings.magazineSize;
+
+                PlayerCombat seen = null;
+                yield return WaitUntil(() => onClient.Ammo == settings.magazineSize && (seen = Object.FindObjectsByType<PlayerCombat>(FindObjectsSortMode.None)
+                    .SingleOrDefault(p => p.NetworkManager == client && p != onClient)) != null, "the runner on the client");
+                foreach (var player in new[] { onHost, onClient, runner, seen })
+                {
+                    player.GetComponent<PlayerMovement>().enabled = false;
+                    player.GetComponent<Rigidbody>().isKinematic = true;
+                }
+
+                int shown = 0;
+                int confirmed = 0;
+                onClient.OnShot += (_, _, hit) => shown += hit ? 1 : 0;
+                onClient.OnHitConfirmed += () => confirmed++;
+
+                // Runs to and fro, always faster than anyone walks
+                float start = Time.time;
+                while (shown < 20)
+                {
+                    Assert.That(Time.time, Is.LessThan(start + 20f), "no shots");
+                    runner.transform.position = new Vector3(Mathf.PingPong((Time.time - start) * 8f, 8f) - 4f, 100f, 8f);
+                    eyes.transform.LookAt(seen.transform.position + Vector3.up);
+                    if (Time.time > start + 0.5f)
+                        typeof(PlayerCombat).GetMethod("Fire", PRIVATE).Invoke(onClient, null);
+                    yield return null;
+                }
+                yield return new WaitForSeconds(0.5f);
+                Assert.That(confirmed, Is.GreaterThanOrEqualTo(18), $"of {shown} hits on the screen");
+            }
+            finally
+            {
+                JsonUtility.FromJsonOverwrite(saved, settings);
+                Object.Destroy(teams);
+            }
         }
 
         [UnityTest]

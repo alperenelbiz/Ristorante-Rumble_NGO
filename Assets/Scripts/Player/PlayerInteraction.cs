@@ -355,7 +355,7 @@ namespace RistoranteRumble
 
             if (StockManager.CarryIngredients)
             {
-                station.ChooseRecipe(recipeIndex);
+                if (station.ChooseRecipe(recipeIndex)) RecipeAcceptedRpc();
                 return;
             }
 
@@ -366,8 +366,12 @@ namespace RistoranteRumble
                     NoticeRpc($"Not enough ingredients for {RecipeDatabase.Instance.GetRecipe(recipeIndex).recipeName}");
                 return;
             }
+            RecipeAcceptedRpc();
             Debug.Log($"[PlayerInteraction] Player {OwnerClientId} started cooking recipe {recipeIndex} on station {station.StationId}");
         }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void RecipeAcceptedRpc() => GameEvents.RecipeAccepted();
 
         // Tells the player why the server refused
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]

@@ -179,7 +179,7 @@ SILAH SİSTEMİ:
 └────────────────────────────────────────────┘
 
 NETWORK AKIŞI:
-  Client: Ateş input → kendi atışını hemen gösterir → ShootRpc(çıkış noktası, nişan noktası) → Server
+  Client: Ateş input → kendi atışını hemen gösterir → ShootRpc(çıkış noktası, nişan noktası, rakip ve onu gördüğü yer) → Server
   Server: faz, can, şarjör, atış hızı ve çıkış noktasını denetler → kendi raycast'i → hasar → HP
   Server: ShotRpc → diğer client'lar, HitConfirmedRpc → sadece atan
 ```
@@ -188,7 +188,8 @@ NETWORK AKIŞI:
 - `PlayerCombat` — hitscan atış, şarjör, doldurma. Nişan ekranın ortasıdır ama mermi oyuncudan çıkar, yani önündeki duvarı geçemez
 - `PlayerHealth` — can, ölüm, kendi tarafında doğma. En yüksek can tek yerde: `MaxHealth`. Ölüm server'da bir kez `GameEvents.PlayerKilled` yayınlar
 - Hareket owner'da olduğu için doğma noktasına owner ışınlar, server oyuncuyu oraya varınca diriltir
-- Gecikme telafisi yok: server isabeti kendi gördüğü konumlara göre hesaplar
+- Gecikme telafisi: atan, rakibi ekranında nerede gördüğünü yollar. Server bu yeri rakibin kendi tuttuğu konum geçmişinde (`PositionHistory`) arar, bulduğu ana göre isabeti hesaplar. En çok `maxRewind` (0,3 sn) geriye gider; duvarlar bugünkü yerindedir, yeniden doğan oyuncunun geçmişi silinir
+- Atış hızı: `fireIntervalGrace` (0,3 sn) kayıp yüzünden birlikte gelen iki atışı kabul eder, ortalama hız artmaz
 - Görünüş: `PlayerCombatLook` ve `CharacterPistol` her client'ta ağdaki durumdan hesaplar. Klipler `ChefNight.fbx`, silah `Pistol.fbx`
 
 **Hedef (⬜, demodan sonra):** `WeaponSO` ve silah değiştirme
@@ -205,7 +206,7 @@ Assets/Scripts/Data/
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
 ├── ✅ LightingSettingsSO.cs             # Gündüz ve gece ışığı, gökyüzü, geçiş süresi, kamera görüntüsü
 ├── ✅ ShopSettingsSO.cs                 # Başlangıç stoku, sabah tamamlaması, paket, güçlendirmeler
-├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
+├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı ve sabrı (oyuncu sayısına göre), itibarın etkisi, yeme süresi
 ├── ✅ HudStyleSO.cs                     # Arayüz renkleri, yazı boyları, bildirim süreleri
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
@@ -312,7 +313,7 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - ✅ `GameManager` (NetworkBehaviour)
 - ✅ `TeamManager` (NetworkBehaviour)
 - ✅ `PlayerSpawnManager` (NetworkBehaviour)
-- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası, sipariş kazancı ve dükkan harcaması
+- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası, sipariş kazancı (maç boyu toplamı `GetEarnedByDay`) ve dükkan harcaması
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
 - ✅ `StockManager` ve `ShopManager` (NetworkBehaviour, `Prefabs/Shop/StockAndShop`) — takım stoku, malzeme paketi ve bir gecelik güçlendirme satışı. Güçlendirme geçişle başlar, ertesi sabah biter
 - ✅ `ReputationManager` (NetworkBehaviour) — 100 puanlık ortak itibar
@@ -327,7 +328,7 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 
 ## 3. Restoran Sistemi
 
-**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve dört koltuklu iki masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır. Gece soyulan kasanın yeri `Restaurant.Vault`, içindeki para `EconomyManager`'dadır.
+**Bugün kodda:** ✅ `Game.unity`'de takım başına bir `Restaurant` var. Her birinde fırın, ızgara, dört malzeme kaynağı servis tezgahı ve toplam altı koltuklu üç masa sahneye sabit yerleştirilmiştir. Koltuklar `SeatAnchor` ile çalışır. Gece soyulan kasanın yeri `Restaurant.Vault`, içindeki para `EconomyManager`'dadır.
 
 Bu bölümün geri kalanı ⬜ hedef tasarımdır:
 
@@ -671,7 +672,8 @@ Assets/
 │   │   ├── ⬜ NightMovement.cs        # 3rd person shooter hareket
 │   │   ├── ⬜ PlayerInventory.cs      # Envanter (NetworkVariable)
 │   │   ├── ✅ PlayerHealth.cs         # Can, ölüm, yeniden doğma
-│   │   └── ✅ PlayerCombat.cs         # Atış ve şarjör
+│   │   ├── ✅ PlayerCombat.cs         # Atış ve şarjör
+│   │   └── ✅ PositionHistory.cs      # Gecikme telafisi için son konumlar
 │   │
 │   ├── Camera/
 │   │   ├── ✅ CameraManager.cs        # Faz bazlı kamera swap
@@ -738,7 +740,8 @@ Assets/
 │   │   ├── ✅ Style/                  # HudStyle'ı uygulayan parçalar, oyuncuya görünen metinler
 │   │   └── World/
 │   │       ├── ✅ CookingProgressUI.cs
-│   │       ├── ⬜ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
+│   │       ├── ✅ StationNeedsUI.cs   # Bekleyen istasyonların malzeme listesi
+│   │       ├── ✅ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
 │   │       ├── ⬜ PlayerNameUI.cs     # Oyuncu isim etiketi
 │   │       └── ⬜ DamageNumberUI.cs
 │   │
@@ -877,7 +880,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   │   ├── CookingStation_Oven, CookingStation_Grill
 │   │   ├── Tomato, Cheese, Dough, Meat (malzeme kaynakları)
 │   │   ├── ServingCounter
-│   │   ├── Table_0, Table_1 (her birinde iki Seat)
+│   │   ├── Table_0, Table_1, Table_2 (her birinde iki Seat)
 │   │   ├── Vault
 │   │   └── ⬜ Freezer
 │   ├── Restaurant_TeamB

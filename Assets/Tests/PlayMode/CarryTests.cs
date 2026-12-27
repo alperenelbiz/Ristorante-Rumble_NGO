@@ -499,6 +499,8 @@ namespace RistoranteRumble.Tests
             }
         }
 
+        private static bool HasCheck(IngredientRow row) => row.GetComponentsInChildren<Image>().Any(image => image.name == "Check");
+
         [UnityTest]
         public IEnumerator E_LeadsFromTheBoxToTheStationAndCancels()
         {
@@ -517,9 +519,10 @@ namespace RistoranteRumble.Tests
             Assert.That(oven.IsWaiting && !Player.IsCarrying, "delivered");
             Assert.That(!RecipeSelectUI.Instance.IsOpen);
 
-            var list = Object.FindFirstObjectByType<StationNeedsUI>().GetComponentInChildren<TMP_Text>();
-            Assert.That(list.text, Does.Contain($"<s>{Database.GetIngredient(part).ingredientName}</s>"), "there");
-            Assert.That(list.text, Does.Contain($"\n{Database.GetIngredient(PartsOf(pizza)[1]).ingredientName}"), "missing");
+            var rows = Object.FindFirstObjectByType<StationNeedsUI>().GetComponentsInChildren<IngredientRow>();
+            Assert.That(rows.Select(row => row.GetComponentInChildren<TMP_Text>().text),
+                Is.EqualTo(PartsOf(pizza).Select(p => Database.GetIngredient(p).ingredientName)));
+            Assert.That(rows.Select(HasCheck), Is.EqualTo(PartsOf(pizza).Select((_, place) => place == 0)), "only the first is there");
 
             yield return PressE();
             Assert.That(RecipeSelectUI.Instance.IsOpen, "empty hands at a waiting station");

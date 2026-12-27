@@ -13,16 +13,17 @@ MonoBehaviour:
   m_Name: HintSettings
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.HintSettingsSO
   height: 2.4
+  heightAboveLabel: 5.2
   dayArea:
     serializedVersion: 2
     x: 0.14
     y: 0.18
     width: 0.72
-    height: 0.5
+    height: 0.53
   nightArea:
     serializedVersion: 2
     x: 0.14
-    y: 0.59
+    y: 0.545
     width: 0.72
     height: 0.09
   hints:

@@ -16,8 +16,12 @@ MonoBehaviour:
   burnTimeAfterDone: 15
   maxDishesOnCounter: 3
   customerSpawnInterval: 4
+  moreOftenPerExtraPlayer: 0.2
   maxCustomers: 8
+  moreCustomersPerExtraPlayer: 0.15
   customerPatience: 45
+  lessPatiencePerTeamMate: 4
+  reputationPull: 0.25
   eatingDuration: 6
   standUpDuration: 1
   hurryBelowSeconds: 10

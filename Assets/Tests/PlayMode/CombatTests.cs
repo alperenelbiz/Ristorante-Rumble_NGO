@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -82,12 +83,13 @@ namespace RistoranteRumble.Tests
             typeof(PlayerCombat).GetMethod(method, PRIVATE).Invoke(shooter, args);
 
         // Like a client that skips every check on its own computer
-        private void Shoot(Vector3 from, Vector3 at) => Call("ShootRpc", from, at);
+        private void Shoot(Vector3 from, Vector3 at, PlayerHealth seen = null, Vector3 seenAt = default) =>
+            Call("ShootRpc", from, at, new NetworkBehaviourReference(seen != null ? seen.GetComponent<PlayerCombat>() : null), seenAt);
 
-        private void ShootWhenReady(Vector3 from, Vector3 at)
+        private void ShootWhenReady(Vector3 from, Vector3 at, PlayerHealth seen = null, Vector3 seenAt = default)
         {
             typeof(PlayerCombat).GetField("nextAcceptedAt", PRIVATE).SetValue(shooter, 0d);
-            Shoot(from, at);
+            Shoot(from, at, seen, seenAt);
         }
 
         private void AssertRefused(PlayerHealth rival, string why)
@@ -199,6 +201,86 @@ namespace RistoranteRumble.Tests
             ShootWhenReady(HERE + CHEST + Vector3.up * (settings.originHeightTolerance - 0.3f), THERE + CHEST);
             Assert.That(rival.Health.Value, Is.LessThan(rival.MaxHealth));
             yield break;
+        }
+
+        // A rival who has just left THERE to the side
+        private IEnumerator StepAside(PlayerHealth rival)
+        {
+            rival.GetComponent<NetworkTransform>().enabled = false; // its owner is not here, so it would put them back
+            yield return new WaitForSeconds(0.1f);
+            Place(rival, THERE + Vector3.right * 2f);
+        }
+
+        private static void Place(PlayerHealth rival, Vector3 position)
+        {
+            rival.GetComponent<Rigidbody>().position = position;
+            rival.transform.position = position;
+            Physics.SyncTransforms();
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_HitsWhereTheShooterSawTheRival_ButNotForLong()
+        {
+            settings.maxRewind = 0.3f;
+            MoveTo(HERE);
+            var rival = SpawnOther(TeamManager.TEAM_B, THERE);
+            yield return StepAside(rival);
+            Vector3 from = HERE + CHEST;
+
+            ShootWhenReady(from, THERE + CHEST);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth), "nobody was seen there");
+            ShootWhenReady(from, THERE + CHEST, rival, new Vector3(float.NaN, 0f, 0f));
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth), "no number");
+
+            var wall = Wall((from + THERE + CHEST) / 2f, new Vector3(3f, 3f, 0.2f), Quaternion.LookRotation(THERE - HERE));
+            ShootWhenReady(from, THERE + CHEST, rival, THERE);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth), "through a wall");
+            Object.DestroyImmediate(wall);
+
+            ShootWhenReady(from, THERE + CHEST, rival, THERE);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "in the past");
+
+            yield return new WaitForSeconds(settings.maxRewind + 0.1f);
+            ShootWhenReady(from, THERE + CHEST, rival, THERE);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "too long ago");
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_DoesNotHitWhereARivalWasBeforeTheyCameBack()
+        {
+            settings.maxRewind = 0.5f;
+            MoveTo(HERE);
+            var rival = SpawnOther(TeamManager.TEAM_B, THERE);
+            yield return StepAside(rival);
+            rival.Health.Value = 0;
+            rival.Health.Value = rival.MaxHealth;
+
+            ShootWhenReady(HERE + CHEST, THERE + CHEST, rival, THERE);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth));
+        }
+
+        [UnityTest]
+        public IEnumerator FireRate_ForgivesABunchButNotAFastFinger()
+        {
+            settings.fireInterval = 0.3f;
+            settings.fireIntervalGrace = 0.3f;
+            settings.magazineSize = 100;
+            Call("Refill");
+            MoveTo(HERE);
+
+            Shoot(HERE + CHEST, THERE + CHEST);
+            Shoot(HERE + CHEST, THERE + CHEST);
+            Shoot(HERE + CHEST, THERE + CHEST);
+            Assert.That(shooter.Ammo, Is.EqualTo(98), "a bunch");
+
+            double start = Time.timeAsDouble;
+            while (Time.timeAsDouble < start + 1.5d)
+            {
+                yield return null;
+                Shoot(HERE + CHEST, THERE + CHEST);
+            }
+            int most = 2 + (int)((Time.timeAsDouble - start) / settings.fireInterval);
+            Assert.That(100 - shooter.Ammo, Is.InRange(most - 2, most));
         }
 
         [UnityTest]

@@ -28,6 +28,8 @@ namespace RistoranteRumble
         public static event Action<int, OrderData> OnOrderCreated;
         public static event Action<int, OrderData> OnOrderCompleted;
         public static event Action<int, OrderData> OnOrderCancelled;
+        /// <summary>Only on the computer of the player who chose: the server took the recipe for a station.</summary>
+        public static event Action OnRecipeAccepted;
 
         // Night and match events
         /// <summary>Server only, once: just before a night ends, for whatever reason. Carried money has to go somewhere now.</summary>
@@ -48,6 +50,7 @@ namespace RistoranteRumble
         // Day Phase fire methods
         public static void CookingStarted(int teamId, int stationId) => OnCookingStarted?.Invoke(teamId, stationId);
         public static void CookingCompleted(int teamId, int stationId, int recipeIndex) => OnCookingCompleted?.Invoke(teamId, stationId, recipeIndex);
+        public static void RecipeAccepted() => OnRecipeAccepted?.Invoke();
         public static void MoneyChanged(int teamId, int newAmount) => OnMoneyChanged?.Invoke(teamId, newAmount);
         public static void DayPhaseCleanup() => OnDayPhaseCleanup?.Invoke();
         public static void NightPhaseCleanup() => OnNightPhaseCleanup?.Invoke();

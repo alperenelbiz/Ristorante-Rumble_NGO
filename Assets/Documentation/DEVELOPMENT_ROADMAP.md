@@ -193,7 +193,7 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | Öldükten sonra bekleme süresi | 2.3 | 4 saniye. 2.5'te ayarlanır |
 | Bir gecede çalınabilecek en fazla pay | 3.2 | Kasanın küçük bir yüzdesi. GDD'deki "servis edilen yemek değerine bağlı" kuralı denendikten sonra eklenir |
 | Çalan oyuncu yavaşlar mı? | 3.3 | Evet, savunmaya şans verir |
-| İtibar değişim miktarları | 4.3 | Servis +3, kaçan müşteri -2, öldürme +1, ölme -1. 4.6'da ayarlanır |
+| İtibar değişim miktarları | 4.3 | Servis +3, kaçan müşteri -2, öldürme +1, ölme -1. İlk denge geçişinde değişmedi |
 | %70'ten sonraki son sürenin uzunluğu | 4.4 | Bir tam round |
 
 ## Riskler
@@ -215,6 +215,20 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | Burger | 18,8 m | 6,6 m | 6 | 8,7 sn | 100 - 20 = 80 | 9,2 |
 
 Pizza bu yüzden 100'den 105'e çıktı, pişme süreleri 5 saniyede kaldı. Bu bir öneridir: oyuncu daha uzaktan basarsa pizza öne geçer (2 m'de 12,5'e 11,8), koşarsa burger (11,0'a 11,8). Taşıma kapalıyken burger sipariş başına 5 fazla bırakır. Müşteri rastgele istediği için fiyat, seçimden çok geliri etkiler. 4.6'da gerçek maçlarla ayarlanacak.
+
+**İlk denge geçişi (4.6, hesap):** Sayılar bot verisine göre ayarlanmış küçük bir modelden geliyor, gerçek maçta denenmedi. Restoran ve gün başına:
+
+| | 1'e 1 | 2'ye 2 | 3'e 3 | 5'e 5 |
+| --- | --- | --- | --- | --- |
+| Müşteri aralığı / sınırı | 4 sn / 8 | 2,9 sn / 10 | 2,2 sn / 13 | 1,5 sn / 18 |
+| Sabır | 45 sn | 41 sn | 37 sn | 29 sn |
+| Servis, önce → sonra | 9,6 → 9,2 | 11,2 → 13,2 | 11,3 → 16,0 | 11,3 → 16,8 |
+| Malzemeden sonra kalan | $710 | $1020 | $1240 | $1300 |
+| 2. günden sonra gerideki takım kazanır, önce → sonra | %21 → %23 | %13 → %22 | %13 → %28 | |
+
+- Son satır eşit güçte iki takım içindir. İki masayla bu oranlar %27, %26 ve %31'di: üçüncü masa boş yer açtığı için müşteri yine önde olana gidiyordu. Bu yüzden `reputationPull` 0,5'ten 0,25'e indi.
+- İki güçlendirme $270 yerine $1100: bir günün geliri birine yeter, ikisine zor yeter.
+- Her restoranda üç masa, altı sandalye var. 4'e 4'ten sonra servis artmaz, çünkü tek fırın ve tek ızgara sınır olur (yaklaşık 17 servis).
 
 ## Teknik borç
 

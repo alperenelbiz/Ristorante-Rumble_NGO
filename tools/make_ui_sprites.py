@@ -158,6 +158,7 @@ def icons() -> None:
     icon("ChefHat", [(CREAM, ellipse(12, 18, 50, 56)), (CREAM, ellipse(46, 18, 84, 56)),
                      (CREAM, ellipse(28, 8, 68, 50)), (CREAM, box(4, 26, 40, 70, 84)),
                      ("#E9CFA4", box(3, 26, 70, 70, 84))])
+    icon("Check", [("#4FB84A", polygon([(12, 50), (24, 38), (41, 54), (73, 18), (85, 30), (41, 78)]))])
 
 
 if __name__ == "__main__":
