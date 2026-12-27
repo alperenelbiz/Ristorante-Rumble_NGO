@@ -190,7 +190,7 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | Müşteri restoranı nasıl seçer? | 1.2 | Şimdilik eşit şans. İtibar gelince itibara göre |
 | Yanlış yemek verilince ne olur? | 1.4 | Kabul edilmez, yemek elde kalır |
 | Yemek tezgâha uğramadan servis edilebilir mi? | 1.4 | Evet, tezgâh bekletme alanıdır |
-| Öldükten sonra bekleme süresi | 2.3 | Kısa başlayıp 2.5'te ayarlamak |
+| Öldükten sonra bekleme süresi | 2.3 | 4 saniye. 2.5'te ayarlanır |
 | Bir gecede çalınabilecek en fazla pay | 3.2 | Kasanın küçük bir yüzdesi. GDD'deki "servis edilen yemek değerine bağlı" kuralı denendikten sonra eklenir |
 | Çalan oyuncu yavaşlar mı? | 3.3 | Evet, savunmaya şans verir |
 | İtibar değişim miktarları | 4.3 | Servis +3, kaçan müşteri -2, öldürme +1, ölme -1. 4.6'da ayarlanır |
