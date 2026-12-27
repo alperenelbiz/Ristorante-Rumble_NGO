@@ -28,6 +28,8 @@ namespace RistoranteRumble
         [Header("What the server forgives a slow connection")]
         [Tooltip("How far the shooter may be from where the server sees them, in metres.")]
         [Min(0f)] public float originTolerance = 3f;
+        [Tooltip("The same, but only up and down. Smaller, or someone behind cover could shoot over it.")]
+        [Min(0f)] public float originHeightTolerance = 1.5f;
         [Tooltip("How much too early one shot may arrive, in seconds. The average rate stays the same.")]
         [Min(0f)] public float fireIntervalGrace = 0.1f;
     }

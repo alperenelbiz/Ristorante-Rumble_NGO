@@ -178,6 +178,42 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Shot_HitsARivalWhoStandsInsideTheShooter()
+        {
+            MoveTo(HERE);
+            var friend = SpawnOther(TeamManager.TEAM_A, HERE, RIVAL_ID + 1);
+            var rival = SpawnOther(TeamManager.TEAM_B, HERE + Vector3.right * 0.1f);
+            ShootWhenReady(HERE + CHEST, THERE + CHEST);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage), "rival");
+            Assert.That(friend.Health.Value, Is.EqualTo(friend.MaxHealth), "friend");
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_FromTooHighAboveTheShooterIsRefused()
+        {
+            MoveTo(HERE);
+            var rival = SpawnOther(TeamManager.TEAM_B, THERE);
+            ShootWhenReady(HERE + CHEST + Vector3.up * (settings.originHeightTolerance + 0.3f), THERE + CHEST);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth));
+            ShootWhenReady(HERE + CHEST + Vector3.up * (settings.originHeightTolerance - 0.3f), THERE + CHEST);
+            Assert.That(rival.Health.Value, Is.LessThan(rival.MaxHealth));
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator AimPitch_IsAlwaysAnAngle()
+        {
+            var sent = (NetworkVariable<float>)typeof(PlayerCombat).GetField("aimPitch", PRIVATE).GetValue(shooter);
+            foreach (var (value, read) in new[] { (float.NaN, 0f), (float.PositiveInfinity, 0f), (5000f, 90f), (-5000f, -90f), (12f, 12f) })
+            {
+                sent.Value = value;
+                Assert.That(shooter.AimPitch, Is.EqualTo(read), $"{value}");
+            }
+            yield break;
+        }
+
+        [UnityTest]
         public IEnumerator Shot_StopsAtAWall_EvenWhenTheShooterClaimsToStandBehindIt()
         {
             MoveTo(HERE);
@@ -342,6 +378,27 @@ namespace RistoranteRumble.Tests
             Assert.That(health.Health.Value, Is.EqualTo(health.MaxHealth));
             Assert.That(shooter.Ammo, Is.EqualTo(shooter.MagazineSize));
             Assert.That(kills, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator NightEnd_BringsTheLivingHomeToo_AndTheNextDeathStillWorks()
+        {
+            settings.respawnDelay = 0.2f;
+            for (int night = 1; night <= 2; night++)
+            {
+                GameManager.Instance.DebugForceState(GameState.NightPhase);
+                yield return GoAbroad();
+                GameManager.Instance.DebugForceState(GameState.RoundEnd);
+                yield return new WaitForSeconds(0.2f);
+                Assert.That(IsAtHome(), $"after night {night}");
+            }
+
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
+            yield return GoAbroad();
+            health.TakeDamage(health.MaxHealth, RIVAL_ID);
+            yield return WaitUntil(() => !health.IsDead, "the respawn");
+            yield return null;
+            Assert.That(IsAtHome(), "after a death");
         }
 
         [UnityTest]

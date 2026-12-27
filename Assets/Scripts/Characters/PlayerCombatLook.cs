@@ -44,13 +44,13 @@ namespace RistoranteRumble
         public override void OnNetworkSpawn()
         {
             combat.OnShot += OnShot;
-            health.Health.OnValueChanged += OnHealthChanged;
+            health.OnHurt += OnHurt;
         }
 
         public override void OnNetworkDespawn()
         {
             combat.OnShot -= OnShot;
-            health.Health.OnValueChanged -= OnHealthChanged;
+            health.OnHurt -= OnHurt;
         }
 
         private static bool IsNight => GameManager.Instance != null && GameManager.Instance.CurrentState.Value == GameState.NightPhase;
@@ -118,10 +118,9 @@ namespace RistoranteRumble
                 impact.rotation = Quaternion.FromToRotation(Vector3.right, from - to);
         }
 
-        private void OnHealthChanged(int prev, int current)
+        private void OnHurt()
         {
-            // By day only the health boost ends
-            if (current < prev && current > 0 && isArmed && IsNight)
+            if (isArmed)
                 animator.SetTrigger(HIT);
         }
     }

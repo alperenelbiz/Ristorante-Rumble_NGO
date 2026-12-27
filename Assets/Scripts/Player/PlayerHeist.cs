@@ -12,6 +12,8 @@ namespace RistoranteRumble
     [RequireComponent(typeof(PlayerInteraction), typeof(PlayerMovement), typeof(PlayerHealth))]
     public class PlayerHeist : NetworkBehaviour
     {
+        private const float ASK_INTERVAL = 0.25f;
+
         [SerializeField] private NightPhaseSettingsSO settings;
         [Tooltip("Shown to everyone while the player carries money.")]
         [SerializeField] private GameObject moneyBag;
@@ -34,6 +36,7 @@ namespace RistoranteRumble
         private PlayerHealth health;
         private InputAction interactAction;
         private bool holding;
+        private float nextAskAt;
 
         // Server only
         private int stolenFrom;
@@ -100,16 +103,41 @@ namespace RistoranteRumble
 
         private void ReadInput()
         {
-            if (interactAction.WasPressedThisFrame() && IsNight())
+            HoldInteract(interactAction.IsPressed());
+        }
+
+        // Asks again while the key is down: the player may still be on the way, or the server cancelled
+        private void HoldInteract(bool isHeld)
+        {
+            if (isHeld && Time.time >= nextAskAt && CanUse(FindVault()))
             {
                 holding = true;
+                nextAskAt = Time.time + ASK_INTERVAL;
                 UseVaultRpc();
             }
-            if (holding && !interactAction.IsPressed())
+            if (holding && !isHeld)
             {
                 holding = false;
+                nextAskAt = 0f;
                 StopStealingRpc();
             }
+        }
+
+        private Restaurant FindVault()
+        {
+            var all = RestaurantRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i].Vault != null && interaction.IsInReach(all[i].Vault.position)) return all[i];
+            return null;
+        }
+
+        private bool CanUse(Restaurant restaurant)
+        {
+            if (restaurant == null || !IsNight() || IsStealing || Team < 0 || EconomyManager.Instance == null) return false;
+
+            return restaurant.TeamId == Team
+                ? CarriedMoney.Value > 0
+                : CarriedMoney.Value == 0 && EconomyManager.Instance.GetStealable(restaurant.TeamId) > 0;
         }
 
         private static bool IsNight()
@@ -132,16 +160,13 @@ namespace RistoranteRumble
             int team = Team;
             if (team < 0) return;
 
-            foreach (var restaurant in RestaurantRegistry.All)
-            {
-                if (restaurant.Vault == null || !interaction.IsInReach(restaurant.Vault.position)) continue;
+            var restaurant = FindVault();
+            if (restaurant == null) return;
 
-                if (restaurant.TeamId == team)
-                    PutIn(team);
-                else
-                    StartStealing(restaurant);
-                return;
-            }
+            if (restaurant.TeamId == team)
+                PutIn(team);
+            else
+                StartStealing(restaurant);
         }
 
         private void PutIn(int team)
