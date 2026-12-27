@@ -78,7 +78,7 @@ namespace RistoranteRumble.Tests
 
             GameEvents.ReputationChanged(30, 70);
             yield return null;
-            Assert.That(Text(hud, "LastChance", "Text"), Does.StartWith("LAST CHANCE!").And.Contain("blue team"));
+            Assert.That(Text(hud, "LastChance", "Text"), Does.StartWith("LAST CHANCE!").And.Contain("blue team").And.Contain("night 2"));
             GameEvents.ReputationChanged(70, 30);
             yield return null;
             Assert.That(Text(hud, "LastChance", "Text"), Does.Contain("blue team").And.Contain("Stay"));

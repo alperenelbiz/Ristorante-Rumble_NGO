@@ -125,7 +125,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
-Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
+Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'unun yerini gece HUD'u alır, mutfak etkileşimi kapanır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -408,7 +408,7 @@ Scenes/
 │   │   ├── TeamB (TeamB_Spawn0-4)
 │   │   └── ⬜ Geceye özel spawn noktaları
 │   ├── EventSystem
-│   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+│   └── GameCanvas (DayPhaseHUD, tarif seçim paneli, MatchHud, NightHud, MatchEndScreen)
 │
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
@@ -442,6 +442,9 @@ Prefabs/
 └── UI/
     ├── LobbyItem.prefab           # Lobi listesi item
     ├── PlayerItem.prefab          # Lobi oda player item
+    ├── MatchHud.prefab            # Faz, round, itibar çubuğu, son şans, faz başı duyurusu
+    ├── NightHud.prefab            # Nişangâh, can, mermi, para, kasa ipucu, ölüm ekranı
+    ├── MatchEndScreen.prefab      # Maç sonucu
     └── RecipeButton.prefab        # Tarif seçim butonu
 ```
 
@@ -465,7 +468,6 @@ Prefabs/
 │   └── DroppedMoney.prefab        # NetworkObject — düşürülen para
 │
 └── UI/
-    ├── OrderBubble.prefab         # World-space sipariş baloncuğu
     └── DamageNumber.prefab        # World-space hasar UI
 ```
 

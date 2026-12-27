@@ -205,6 +205,7 @@ Assets/Scripts/Data/
 ├── ✅ PlayerSettingsSO.cs               # Hareket, zıplama, etkileşim mesafesi
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
+├── ✅ HudStyleSO.cs                     # Arayüz renkleri, yazı boyları, bildirim süreleri
 ├── ⬜ WeaponSO.cs
 ├── ⬜ EconomySettingsSO.cs              # Fiyatlar, kazanç çarpanları
 ├── ✅ MatchSettingsSO.cs                # İtibar miktarları, kazanma, maç sonu
@@ -227,6 +228,7 @@ Assets/Data/
 ├── Settings/
 │   ├── ✅ PhaseSettings.asset
 │   ├── ✅ DayPhaseSettings.asset
+│   ├── ✅ HudStyle.asset
 │   └── ✅ PlayerSettings.asset
 │
 ├── ⬜ Weapons/
@@ -703,9 +705,11 @@ Assets/
 │   │   ├── HUD/
 │   │   │   ├── ✅ DayPhaseHUD.cs      # Para, süre, eldeki eşya
 │   │   │   ├── ✅ RecipeSelectUI.cs   # Tarif seçim paneli
-│   │   │   ├── ⬜ ReputationBarUI.cs
-│   │   │   ├── ⬜ HealthBarUI.cs      # Gece fazı
-│   │   │   └── ⬜ CrosshairUI.cs      # Gece fazı
+│   │   │   ├── ✅ MatchHud.cs         # Faz, itibar, son şans, faz duyurusu
+│   │   │   ├── ✅ NightHud.cs         # Para ve kasa ipucu bağlı, can ve silah savaşla bağlanır
+│   │   │   ├── ✅ MatchEndScreen.cs   # Sonuç, birkaç sayı, menüye dönüş
+│   │   │   └── ✅ Views/              # Sadece verilen değeri gösteren küçük parçalar
+│   │   ├── ✅ Style/                  # HudStyle'ı uygulayan parçalar, oyuncuya görünen metinler
 │   │   └── World/
 │   │       ├── ✅ CookingProgressUI.cs
 │   │       ├── ⬜ OrderBubbleUI.cs    # Müşteri sipariş baloncuğu
@@ -860,7 +864,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   ├── TeamB (TeamB_Spawn0-4)
 │   └── ⬜ Geceye özel spawn noktaları
 ├── EventSystem
-├── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+├── GameCanvas (DayPhaseHUD, tarif seçim paneli, MatchHud, NightHud, MatchEndScreen)
 └── CustomerSpawner (Managers altında, gündüz fazında aktif)
 ```
 
@@ -914,7 +918,7 @@ ROUND DÖNGÜSÜ:
 │ • Cursor lock     │
 │ • Silah equip     │ ⬜
 │ • Müşteriler çıkar│ ⬜
-│ • UI swap         │  (restoran HUD → combat HUD) 🔶 gündüz HUD'u kapanır
+│ • UI swap         │  (restoran HUD → combat HUD) ✅
 └────────┬─────────┘
          │
          ▼

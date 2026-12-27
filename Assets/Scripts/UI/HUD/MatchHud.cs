@@ -18,6 +18,7 @@ namespace RistoranteRumble
         private int teamA = -1; // unknown until the first event
         private int teamB;
         private int lastChanceTeam = GameManager.NO_TEAM;
+        private int lastChanceRound;
         private int shownTeam = -1;
 
         private void Awake()
@@ -75,12 +76,14 @@ namespace RistoranteRumble
 
             int team = LocalPlayer.Team;
             int lastChance = GameManager.Instance.LastChanceTeam.Value;
-            if (team == shownTeam && lastChance == lastChanceTeam) return;
+            int lastRound = GameManager.Instance.LastChanceRound.Value;
+            if (team == shownTeam && lastChance == lastChanceTeam && lastRound == lastChanceRound) return;
 
             shownTeam = team;
             lastChanceTeam = lastChance;
+            lastChanceRound = lastRound;
             ShowReputation();
-            reputation.ShowLastChance(lastChance, settings.reputationToWin, team);
+            reputation.ShowLastChance(lastChance, settings.reputationToWin, lastChanceRound, team);
         }
 
         private void ShowReputation()

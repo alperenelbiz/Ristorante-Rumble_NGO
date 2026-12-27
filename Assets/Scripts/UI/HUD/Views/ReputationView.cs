@@ -39,15 +39,16 @@ namespace RistoranteRumble
         }
 
         /// <param name="team">The team that must recover, or -1 for none.</param>
-        public void ShowLastChance(int team, int winAt, int ownTeam)
+        /// <param name="lastRound">The round in which it must have happened.</param>
+        public void ShowLastChance(int team, int winAt, int lastRound, int ownTeam)
         {
             lastChancePanel.gameObject.SetActive(team >= 0);
             if (team < 0) return;
 
             lastChancePanel.color = style.GetColor(team == ownTeam ? HudColor.Danger : HudColor.Accent);
             lastChanceText.text = team == ownTeam
-                ? $"LAST CHANCE! Push the {HudText.Team(TeamManager.OtherTeam(team))} below {winAt}% or you lose."
-                : $"Last chance for the {HudText.Team(team)}. Stay at {winAt}% to win.";
+                ? $"LAST CHANCE! Push the {HudText.Team(TeamManager.OtherTeam(team))} below {winAt}% before night {lastRound} ends."
+                : $"Last chance for the {HudText.Team(team)}. Stay at {winAt}% until night {lastRound} ends.";
         }
 
         public void Hide()

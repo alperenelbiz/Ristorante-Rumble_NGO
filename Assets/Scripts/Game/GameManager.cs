@@ -25,6 +25,12 @@ namespace RistoranteRumble
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        /// <summary>The round whose end is the end of the last chance. Only valid while there is a LastChanceTeam.</summary>
+        public NetworkVariable<int> LastChanceRound = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         public NetworkVariable<GameState> CurrentState = new(
             GameState.WaitingForPlayers,
             NetworkVariableReadPermission.Everyone,
@@ -46,7 +52,6 @@ namespace RistoranteRumble
         private float timerSyncTimer;
         private const float TIMER_SYNC_INTERVAL = 0.1f;
 
-        private int lastChanceEndsAfterRound;
         private float emptyTeamTime;
 
         // I5 — smooth client-side timer
@@ -259,7 +264,7 @@ namespace RistoranteRumble
 
         private void EndRound()
         {
-            bool lastChanceOver = LastChanceTeam.Value != NO_TEAM && CurrentRound.Value >= lastChanceEndsAfterRound;
+            bool lastChanceOver = LastChanceTeam.Value != NO_TEAM && CurrentRound.Value >= LastChanceRound.Value;
             if (lastChanceOver || CurrentRound.Value >= matchSettings.maxRounds)
             {
                 EndMatch();
@@ -320,8 +325,8 @@ namespace RistoranteRumble
             if (behind == LastChanceTeam.Value) return;
 
             LastChanceTeam.Value = behind;
-            lastChanceEndsAfterRound = CurrentRound.Value + 1;
-            Debug.Log($"[GameManager] Last chance for team {behind} (-1 = nobody), until round {lastChanceEndsAfterRound} ends");
+            LastChanceRound.Value = Mathf.Min(CurrentRound.Value + 1, matchSettings.maxRounds);
+            Debug.Log($"[GameManager] Last chance for team {behind} (-1 = nobody), until round {LastChanceRound.Value} ends");
         }
 
         private void TickEmptyTeam()

@@ -149,19 +149,10 @@ def heart_points(scale: float, cx: float, cy: float) -> list[Point]:
     return points
 
 
-def star_points(cx: float, cy: float, outer: float, inner: float) -> list[Point]:
-    return [
-        (cx + math.sin(i * math.pi / 5) * (inner if i % 2 else outer),
-         cy - math.cos(i * math.pi / 5) * (inner if i % 2 else outer))
-        for i in range(10)
-    ]
-
-
 def icons() -> None:
     icon("Heart", [(RED, polygon(heart_points(2.3, 48, 46))), ("#FF8A7A", ellipse(24, 24, 38, 36))])
     icon("Coin", [(BRASS, ellipse(12, 12, 84, 84)), (BRASS_LIGHT, ellipse(22, 22, 74, 74)),
                   (BRASS, box(4, 43, 32, 53, 64))])
-    icon("Star", [(BRASS, polygon(star_points(48, 50, 40, 19)))])
     icon("MoneyBag", [("#C98A4B", ellipse(14, 32, 82, 88)), ("#C98A4B", box(6, 32, 10, 64, 30)),
                       (WOOD, box(3, 30, 28, 66, 36)), (BRASS_LIGHT, ellipse(34, 46, 62, 74))])
     icon("ChefHat", [(CREAM, ellipse(12, 18, 50, 56)), (CREAM, ellipse(46, 18, 84, 56)),
