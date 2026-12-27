@@ -121,18 +121,22 @@ namespace RistoranteRumble
             }
         }
 
-        public void StartCooking(int recipeIndex)
+        /// <summary>Takes the ingredients from the team's stock. False if it does not start.</summary>
+        public bool StartCooking(int recipeIndex)
         {
-            if (!IsServer || !IsIdle) return;
+            if (!IsServer || !IsIdle) return false;
 
             var recipe = RecipeDatabase.Instance?.GetRecipe(recipeIndex);
-            if (recipe == null) return;
+            if (recipe == null) return false;
 
             if (recipe.requiredStation != CookingStationType.Any && recipe.requiredStation != stationType)
             {
                 Debug.Log($"[CookingStation] Station {stationId} wrong type for recipe {recipeIndex}");
-                return;
+                return false;
             }
+
+            // The test scenes have no stock and cook for free
+            if (StockManager.Instance != null && !StockManager.Instance.TryUse(TeamId, recipe)) return false;
 
             StationState.Value = new CookingStationData
             {
@@ -146,6 +150,7 @@ namespace RistoranteRumble
             syncTimer = 0f;
             GameEvents.CookingStarted(TeamId, stationId);
             Debug.Log($"[CookingStation] Station {stationId} started cooking recipe {recipeIndex}");
+            return true;
         }
 
         /// <summary>Collect finished dish, returns recipe index. -1 if not done.</summary>

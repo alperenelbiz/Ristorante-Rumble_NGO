@@ -204,6 +204,7 @@ Assets/Scripts/Data/
 ├── ✅ IngredientSO.cs
 ├── ✅ PlayerSettingsSO.cs               # Hareket, zıplama, etkileşim mesafesi
 ├── ✅ PhaseSettingsSO.cs                # Faz süreleri, geçiş kuralları
+├── ✅ ShopSettingsSO.cs                 # Başlangıç stoku, sabah tamamlaması, paket, güçlendirmeler
 ├── ✅ DayPhaseSettingsSO.cs             # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 ├── ✅ HudStyleSO.cs                     # Arayüz renkleri, yazı boyları, bildirim süreleri
 ├── ⬜ WeaponSO.cs
@@ -256,6 +257,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
+| Başlangıç stoku, sabah bedava tamamlanan stok, paket büyüklüğü, güçlendirme fiyatları ve etkileri | `Settings/ShopSettings` |
 | Her sesin klipleri, seviyesi, duyulma mesafesi, aynı anda kaç tane çalacağı, adım uzunluğu, müzik geçişi | `Settings/AudioLibrary` |
 | Ayarlar ekranının varsayılanları, hassasiyet sınırları, kalite seçenekleri | `Settings/GameOptions` |
 | İlk oyun ipuçlarının metinleri | `Settings/HintSettings` |
@@ -309,8 +311,9 @@ Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController
 - ✅ `GameManager` (NetworkBehaviour)
 - ✅ `TeamManager` (NetworkBehaviour)
 - ✅ `PlayerSpawnManager` (NetworkBehaviour)
-- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası ve sipariş kazancı var, harcama yok
+- 🔶 `EconomyManager` (NetworkBehaviour) — takım parası, sipariş kazancı ve dükkan harcaması
 - ✅ `CameraManager`, `LightingManager`, `RecipeDatabase` (MonoBehaviour)
+- ✅ `StockManager` ve `ShopManager` (NetworkBehaviour, `Prefabs/Shop/StockAndShop`) — takım stoku, malzeme paketi ve bir gecelik güçlendirme satışı. Güçlendirme geçişle başlar, ertesi sabah biter
 - ⬜ `CombatManager` (NetworkBehaviour) — gece fazı
 - ✅ `ReputationManager` (NetworkBehaviour) — 100 puanlık ortak itibar
 
@@ -329,8 +332,6 @@ Bu bölümün geri kalanı ⬜ hedef tasarımdır:
 
 | Parça | Ne zaman |
 |-------|----------|
-| Malzeme stoku ve malzeme dükkanı | Aşama 4 |
-| Tek gecelik güçlendirme | Aşama 4 |
 | Slot sistemi, serbest yerleştirme, upgrade'ler, sahte müşteri, ek silahlar | Demodan sonra |
 
 ### 3.1 Restoran Yapısı
@@ -650,7 +651,7 @@ Assets/
 │   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
 │   │   ├── ✅ TeamManager.cs
 │   │   ├── ✅ LightingManager.cs
-│   │   ├── 🔶 EconomyManager.cs       # Takım parası ve sipariş kazancı var, harcama yok
+│   │   ├── 🔶 EconomyManager.cs       # Takım parası, sipariş kazancı, dükkan harcaması
 │   │   └── ✅ ReputationManager.cs
 │   │
 │   ├── Characters/

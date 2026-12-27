@@ -67,8 +67,14 @@ namespace RistoranteRumble
 
             if (IsOpen)
                 Close();
-            else if (RecipeSelectUI.Instance == null || !RecipeSelectUI.Instance.IsOpen)
+            else if (!IsAnotherWindowOpen())
                 Open();
+        }
+
+        private static bool IsAnotherWindowOpen()
+        {
+            return (RecipeSelectUI.Instance != null && RecipeSelectUI.Instance.IsOpen) ||
+                   (ShopUI.Instance != null && ShopUI.Instance.IsOpen);
         }
 
         // The camera locks the cursor when the night begins, also below an open menu
