@@ -18,6 +18,8 @@ GameObject:
   - component: {fileID: 5183596147207184707}
   - component: {fileID: 1940891282326426307}
   - component: {fileID: 7420000000000001}
+  - component: {fileID: 1278192504710958632}
+  - component: {fileID: 8598167303185515314}
   m_Layer: 8
   m_Name: Player Animated
   m_TagString: Player
@@ -374,6 +376,34 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   settings: {fileID: 11400000, guid: 45797bc27ad24eeb87fca7998ff24e21, type: 2}
   moneyBag: {fileID: 7420000000000002}
+--- !u!114 &1278192504710958632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4416926081852918481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 502e8a6e82944654a40548bee1c22ff2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.PlayerHealth
+  ShowTopMostFoldoutHeaderGroup: 1
+  settings: {fileID: 11400000, guid: a39c93c79f0a44519794d9bdbf55004f, type: 2}
+--- !u!114 &8598167303185515314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4416926081852918481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d4e8febd716451e867c5cfbe9eaed53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.PlayerCombat
+  ShowTopMostFoldoutHeaderGroup: 1
+  settings: {fileID: 11400000, guid: a39c93c79f0a44519794d9bdbf55004f, type: 2}
 --- !u!1 &7420000000000002
 GameObject:
   m_ObjectHideFlags: 0
