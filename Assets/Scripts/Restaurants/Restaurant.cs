@@ -13,6 +13,8 @@ namespace RistoranteRumble
         [SerializeField] private int teamId;
         [Tooltip("Where this team's fixed day camera stands. Move it when the restaurant gets bigger.")]
         [SerializeField] private Transform dayViewpoint;
+        [Tooltip("Where rivals steal this team's money at night.")]
+        [SerializeField] private Transform vault;
 
         [Header("Day Phase Equipment")]
         [SerializeField] private CookingStation[] cookingStations;
@@ -23,6 +25,7 @@ namespace RistoranteRumble
 
         public int TeamId => teamId;
         public Transform DayViewpoint => dayViewpoint;
+        public Transform Vault => vault;
         public CookingStation[] CookingStations => cookingStations;
         public IngredientSource[] IngredientSources => ingredientSources;
         public ServingCounter ServingCounter => servingCounter;

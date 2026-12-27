@@ -71,6 +71,7 @@ namespace RistoranteRumble.Tests
                 Assert.That(restaurant.CookingStations, Is.Not.Empty.And.All.Not.Null, restaurant.name);
                 Assert.That(restaurant.IngredientSources, Is.Not.Empty.And.All.Not.Null, restaurant.name);
                 Assert.That(restaurant.ServingCounter, Is.Not.Null, restaurant.name);
+                Assert.That(restaurant.Vault, Is.Not.Null, $"{restaurant.name} has no vault");
 
                 var equipment = restaurant.CookingStations.Cast<Component>()
                     .Concat(restaurant.IngredientSources)
