@@ -20,6 +20,11 @@ namespace RistoranteRumble
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<ulong> killedBy = new(
+            ulong.MaxValue,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         // The owner moves the player, so the server waits to see them at the spawn point, but not forever
         private const float ARRIVED_DISTANCE = 1.5f;
         private const float ARRIVAL_TIMEOUT = 2f;
@@ -35,6 +40,9 @@ namespace RistoranteRumble
 
         /// <summary>Seconds until a dead player stands up again, 0 for the living.</summary>
         public float RespawnsIn => IsDead ? Mathf.Max(0f, (float)(respawnsAt.Value - NetworkManager.ServerTime.Time)) : 0f;
+
+        /// <summary>Client id of the last one who killed this player, on every computer.</summary>
+        public ulong KilledBy => killedBy.Value;
 
         /// <summary>The one place that decides how much health a full player has.</summary>
         public int MaxHealth => settings.maxHealth + (ShopManager.Instance != null ? ShopManager.Instance.GetExtraHealth(Team) : 0);
@@ -108,7 +116,10 @@ namespace RistoranteRumble
 
             int left = Mathf.Max(0, Health.Value - amount);
             if (left == 0)
+            {
                 respawnsAt.Value = NetworkManager.ServerTime.Time + settings.respawnDelay;
+                killedBy.Value = attackerClientId;
+            }
             Health.Value = left;
             heist.CancelStealing();
 

@@ -5,8 +5,8 @@ using UnityEngine;
 namespace RistoranteRumble
 {
     /// <summary>
-    /// Shows the night screen and feeds it with the money. Health and weapon call the public methods for
-    /// the player of this computer.
+    /// Shows the night screen and feeds it with the money, the health and the weapon of the player of
+    /// this computer.
     /// </summary>
     public class NightHud : MonoBehaviour
     {
@@ -30,6 +30,7 @@ namespace RistoranteRumble
         private readonly List<string> activeBoosts = new();
         private int shownHealth = -1;
         private int shownBoosts = -1;
+        private PlayerCombat combat;
 
         private void Awake()
         {
@@ -48,6 +49,14 @@ namespace RistoranteRumble
         private void OnDisable()
         {
             GameEvents.OnGameStateChanged -= OnGameStateChanged;
+            Follow(null);
+        }
+
+        private void Follow(PlayerCombat player)
+        {
+            if (combat != null) combat.OnHitConfirmed -= ShowHitMarker;
+            combat = player;
+            if (combat != null) combat.OnHitConfirmed += ShowHitMarker;
         }
 
         private void OnGameStateChanged(GameState prev, GameState current)
@@ -82,6 +91,7 @@ namespace RistoranteRumble
 
             ShowVaultHint(heist, team);
             ShowBoosts(team);
+            ShowFight(player.GetComponent<PlayerHealth>(), player.GetComponent<PlayerCombat>());
         }
 
         private void ShowBoosts(int team)
@@ -98,6 +108,19 @@ namespace RistoranteRumble
 
             shownBoosts = found;
             boosts.Show(activeBoosts);
+        }
+
+        private void ShowFight(PlayerHealth life, PlayerCombat weapon)
+        {
+            if (weapon != combat) Follow(weapon);
+            SetHealth(life.Health.Value, life.MaxHealth);
+            SetAmmo(weapon.Ammo, weapon.MagazineSize, weapon.IsReloading);
+
+            if (life.IsDead)
+                SetDead(life.KilledBy == ulong.MaxValue ? null
+                    : HudText.Player(life.KilledBy, TeamManager.Instance.GetPlayerTeam(life.KilledBy)), life.RespawnsIn);
+            else
+                SetAlive();
         }
 
         private void ShowVaultHint(PlayerHeist heist, int team)

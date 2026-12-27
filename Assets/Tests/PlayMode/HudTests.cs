@@ -187,6 +187,39 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Night_ShowsRealDamageAndWhoKilled()
+        {
+            const ulong RIVAL = 1;
+            var hud = Hud<NightHud>();
+            var health = Player.GetComponent<PlayerHealth>();
+            yield return Enter(GameState.NightPhase);
+            TeamManager.Instance.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            Assert.That(Text(hud, "Health", "Number"), Is.EqualTo(health.MaxHealth.ToString()));
+
+            var combat = Player.GetComponent<PlayerCombat>();
+            Assert.That(Text(hud, "Ammo", "Count"), Is.EqualTo($"{combat.MagazineSize} / {combat.MagazineSize}"));
+
+            var hitMarker = hud.GetComponentsInChildren<FadingView>().Single(v => v.name == "HitMarker");
+            Assert.That(!hitMarker.IsVisible);
+            typeof(PlayerCombat).GetMethod("HitConfirmedRpc", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(combat, null);
+            Assert.That(hitMarker.IsVisible, "after a hit");
+
+            health.TakeDamage(1, RIVAL);
+            yield return null;
+            Assert.That(Text(hud, "Health", "Number"), Is.EqualTo((health.MaxHealth - 1).ToString()));
+
+            health.TakeDamage(health.MaxHealth, RIVAL);
+            yield return null;
+            Assert.That(Text(hud, "Card", "Killer"), Is.EqualTo("Shot by Player 2 (blue team)"));
+            Assert.That(Text(hud, "Card", "Countdown"), Does.StartWith("Back in"));
+
+            while (health.IsDead) yield return null;
+            yield return null;
+            Assert.That(Text(hud, "Card", "Killer"), Is.Null, "back in the game");
+        }
+
+        [UnityTest]
         public IEnumerator Night_DeathScreenDoesNotSurviveTheNight()
         {
             var hud = Hud<NightHud>();

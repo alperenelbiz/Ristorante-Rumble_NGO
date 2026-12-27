@@ -729,7 +729,7 @@ Assets/
 │   │   │   ├── ✅ RecipeSelectUI.cs   # Tarif seçim paneli
 │   │   │   ├── ✅ HintsUI.cs          # İlk oyun ipuçları, metinler HintSettings'te
 │   │   │   ├── ✅ MatchHud.cs         # Faz, itibar, son şans, faz duyurusu
-│   │   │   ├── ✅ NightHud.cs         # Para ve kasa ipucu bağlı, can ve silah savaşla bağlanır
+│   │   │   ├── ✅ NightHud.cs         # Can, mermi, isabet, para, kasa ipucu, ölüm ekranı
 │   │   │   ├── ✅ MatchEndScreen.cs   # Sonuç, birkaç sayı, menüye dönüş
 │   │   │   └── ✅ Views/              # Sadece verilen değeri gösteren küçük parçalar
 │   │   ├── ✅ Style/                  # HudStyle'ı uygulayan parçalar, oyuncuya görünen metinler
