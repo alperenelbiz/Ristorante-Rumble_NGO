@@ -40,7 +40,8 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 - Rakip bu sürede %70'in altına çekerse son şans iptal olur, çekemezse maç biter
 - 7 round sonunda maç her durumda biter: önce itibar, eşitse para, o da eşitse berabere
 - Bir takımdaki herkes çıkarsa 20 saniye sonra diğer takım kazanır
-- Maçtan 10 saniye sonra herkes ana menüye döner
+- Maçtan 10 saniye sonra herkes aynı lobi odasına döner, yeni maç aynı odadan başlar. Maçtan erken çıkan ana menüye döner
+- İlk günden önce bir takım boşalırsa ve diğerinde en az iki kişi varsa, o takıma son katılan karşıya geçer. İlk gün başladıktan sonra kimse takım değiştirmez
 
 ---
 

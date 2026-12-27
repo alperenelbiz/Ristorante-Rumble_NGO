@@ -235,7 +235,6 @@ Pizza bu yüzden 100'den 105'e çıktı, pişme süreleri 5 saniyede kaldı. Bu 
 Oyunu durdurmaz. İlgili dosyaya dokunulduğunda yapılır.
 
 - Müşteri sahnesinin yürüme alanı (NavMesh) kaymış bir noktada duruyor. 1.2'de `Game.unity` için yeniden hazırlanır.
-- Maçtan sonra lobi odasına değil ana menüye dönülüyor. Odaya dönmek için lobinin kilidi, relay kodu ve hazır durumları sıfırlanmalı, gerçek Lobby servisiyle denenmeli.
 - Karakter dokuları repo boyutunun yaklaşık dörtte üçü. 5.4'te küçültülür.
 
 ## Demodan sonra

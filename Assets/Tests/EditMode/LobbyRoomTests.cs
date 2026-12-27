@@ -75,6 +75,13 @@ namespace RistoranteRumble.Tests
         }
 
         [Test]
+        public void Ready_CountsOnlyForTheComingMatch([Values(0, 1, 2)] int readyFor)
+        {
+            var client = Member(CLIENT, 2, readyFor);
+            Assert.That(LobbyRoom.IsReady(Room(2, "", client), client), Is.EqualTo(readyFor == 2));
+        }
+
+        [Test]
         public void NewcomerInALaterMatch_IsMarkedToo()
         {
             var lobby = Room(3, "", Member(HOST, 3, 0), new Player(CLIENT));

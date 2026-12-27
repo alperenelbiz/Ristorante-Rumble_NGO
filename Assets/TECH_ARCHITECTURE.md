@@ -256,6 +256,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Tarifin malzemeleri, miktarları, süresi, fiyatı | `Recipes/<tarif>` |
 | Malzemenin adı, ikonu, alış fiyatı | `Ingredients/<malzeme>` |
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
+| Lobi yoklama aralıkları, maçtan dönmeyen üyeyi ve kaybolan host'u bekleme süresi | `Settings/LobbySettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
 | Can, bekleme süresi, hasar, atış hızı, menzil, şarjör, doldurma süresi | `Settings/CombatSettings` |
@@ -646,7 +647,8 @@ Assets/
 │   │   └── ✅ RelayManager.cs
 │   │
 │   ├── Lobby/
-│   │   └── ✅ LobbyManager.cs         # Lobi, ready, oyun başlatma
+│   │   ├── ✅ LobbyManager.cs         # Lobi, ready, oyun başlatma, maçtan sonra odaya dönüş
+│   │   └── ✅ LobbyRoom.cs            # Lobi verisinin anlamı: kaçıncı maç, kim odada, kim hazır
 │   │
 │   ├── Game/                          # Oyun state yönetimi
 │   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
@@ -910,7 +912,11 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 - Oyun kapanırken önce lobiden çıkılır (en fazla 2 saniye beklenir). Çöken oyuncu lobide üye olarak kalır, aynı kodla geri girebilir.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
 - Geri sayımda oyuncu sayısı 2'nin altına düşerse veya bir takımda kimse kalmazsa sayım iptal olur, beklemeye dönülür.
+- Beklerken bir takım boşsa ve diğerinde en az iki kişi varsa sunucu son katılanı boş takıma geçirir, herkese bildirir ve sayım yeniden başlar.
 - İlk günden önce oyuncu yetmiyorsa ve **60 saniye** (`giveUpWaitingAfter`) kimse gelmezse host oturumu kapatır. Herkes menüde nedenini okur.
+- Maç normal bitince herkes aynı lobi odasına döner: host kilidi açar, eski relay kodunu siler ve lobideki maç numarasını artırır. "Hazır" işareti maç numarasını taşır, yani eski maçtan kalan işaret sayılmaz.
+- Maçtan **20 saniyede** (`memberReturnTimeout`) dönmeyen üyeyi host odadan çıkarır. Host **45 saniye** (`hostSilenceTimeout`) ses vermezse oda kapanır, oyuncular nedenini okur.
+- Host kaybı, başlayamayan maç ve menüden çıkış ana menüye götürür ve lobiden çıkarır.
 - Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
 - Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.
 
