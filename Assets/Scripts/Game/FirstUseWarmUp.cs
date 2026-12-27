@@ -49,6 +49,7 @@ namespace RistoranteRumble
             if (copy is not LineRenderer line) return;
 
             line.useWorldSpace = false;
+            line.widthMultiplier *= SIZE; // the scale of the object does not count for the width
             line.SetPositions(new[] { Vector3.zero, Vector3.right });
         }
     }
