@@ -178,7 +178,7 @@ namespace RistoranteRumble
 
             // Single pass: try to atomically claim a seat in each restaurant.
             // The better the reputation of a restaurant, the more likely it keeps the customer.
-            int totalWeight = 0;
+            float totalWeight = 0f;
 
             for (int i = 0; i < all.Count; i++)
             {
@@ -188,9 +188,9 @@ namespace RistoranteRumble
                 if (!r.TryClaimRandomFreeSeat(_netObjectId, out var candidateSeat))
                     continue;
 
-                int weight = Attraction(r);
+                float weight = Attraction(r);
                 totalWeight += weight;
-                if (Random.Range(0, totalWeight) < weight)
+                if (seat == null || Random.Range(0f, totalWeight) < weight)
                 {
                     // Release previous pick if we had one
                     if (seat != null)
@@ -210,11 +210,12 @@ namespace RistoranteRumble
         }
 
         // Never 0, so a team with no reputation left still gets a customer now and then
-        private static int Attraction(Restaurant restaurant)
+        private float Attraction(Restaurant restaurant)
         {
-            return ReputationManager.Instance != null
-                ? Mathf.Max(1, ReputationManager.Instance.GetReputation(restaurant.TeamId))
-                : 1;
+            if (ReputationManager.Instance == null) return 1f;
+
+            const float EQUAL = ReputationManager.TOTAL / 2f;
+            return Mathf.Max(1f, Mathf.Lerp(EQUAL, ReputationManager.Instance.GetReputation(restaurant.TeamId), settings.reputationPull));
         }
 
         private IEnumerator WaitForAnySeatThenMove()
@@ -304,7 +305,8 @@ namespace RistoranteRumble
             if (_reservedSeat == null || RecipeDatabase.Instance == null) yield break;
 
             int recipe = Random.Range(0, RecipeDatabase.Instance.RecipeCount);
-            if (!_targetRestaurant.TryCreateOrder(_netObjectId, recipe, settings.customerPatience)) yield break;
+            float patience = settings.GetPatience(TeamManager.Instance.GetTeamCount(_targetRestaurant.TeamId));
+            if (!_targetRestaurant.TryCreateOrder(_netObjectId, recipe, patience)) yield break;
 
             while (_targetRestaurant.TryGetOrder(_netObjectId, out var order))
             {

@@ -6,6 +6,7 @@ using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using static RistoranteRumble.Tests.NetworkTestSession;
 
 namespace RistoranteRumble.Tests
@@ -113,6 +114,29 @@ namespace RistoranteRumble.Tests
             Assert.That(SeatOf(CustomerOf(order)), Is.Not.Null, "ordered before sitting down");
             Assert.That(RecipeDatabase.Instance.GetRecipe(order.RecipeIndex), Is.Not.Null);
             Assert.That(order.SecondsLeft(NetworkManager.Singleton.ServerTime.Time), Is.EqualTo(settings.customerPatience).Within(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator SeatedCustomer_IsLessPatientWithABiggerTeam()
+        {
+            for (ulong mate = 100; mate < 103; mate++)
+            {
+                TeamManager.Instance.AssignPlayerToTeam(mate, TeamManager.TEAM_A);
+                TeamManager.Instance.AssignPlayerToTeam(mate + 10, TeamManager.TEAM_B);
+            }
+            yield return WaitForFirstOrder();
+
+            var restaurant = RestaurantWithOrder;
+            var order = restaurant.GetOrder(0);
+            int teamSize = TeamManager.Instance.GetTeamCount(restaurant.TeamId);
+            Assert.That(teamSize, Is.GreaterThanOrEqualTo(3));
+            Assert.That(order.Patience, Is.EqualTo(patience - settings.lessPatiencePerTeamMate * (teamSize - 1)));
+
+            float left = order.SecondsLeft(NetworkManager.Singleton.ServerTime.Time);
+            Assert.That(left, Is.EqualTo(order.Patience).Within(1f));
+            yield return null;
+            var fill = CustomerOf(order).GetComponentsInChildren<Image>(true).Single(i => i.type == Image.Type.Filled);
+            Assert.That(fill.fillAmount, Is.EqualTo(left / order.Patience).Within(0.05f), "the bar does not start full");
         }
 
         [UnityTest]

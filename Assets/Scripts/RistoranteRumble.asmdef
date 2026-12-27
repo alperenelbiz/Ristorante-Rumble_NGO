@@ -12,6 +12,7 @@
         "Unity.Cinemachine",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
+        "Unity.RenderPipelines.Core.Runtime",
         "ParrelSync"
     ],
     "includePlatforms": [],

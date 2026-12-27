@@ -46,7 +46,6 @@ namespace RistoranteRumble
 
         private IEnumerator SpawnLoop()
         {
-            var wait = new WaitForSeconds(settings.customerSpawnInterval);
             var untilOpen = new WaitUntil(() => IsOpen);
             while (true)
             {
@@ -55,10 +54,10 @@ namespace RistoranteRumble
                 // Cull null/despawned references
                 _alive.RemoveAll(_isDespawned);
 
-                if (_alive.Count < settings.maxCustomers)
+                if (_alive.Count < settings.GetMaxCustomers(TeamManager.Instance.PlayerCount))
                     SpawnOne();
 
-                yield return wait;
+                yield return new WaitForSeconds(settings.GetSpawnInterval(TeamManager.Instance.PlayerCount));
             }
         }
 
