@@ -219,7 +219,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 ✅ Sayılar `NightPhaseSettings.asset` içindedir.
 
 - **Gecelik sınır:** Bir takım gecede en fazla, gece başlarken kasasında olanın %30'unu kaybeder. Bir seferde bu sınırın yarısı alınır. Geri gelen para yeniden çalınabilir, çünkü sınır takımın kaybı içindir.
-- **Alma:** Rakip kasada E 2 saniye basılı tutulur. Bırakmak, uzaklaşmak, vurulmak veya ölmek iptal eder. Kendi kasana koymak anlıktır.
+- **Alma:** Rakip kasada E 2 saniye basılı tutulur. Bırakmak, uzaklaşmak, vurulmak veya ölmek iptal eder. E basılı kaldıkça alma baştan başlar. Kendi kasana koymak anlıktır.
 - **Taşıma:** Para taşıyan %70 hızla gider.
 - **Düşen para:** Ölen veya oyundan çıkan hırsızın çantası yere düşer. Paranın sahibi takımdan biri üstünden geçerse para hemen kasaya döner, rakip geçerse taşımaya devam eder.
 - **Gece sonu:** Yerine ulaşmamış para çalındığı takıma döner. Toplam para soygunla artmaz veya azalmaz.
@@ -552,7 +552,7 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
 - **Friendly fire YOK** - Takım arkadaşına hasar verilemez, mermi içinden geçer ✅
 - **Tabanca** - Her oyuncuda gece bir tane var. 100 can, atış başı 25 hasar, saniyede yaklaşık 3 atış, 40 m menzil, 8 mermilik şarjör, 1,4 saniye doldurma (R), yedek mermi sınırsız ✅ (sayılar `CombatSettings.asset`, 2.5'te ayarlanır)
-- **Ölüm** - Ölen 4 saniye yerde kalır, sonra kendi tarafında tam canla doğar. Gece bitince herkes hayatta ve tam canlıdır ✅
+- **Ölüm** - Ölen 4 saniye yerde kalır, sonra kendi tarafında tam canla doğar. Gece bitince herkes tam canla kendi restoranına döner ✅
 - **Satın alınan silahlar tek gecelik** - Her gece yeniden alınmalı ⬜ demodan sonra
 - **Kasa koruması YOK** - Kilit veya tuzak yok
 
