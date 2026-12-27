@@ -25,4 +25,4 @@ MonoBehaviour:
   cookingTime: 5
   requiredStation: 0
   sellPrice: 100
-  reputationGain: 0.05
+  reputationGain: 0.03
