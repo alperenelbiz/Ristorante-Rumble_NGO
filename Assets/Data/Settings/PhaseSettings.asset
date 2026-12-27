@@ -18,3 +18,4 @@ MonoBehaviour:
   transitionDuration: 3
   minPlayersToStart: 2
   loadTimeout: 30
+  giveUpWaitingAfter: 60

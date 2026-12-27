@@ -43,6 +43,8 @@ namespace RistoranteRumble
         // C2 — throttle PhaseTimer writes
         private float localTimer;
         private float waitingTime;
+        private float timeSinceLastArrival;
+        private int loadedPlayers;
         private float timerSyncTimer;
         private const float TIMER_SYNC_INTERVAL = 0.1f;
 
@@ -146,6 +148,9 @@ namespace RistoranteRumble
         private void CheckMinPlayers()
         {
             waitingTime += Time.deltaTime;
+            int loaded = GetLoadedPlayerCount();
+            timeSinceLastArrival = loaded > loadedPlayers ? 0f : timeSinceLastArrival + Time.deltaTime;
+            loadedPlayers = loaded;
 
             // Wait for everyone who was in the lobby, but not forever for someone who never loads
             int lobbyPlayers = LobbyManager.Instance != null ? LobbyManager.Instance.MatchPlayerCount : 0;
@@ -153,14 +158,26 @@ namespace RistoranteRumble
                 ? Mathf.Max(settings.minPlayersToStart, lobbyPlayers)
                 : settings.minPlayersToStart;
 
-            if (GetLoadedPlayerCount() >= required)
+            if (CanStartWith(required))
             {
+                timeSinceLastArrival = 0f;
                 CurrentState.Value = GameState.Starting;
                 localTimer = settings.startCountdown;
                 PhaseTimer.Value = localTimer;
                 Debug.Log($"[GameManager] Players loaded, starting countdown: {settings.startCountdown}s");
             }
+            // The lobby is locked by now, so a host who is left alone would wait forever
+            else if (timeSinceLastArrival >= settings.giveUpWaitingAfter && !CanStartWith(settings.minPlayersToStart)
+                     && SceneController.Instance != null)
+            {
+                SceneController.Instance.ReturnToMenu("The match did not start: not enough players.");
+            }
         }
+
+        private bool CanStartWith(int players) =>
+            GetLoadedPlayerCount() >= players
+            && !TeamManager.Instance.IsAbandoned(TeamManager.TEAM_A)
+            && !TeamManager.Instance.IsAbandoned(TeamManager.TEAM_B);
 
         // ConnectedClientsIds also counts clients that are still loading; a team is assigned after that
         private int GetLoadedPlayerCount()
@@ -171,7 +188,7 @@ namespace RistoranteRumble
 
         private void TickCountdown()
         {
-            if (GetLoadedPlayerCount() < settings.minPlayersToStart)
+            if (!CanStartWith(settings.minPlayersToStart))
             {
                 CurrentState.Value = GameState.WaitingForPlayers;
                 localTimer = 0f;

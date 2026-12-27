@@ -296,7 +296,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
   ikisi de sadece server'da, bir kez ve state değişmeden hemen önce
 ```
 
-Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür.
+Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür. Çöken bir host veya oyuncu 10 saniyede fark edilir: `MainMenu` sahnesindeki `UnityTransport`, Disconnect Timeout.
 
 **Singleton'lar (DontDestroyOnLoad):**
 - ✅ `NetworkManager` (Unity built-in)
@@ -778,7 +778,7 @@ Her sistemin network authority modeli:
 | Ekonomi (para) | **Server** | NetworkVariable<int> | Kesinlikle server-authoritative | ✅ |
 | İtibar | **Server** | NetworkVariable<float> | Kesinlikle server-authoritative | ⬜ |
 | Pişirme istasyonu | **Server** | NetworkVariable<CookingStationData> | Server takım, mesafe ve faz kontrolü yapar | ✅ |
-| Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri | ✅ |
+| Servis tezgahı | **Server** | NetworkList<int> | Hazır yemeklerin tarif index'leri. Her yer için bir kayıt, boş yer -1. Liste boyu değişmez, çünkü değişim anında katılan client eklemeyi iki kez alır | ✅ |
 | Eldeki eşya | **Server** | NetworkVariable<CarriedItemData> | Oyuncu tek eşya taşır | ✅ |
 | Silah ateşleme | **Client input → Server validation** | RPC | Client ateş eder, server faz, şarjör, hız ve çıkış noktasını denetler | ✅ |
 | Hit Detection | **Server** | Server-side raycast | Anti-cheat | ✅ |
@@ -789,8 +789,8 @@ Her sistemin network authority modeli:
 | Envanter | **Server** | NetworkVariable | Server doğrular | ⬜ |
 | Kasa (safe) | **Server** | NetworkVariable<int> | `EconomyManager` gecelik sınırı tutar, `PlayerHeist` süreyi, mesafeyi ve fazı denetler | ✅ |
 | Düşen para | **Server** | NetworkObject + NetworkVariable<int> | `DroppedMoney`, toplayanı server mesafeyle bulur | ✅ |
+| Takım atama | **Server** | NetworkList<ulong> | Server belirler. Okuyanlar listeyi değil, tekrarsız yerel kopyayı kullanır | ✅ |
 | Spawn/Respawn | **Server** | Server spawn, respawn'da owner'a RPC | Yeri ve zamanı server seçer, owner ışınlar | ✅ |
-| Takım atama | **Server** | NetworkList<ulong> | Server belirler | ✅ |
 
 ---
 
@@ -898,7 +898,8 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 
 - Host `Game` sahnesini yükleyince Relay kodu lobiye yazılır ve **lobi kilitlenir**. Maç başladıktan sonra kimse katılamaz.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
-- Geri sayımda oyuncu sayısı 2'nin altına düşerse sayım iptal olur, beklemeye dönülür.
+- Geri sayımda oyuncu sayısı 2'nin altına düşerse veya bir takımda kimse kalmazsa sayım iptal olur, beklemeye dönülür.
+- İlk günden önce oyuncu yetmiyorsa ve **60 saniye** (`giveUpWaitingAfter`) kimse gelmezse host oturumu kapatır. Herkes menüde nedenini okur.
 - Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
 - Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.
 

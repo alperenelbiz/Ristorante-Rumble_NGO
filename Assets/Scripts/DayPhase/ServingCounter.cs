@@ -5,11 +5,16 @@ namespace RistoranteRumble
 {
     public class ServingCounter : NetworkBehaviour
     {
+        private const int EMPTY = -1;
+
         [SerializeField] private DayPhaseSettingsSO settings;
 
         public int TeamId => restaurant != null ? restaurant.TeamId : -1;
 
         private Restaurant restaurant;
+
+        // One entry per place, the oldest dish first. The length never changes: a client that joins mid-change gets
+        // the full list and the change again, which does no harm to a place but would add a dish twice.
         private NetworkList<int> platedDishes;
 
         /// <summary>Raised on every computer, also once when the counter appears there.</summary>
@@ -23,6 +28,10 @@ namespace RistoranteRumble
 
         public override void OnNetworkSpawn()
         {
+            if (IsServer)
+                for (int i = platedDishes.Count; i < settings.maxDishesOnCounter; i++)
+                    platedDishes.Add(EMPTY);
+
             GameEvents.OnDayPhaseCleanup += OnDayPhaseCleanup;
             platedDishes.OnListChanged += OnPlatedDishesChanged;
             OnDishesChanged?.Invoke();
@@ -41,49 +50,58 @@ namespace RistoranteRumble
             if (IsServer) ClearAll();
         }
 
-        public int GetDishCount() => platedDishes.Count;
-
-        /// <summary>Recipe of a dish on the counter, the oldest one first.</summary>
+        /// <summary>Recipe of a dish on the counter, the oldest one first. Ask GetDishCount how many there are.</summary>
         public int GetDish(int index) => platedDishes[index];
 
-        public bool HasDish(int recipeIndex)
+        public int GetDishCount()
         {
-            for (int i = 0; i < platedDishes.Count; i++)
-                if (platedDishes[i] == recipeIndex) return true;
-            return false;
+            int count = 0;
+            while (count < platedDishes.Count && count < settings.maxDishesOnCounter && platedDishes[count] != EMPTY)
+                count++;
+            return count;
+        }
+
+        public bool HasDish(int recipeIndex) => IndexOf(recipeIndex) >= 0;
+
+        private int IndexOf(int recipeIndex)
+        {
+            int count = GetDishCount();
+            for (int i = 0; i < count; i++)
+                if (platedDishes[i] == recipeIndex) return i;
+            return -1;
         }
 
         public bool AddDish(int recipeIndex)
         {
             if (!IsServer) return false;
-            if (platedDishes.Count >= settings.maxDishesOnCounter) return false;
 
-            platedDishes.Add(recipeIndex);
-            Debug.Log($"[ServingCounter] Dish added: recipe {recipeIndex} (total: {platedDishes.Count})");
+            int count = GetDishCount();
+            if (count >= platedDishes.Count || count >= settings.maxDishesOnCounter) return false;
+
+            platedDishes[count] = recipeIndex;
+            Debug.Log($"[ServingCounter] Dish added: recipe {recipeIndex} (total: {count + 1})");
             return true;
         }
 
         public bool RemoveDish(int recipeIndex)
         {
-            if (!IsServer) return false;
+            int removed = IndexOf(recipeIndex);
+            if (!IsServer || removed < 0) return false;
 
-            for (int i = 0; i < platedDishes.Count; i++)
-            {
-                if (platedDishes[i] == recipeIndex)
-                {
-                    platedDishes.RemoveAt(i);
-                    Debug.Log($"[ServingCounter] Dish removed: recipe {recipeIndex} (total: {platedDishes.Count})");
-                    return true;
-                }
-            }
-            return false;
+            // The others move up: the oldest dish stays first
+            int last = GetDishCount() - 1;
+            for (int i = removed; i < last; i++)
+                platedDishes[i] = platedDishes[i + 1];
+            platedDishes[last] = EMPTY;
+            Debug.Log($"[ServingCounter] Dish removed: recipe {recipeIndex} (total: {last})");
+            return true;
         }
 
         /// <summary>Takes the dish that the most impatient customer of this restaurant wants, or else the oldest one.</summary>
         public bool TryTakeDish(out int recipeIndex)
         {
             recipeIndex = -1;
-            if (!IsServer || platedDishes.Count == 0) return false;
+            if (!IsServer || GetDishCount() == 0) return false;
 
             recipeIndex = platedDishes[0];
             double soonest = double.MaxValue;
@@ -101,7 +119,8 @@ namespace RistoranteRumble
         public void ClearAll()
         {
             if (!IsServer) return;
-            platedDishes.Clear();
+            for (int i = 0; i < platedDishes.Count; i++)
+                platedDishes[i] = EMPTY;
         }
     }
 }

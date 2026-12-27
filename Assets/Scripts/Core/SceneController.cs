@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -88,7 +89,15 @@ namespace RistoranteRumble
 
             Debug.Log("[SceneController] Returning to menu...");
             menuMessage = message ?? menuMessage ?? "";
-            NetworkManager.Singleton.Shutdown();
+
+            // The clients come back to their menu too, and should read the same
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm.IsServer && !string.IsNullOrEmpty(message))
+                foreach (ulong clientId in new List<ulong>(nm.ConnectedClientsIds))
+                    if (clientId != nm.LocalClientId)
+                        nm.DisconnectClient(clientId, message);
+
+            nm.Shutdown();
         }
 
         public string TakeMenuMessage()
@@ -102,6 +111,11 @@ namespace RistoranteRumble
         // It is also raised while the app quits; the coroutine then never gets its next frame.
         private void OnSessionStopped(bool wasHost)
         {
+            // Without a message from the host, NGO describes the event here, which is nothing for a player
+            string reason = NetworkManager.Singleton != null ? NetworkManager.Singleton.DisconnectReason : null;
+            if (!wasHost && !string.IsNullOrEmpty(reason) && !reason.StartsWith("[Disconnect Event]"))
+                menuMessage ??= reason;
+
             StartCoroutine(TearDownSession());
         }
 
@@ -115,7 +129,8 @@ namespace RistoranteRumble
                 menuMessage = wasInGame ? "Connection to the host was lost." : "Could not connect to the host.";
             }
 
-            _ = LobbyManager.Instance.LeaveLobby();
+            if (LobbyManager.Instance != null)
+                _ = LobbyManager.Instance.LeaveLobby();
             LoadingScreenUI.Instance?.Hide();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
