@@ -12,4 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcacf7a89a1a46dc86e11714e712db3b, type: 3}
   m_Name: NightPhaseSettings
   m_EditorClassIdentifier: Assembly-CSharp::NightPhaseSettingsSO
-  stolenShare: 0.2
+  nightlyStealShare: 0.3
+  tripStealShare: 0.5
+  stealSeconds: 2
+  stealMoveLimit: 1.5
+  carrySpeedMultiplier: 0.7
+  pickupRadius: 1.2
