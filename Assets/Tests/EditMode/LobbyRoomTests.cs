@@ -126,6 +126,22 @@ namespace RistoranteRumble.Tests
 
             watch.Reset();
             Assert.That(watch.IsHostSilent(At(CLIENT, 15), 500f, TIMEOUT), Is.False, "after a match");
+            Assert.That(watch.IsHostSilent(At(CLIENT, 15), 500f + TIMEOUT, TIMEOUT), Is.True, "heartbeats of the last room still count");
+        }
+
+        [Test]
+        public void HostWithoutAHeartbeatSoFar_IsNotSilent()
+        {
+            var watch = new LobbyWatch();
+            Lobby At(int second, int version) => new(hostId: HOST, lastUpdated: START.AddSeconds(second), version: version);
+
+            Assert.That(watch.IsHostSilent(At(0, 1), 0f, TIMEOUT), Is.False);
+            Assert.That(watch.IsHostSilent(At(0, 1), 500f, TIMEOUT), Is.False, "nothing seen yet");
+            Assert.That(watch.IsHostSilent(At(501, 2), 501f, TIMEOUT), Is.False, "someone pressed ready");
+            Assert.That(watch.IsHostSilent(At(501, 2), 900f, TIMEOUT), Is.False, "ready is not a heartbeat");
+
+            Assert.That(watch.IsHostSilent(At(901, 2), 901f, TIMEOUT), Is.False, "the first heartbeat");
+            Assert.That(watch.IsHostSilent(At(901, 2), 901f + TIMEOUT, TIMEOUT), Is.True);
         }
 
         [Test]

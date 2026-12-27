@@ -3936,6 +3936,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe9fbbec7f949a74290e15951331c50b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelayManager
+  settings: {fileID: 11400000, guid: 7478d80ffacf4088bfd7ae7ee26a8c19, type: 2}
 --- !u!114 &849451767
 MonoBehaviour:
   m_ObjectHideFlags: 0

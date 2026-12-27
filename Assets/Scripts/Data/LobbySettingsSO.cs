@@ -16,5 +16,11 @@ namespace RistoranteRumble
         [Min(5f)] public float memberReturnTimeout = 20f;
         [Tooltip("The others leave the room when the host gave no sign of life for this many seconds. Keep it above two heartbeats.")]
         [Min(20f)] public float hostSilenceTimeout = 45f;
+
+        [Header("Connecting to the host")]
+        [Tooltip("How often a player tries to connect to the host before giving up. A failed try takes 10 seconds, and the host waits Load Timeout (PhaseSettings) for everyone.")]
+        [Range(1, 5)] public int connectionTries = 3;
+        [Tooltip("Bytes of the largest packet, for every computer. Unity's default of 1400 does not fit through many VPNs, and then a player can not join. Smaller costs a little more traffic.")]
+        [Range(548, 1400)] public int maxPacketSize = 1200;
     }
 }

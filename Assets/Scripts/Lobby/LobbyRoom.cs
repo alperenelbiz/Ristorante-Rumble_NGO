@@ -67,6 +67,8 @@ namespace RistoranteRumble
         private string hostId;
         private DateTime lastSign;
         private float lastSignAt;
+        private int lastVersion;
+        private bool heartbeatSeen;
 
         /// <summary>A member who did not come back from the last match in time, or null.</summary>
         public string FindMissingPlayer(Lobby lobby, float now, float timeout)
@@ -84,16 +86,22 @@ namespace RistoranteRumble
             return found;
         }
 
-        /// <summary>Every heartbeat of the host changes LastUpdated. So does any other change, which only delays the answer.</summary>
+        /// <summary>
+        /// Every heartbeat of the host changes LastUpdated. So does any other change, which only delays the answer.
+        /// Never true before one heartbeat was seen: should the service stop showing them, nobody loses a healthy room.
+        /// </summary>
         public bool IsHostSilent(Lobby lobby, float now, float timeout)
         {
             if (hostId != lobby.HostId || lastSign != lobby.LastUpdated)
             {
+                // Any other change also gives the lobby a new version
+                heartbeatSeen |= hostId == lobby.HostId && lastVersion == lobby.Version;
+                lastVersion = lobby.Version;
                 hostId = lobby.HostId;
                 lastSign = lobby.LastUpdated;
                 lastSignAt = now;
             }
-            return now - lastSignAt >= timeout;
+            return heartbeatSeen && now - lastSignAt >= timeout;
         }
 
         public void Reset()

@@ -16,3 +16,5 @@ MonoBehaviour:
   pollInterval: 1.5
   memberReturnTimeout: 20
   hostSilenceTimeout: 45
+  connectionTries: 3
+  maxPacketSize: 1200

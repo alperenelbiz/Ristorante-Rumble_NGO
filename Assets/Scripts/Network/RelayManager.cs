@@ -12,12 +12,15 @@ namespace RistoranteRumble
     {
         public static RelayManager Instance { get; private set; }
 
+        [SerializeField] private LobbySettingsSO settings;
+
         private void Awake()
         {
             if (Instance == null)
             {
                 Instance = this;
                 DontDestroyOnLoad(gameObject);
+                UnityTransport.s_DriverConstructor = new PacketSizeLimit(settings.maxPacketSize);
             }
             else
             {

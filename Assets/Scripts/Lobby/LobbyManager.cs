@@ -32,7 +32,8 @@ namespace RistoranteRumble
         private bool isHeartbeating;
         private bool isPolling;
         private string pendingRelayCode;
-        private string lastRelayCode; // of a client, until its second try
+        private string lastRelayCode; // of a client
+        private int connectionTry;
         private Task<bool> initTask;
 
         private const int JOIN_ATTEMPTS = 3;
@@ -186,7 +187,8 @@ namespace RistoranteRumble
                         case RoomStep.JoinMatch:
                             gameStarted = true;
                             lastRelayCode = LobbyRoom.GetRelayCode(lobby);
-                            await JoinGame(lastRelayCode);
+                            connectionTry = 1;
+                            await JoinGame("Joining the game...");
                             break;
                         default:
                             await CheckForLostMembers(lobby);
@@ -502,22 +504,22 @@ namespace RistoranteRumble
 
         /// <summary>
         /// For a client whose connection failed before it reached the game: the lobby is locked, so there is no other
-        /// way back in. Only once, because the host waits 30 seconds and one failed try takes more than 10.
+        /// way back in.
         /// </summary>
         public bool TryJoinGameAgain()
         {
-            if (joinedLobby == null || lastRelayCode == null) return false;
+            if (joinedLobby == null || lastRelayCode == null || connectionTry >= settings.connectionTries) return false;
 
-            string relayCode = lastRelayCode;
-            lastRelayCode = null;
-            Debug.LogWarning("[LobbyManager] Connecting to the host failed, trying once more");
-            _ = JoinGame(relayCode);
+            connectionTry++;
+            Debug.LogWarning($"[LobbyManager] Connecting to the host failed, try {connectionTry} of {settings.connectionTries}");
+            _ = JoinGame($"Trying again ({connectionTry} of {settings.connectionTries})...");
             return true;
         }
 
-        private async Task JoinGame(string relayCode)
+        private async Task JoinGame(string status)
         {
-            LoadingScreenUI.Instance?.Show("Joining the game...");
+            string relayCode = lastRelayCode;
+            LoadingScreenUI.Instance?.Show(status);
 
             try
             {
