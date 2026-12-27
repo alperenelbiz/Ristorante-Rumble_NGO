@@ -79,7 +79,8 @@ namespace RistoranteRumble
             Debug.Log($"[SpawnManager] Player {clientId} disconnected and cleaned up");
         }
 
-        private Vector3 GetSpawnPosition(int team)
+        /// <summary>The next spawn point on the team's side.</summary>
+        public Vector3 GetSpawnPosition(int team)
         {
             Transform[] spawnPoints = team == TeamManager.TEAM_A ? teamASpawnPoints : teamBSpawnPoints;
             ref int index = ref (team == TeamManager.TEAM_A ? ref teamAIndex : ref teamBIndex);

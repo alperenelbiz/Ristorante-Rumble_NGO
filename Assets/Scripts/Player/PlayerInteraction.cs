@@ -21,6 +21,7 @@ namespace RistoranteRumble
         private InputAction interactAction;
         private InputAction dropAction;
         private Camera mainCam;
+        private PlayerHealth health;
 
         // C5 — interaction cooldown
         private float interactionCooldown;
@@ -30,6 +31,11 @@ namespace RistoranteRumble
         public bool IsCarrying => !CarriedItem.Value.IsEmpty;
         private bool IsCarryingIngredient => CarriedItem.Value.ItemType == CarriedItemType.Ingredient;
         private bool IsCarryingDish => CarriedItem.Value.ItemType == CarriedItemType.Dish;
+
+        private void Awake()
+        {
+            health = GetComponent<PlayerHealth>();
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -249,10 +255,10 @@ namespace RistoranteRumble
                 ReturnIngredientRpc(source.IngredientIndex);
         }
 
-        /// <summary>Same limit the server checks, so UI can close once a request would be refused.</summary>
+        /// <summary>Same limit the server checks, so UI can close once a request would be refused. The dead reach nothing.</summary>
         public bool IsInReach(Vector3 targetPos)
         {
-            return Vector3.Distance(transform.position, targetPos) <= settings.interactRange * PROXIMITY_TOLERANCE;
+            return !health.IsDead && Vector3.Distance(transform.position, targetPos) <= settings.interactRange * PROXIMITY_TOLERANCE;
         }
 
         private static bool IsDayPhase()
@@ -286,7 +292,7 @@ namespace RistoranteRumble
             var playerObj = NetworkManager.SpawnManager.GetPlayerNetworkObject(OwnerClientId);
             if (playerObj == null) return false;
             float dist = Vector3.Distance(playerObj.transform.position, targetPos);
-            return dist <= settings.interactRange * PROXIMITY_TOLERANCE;
+            return !health.IsDead && dist <= settings.interactRange * PROXIMITY_TOLERANCE;
         }
 
         private Restaurant OwnRestaurant() => TeamManager.Instance != null
