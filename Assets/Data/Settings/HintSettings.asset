@@ -30,7 +30,7 @@ MonoBehaviour:
   - id: 3
     text: 'The rival''s money is here.
 
-      Press E to take some.'
+      Hold E to take some.'
   - id: 4
     text: 'Your own vault.
 
