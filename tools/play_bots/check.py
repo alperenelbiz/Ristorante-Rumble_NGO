@@ -98,6 +98,8 @@ for a, b in zip(phases, phases[1:]):
     if b["state"] == "GameOver" and (a["state"] != "NightPhase" or b["w"] - a["w"] < want["NightPhase"] - 0.7): note(f"match ended early, {b['w']-a['w']:.1f} s into {a['state']}"); continue
     if a["state"] == "Starting" and b["state"] == "WaitingForPlayers":
         h = next((h for h in H if h["w"] >= b["w"]), None); sizes = [len(t) for t in h["teams"]] if h else []
+        old = next((h for h in reversed(H) if h["w"] < b["w"]), None); moved = [i for t in (0, 1) for i in h["teams"][t] if i in old["teams"][1 - t]] if h and old else []
+        if moved and min(sizes) > 0: note(f"player {moved} was moved to the empty team, teams now {sizes}"); continue
         if not sizes or min(sizes) > 0 and sum(sizes) >= 2: bug("countdown", f"stopped after {b['w']-a['w']:.1f} s although the teams are {sizes}")
         elif any(x["state"] == "DayPhase" for x in phases): note(f"countdown stopped after {b['w']-a['w']:.1f} s with teams {sizes}, the match started later")
         elif sum(sizes) >= 2: bug("countdown", f"stopped after {b['w']-a['w']:.1f} s with {sum(sizes)} players left, all in one team {sizes}: nobody is moved to the empty team")
