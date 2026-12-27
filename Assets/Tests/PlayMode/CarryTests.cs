@@ -428,6 +428,21 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator E_BetweenTwoBoxesTakesFromTheOneThePlayerLooksAt()
+        {
+            var boxes = own.IngredientSources.OrderBy(s => s.transform.position.z).Take(2).ToArray();
+            foreach (var box in boxes.Concat(boxes.Reverse()))
+            {
+                MoveTo((boxes[0].transform.position + boxes[1].transform.position) / 2f);
+                Player.GetComponent<PlayerMovement>().Face(box.transform.position);
+                Player.transform.LookAt(box.transform.position);
+                yield return PressE();
+                Assert.That(Player.CarriedItem.Value.ItemIndex, Is.EqualTo(box.IngredientIndex), box.name);
+                NetworkTestSession.Send("DropItemRpc");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator E_LeadsFromTheBoxToTheStationAndCancels()
         {
             int part = PartsOf(pizza)[0];

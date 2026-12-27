@@ -27,6 +27,7 @@ namespace RistoranteRumble
         private float interactionCooldown;
         private const float INTERACTION_COOLDOWN = 0.25f;
         private const float PROXIMITY_TOLERANCE = 1.5f;
+        private const float HAND_DISTANCE = 0.5f;
 
         public bool IsCarrying => !CarriedItem.Value.IsEmpty;
         private bool IsCarryingIngredient => CarriedItem.Value.ItemType == CarriedItemType.Ingredient;
@@ -108,7 +109,8 @@ namespace RistoranteRumble
             Collider[] hits = Physics.OverlapSphere(transform.position, settings.interactRange, interactLayer);
             if (hits.Length == 0) return;
 
-            // Find closest
+            // Closest to a point in front of the player: between two boxes the one they look at counts
+            Vector3 hand = transform.position + transform.forward * HAND_DISTANCE;
             Collider closest = null;
             float closestDist = float.MaxValue;
             bool isWrongDish = false;
@@ -126,7 +128,7 @@ namespace RistoranteRumble
                 }
                 else if (!IsOwnEquipment(hit)) continue;
 
-                float dist = Vector3.Distance(transform.position, hit.transform.position);
+                float dist = Vector3.Distance(hand, hit.transform.position);
                 if (dist < closestDist)
                 {
                     closestDist = dist;
