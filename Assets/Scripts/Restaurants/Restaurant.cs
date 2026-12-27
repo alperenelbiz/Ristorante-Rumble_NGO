@@ -94,7 +94,8 @@ namespace RistoranteRumble
             {
                 CustomerId = customerId,
                 RecipeIndex = recipeIndex,
-                ExpiresAtServerTime = NetworkManager.ServerTime.Time + patienceSeconds
+                ExpiresAtServerTime = NetworkManager.ServerTime.Time + patienceSeconds,
+                Patience = patienceSeconds
             };
             _openOrders.Add(order);
             GameEvents.OrderCreated(teamId, order);
