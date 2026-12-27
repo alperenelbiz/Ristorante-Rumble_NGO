@@ -149,6 +149,24 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Night_NamesTheBoostsThatWork()
+        {
+            var hud = Hud<NightHud>();
+            yield return Enter(GameState.DayPhase);
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 1000);
+            int ingredients = RecipeDatabase.Instance.IngredientCount;
+            Assert.That(ShopManager.Instance.TryBuy(TeamManager.TEAM_A, ingredients), Is.EqualTo(ShopResult.Bought));
+            Assert.That(ShopManager.Instance.TryBuy(TeamManager.TEAM_A, ingredients + 1), Is.EqualTo(ShopResult.Bought));
+
+            yield return Enter(GameState.NightPhase);
+            Assert.That(Text(hud, "Boosts", "Names"), Is.EqualTo("Extra Health + Fast Shoes"));
+
+            yield return Enter(GameState.DayPhase);
+            yield return Enter(GameState.NightPhase);
+            Assert.That(Text(hud, "Boosts", "Names"), Is.Null, "one night only");
+        }
+
+        [UnityTest]
         public IEnumerator Night_FlashesOnDamageOnly()
         {
             var hud = Hud<NightHud>();

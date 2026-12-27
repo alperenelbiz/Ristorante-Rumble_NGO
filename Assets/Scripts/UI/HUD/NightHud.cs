@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RistoranteRumble
@@ -21,8 +23,13 @@ namespace RistoranteRumble
         [SerializeField] private HoldProgressView hold;
         [SerializeField] private LootView loot;
         [SerializeField] private DeathView death;
+        [SerializeField] private BoostsView boosts;
 
+        private static readonly NightBoost[] AllBoosts = (NightBoost[])Enum.GetValues(typeof(NightBoost));
+
+        private readonly List<string> activeBoosts = new();
         private int shownHealth = -1;
+        private int shownBoosts = -1;
 
         private void Awake()
         {
@@ -74,6 +81,23 @@ namespace RistoranteRumble
             loot.ShowOnGround(onGround);
 
             ShowVaultHint(heist, team);
+            ShowBoosts(team);
+        }
+
+        private void ShowBoosts(int team)
+        {
+            activeBoosts.Clear();
+            int found = 0;
+            foreach (var boost in AllBoosts)
+            {
+                if (ShopManager.Instance == null || !ShopManager.Instance.HasBoost(team, boost)) continue;
+                activeBoosts.Add(ShopManager.GetName(boost));
+                found |= 1 << (int)boost;
+            }
+            if (found == shownBoosts) return;
+
+            shownBoosts = found;
+            boosts.Show(activeBoosts);
         }
 
         private void ShowVaultHint(PlayerHeist heist, int team)
