@@ -60,7 +60,9 @@ namespace RistoranteRumble
                     Shown = FindHint(out target);
             }
 
-            bool show = Shown.HasValue && !BannerView.IsShowing && Camera.main != null;
+            // At a vault the night HUD says what to press
+            bool atVault = Shown is HintId.Steal or HintId.BringHome && player.IsInReach(target);
+            bool show = Shown.HasValue && !atVault && !BannerView.IsShowing && Camera.main != null;
             if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
             if (!show) return;
 
@@ -129,7 +131,6 @@ namespace RistoranteRumble
                 bool hasLoot = heist.CarriedMoney.Value > 0;
                 var vault = hasLoot ? own.Vault : rival.Vault;
                 if (vault == null || (!hasLoot && EconomyManager.Instance.GetStealable(rival.TeamId) <= 0)) return null;
-                if (player.IsInReach(vault.position)) return null; // the night HUD says what to press
                 target = vault.position;
                 return Open(hasLoot ? HintId.BringHome : HintId.Steal);
             }
