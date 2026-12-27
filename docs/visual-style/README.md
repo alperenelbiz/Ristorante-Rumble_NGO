@@ -55,15 +55,21 @@ Resimler Unity'de, projenin render ayarlarıyla alındı. Bu resimlerdeki modell
 
 ### Oyunun kendisi
 
-Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mesh ve fenerler gölge çizmez. Aynı bilgisayar ve çözünürlük, Unity Editor içinde, makine başka işlerle yüklüyken (load 11-20) art arda iki tur, 200 karenin ortancası:
+Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mesh ve fenerler gölge çizmez. Gerçek build, Apple M5, 1920x1080, vSync kapalı, HUD açık, 4 oyuncu. Eski ve yeni build art arda altışar kez, makine başka işlerle yüklüyken (load 4-35). Bir karenin süresi, altı turun ortancası (parantezde %95'i):
 
-| Görüntü | Küplerle | Modellerle |
-| --- | --- | --- |
-| Gündüz kamerası | 5,2 ve 8,7 ms | 6,2 ve 15,3 ms |
-| Gece, oyuncu kamerası | 5,1 ve 4,7 ms | 7,2 ve 15,7 ms |
-| Gece, restorana bakış | 5,2 ve 5,4 ms | 8,5 ve 12,8 ms |
+| Görüntü | Kalite | Önce | Şimdi |
+| --- | --- | --- | --- |
+| Gündüz kamerası | High | 4,1 ms (5,8) | 2,7 ms (4,1) |
+| | Medium | 3,2 ms (4,4) | 2,0 ms (2,8) |
+| | Low | 2,9 ms (3,8) | 1,5 ms (2,2) |
+| Gece, meydan | High | 4,2 ms (4,8) | 2,6 ms (3,1) |
+| | Medium | 3,1 ms (3,7) | 1,9 ms (2,6) |
+| | Low | 2,4 ms (3,3) | 1,6 ms (2,3) |
 
-Turlar arasındaki fark büyük, yani sayılar kaba. Boş makinede ve hedef bilgisayarda build ile ayrıca ölçülmeli.
+Önceki ve şimdiki ortancaların aralığı hiçbir satırda çakışmıyor, %95 değerleri kaba. Diğer üç oyuncu ayrı client değil, server'ın koyduğu karakterler. Bütünleşik ekran kartlı bir laptop'ta ölçülmedi.
+
+- Ambient occlusion geçişi yok: en pahalı tek işti ve modellere zaten işlenmiş olduğu için fark görünmüyor. Bir renderer özelliği kapalı bırakılmaz, silinir. Kapalı bırakılan ambient occlusion build'de görüntüyü bozdu.
+- Kalite seviyeleri `Assets/Settings/{Low,Medium,PC}_RPAsset.asset`. Alttaki seviye hiçbir ayarda üsttekinden pahalı olmaz, `QualityLevelTests` bunu denetler.
 
 ## Renkler
 
@@ -71,7 +77,7 @@ Turlar arasındaki fark büyük, yani sayılar kaba. Boş makinede ve hedef bilg
 | --- | --- |
 | Takım 1 | `#F03E3E` |
 | Takım 2 | `#2F7BFF` |
-| Karo, açık ve koyu | `#FFE9C2`, `#F3A468` |
+| Karo, açık ve koyu | `#AC8058`, `#93583A`. Beyaz şef gündüz kamerasında karodan ayrılsın diye koyu |
 | Duvar | `#FFC98A` |
 | Ahşap kaplama | `#1FA6A0` |
 | Ahşap | `#B5652F`, `#6B3420` |

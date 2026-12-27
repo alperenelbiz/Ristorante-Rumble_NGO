@@ -79,13 +79,19 @@ def dollar(p, part, pos, h, rot=(0, 0, 0), thick=.13):
     p.tube(part, [m @ Vector((0, -.5 * h, 0)), m @ Vector((0, .5 * h, 0))], h * thick * .42, 6, pos)
 
 
-def stripes_awning(p, length, count, depth, drop, y, z, thick=.035):
-    """Striped cloth along x that falls from z to z - depth, with round flaps on its low edge."""
+def stripes_awning(p, length, count, depth, drop, y, z, thick=.035, plain=False):
+    """Striped cloth along x that falls from z to z - depth, with round flaps on its low edge. plain has no rounded edges."""
     width, tilt = length / count, math.degrees(math.atan2(drop, depth))
     slope = math.hypot(depth, drop)
     for i in range(count):
         part = 'Team' if i % 2 == 0 else 'Linen'
         x = -length / 2 + width * (i + .5)
+        if plain:
+            p.rings([[(sx * width / 2, sy * thick / 2, end * slope / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for end in (-1, 1)],
+                    part, (x, y - drop / 2, z - depth / 2), (-tilt, 0, 0), 'z')
+            edge = [(math.cos(a) * width * .5, -math.sin(a) * width * .42 + (0 if 0 < a < 3 else .05)) for a in (0, .5, 1.05, 1.57, 2.09, 2.64, math.pi)]
+            p.rings([[(fx, fy, side * thick / 2) for fx, fy in edge] for side in (-1, 1)], part, (x, y - drop - .03, z - depth - .01))
+            continue
         p.box(part, (x, y - drop / 2, z - depth / 2), (width, thick, slope), .012, (-tilt, 0, 0), grain='z')
         flap = [(math.cos(a) * width * .5, -math.sin(a) * width * .42) for a in (0, .5, 1.05, 1.57, 2.09, 2.64, math.pi)]
         p.slab(part, [(fx, fz - .001) for fx, fz in flap] + [(-width * .5, .05), (width * .5, .05)], thick, .008,
@@ -373,6 +379,37 @@ def money_bag():
     return p
 
 
+def loot_marker():
+    """Shows from afar where a bag of money lies: a glowing ring around it and an arrow above it."""
+    p = Piece('LootMarker', ground=False)
+    n = 28
+    ring = [(x, y, z) for r, y in ((.56, .01), (.70, .01), (.70, .04), (.56, .04)) for x, z in circle(r, n)]
+    p.add(ring, [[a * n + k, a * n + (k + 1) % n, (a + 1) % 4 * n + (k + 1) % n, (a + 1) % 4 * n + k] for a in range(4) for k in range(n)], 'Beacon')
+    p.lathe('Beacon', (0, 1.25, 0), [(0, 0), (.05, .02), (.27, .30), (.25, .36), (.12, .36), (.12, .62), (.09, .65), (0, .65)], 14)
+    return p
+
+
+def shot_burst():
+    """Muzzle flash. The barrel points along x and ends at the origin."""
+    p = Piece('ShotBurst', ground=False)
+    middle = (.08, 0, 0)
+    p.ball('BurstCore', middle, (.115, .115, .115), 12, 8)
+    for i in range(9):
+        a = TAU * i / 9
+        long = .23 if i % 2 else .18
+        spike(p, 'Burst', middle, (.35 + .25 * (i % 2), math.cos(a), math.sin(a)), long, .075)
+    for i in range(5):
+        a = TAU * (i + .5) / 5
+        spike(p, 'Burst', middle, (1, math.cos(a) * .55, math.sin(a) * .55), .21, .055)
+    return p
+
+
+def spike(p, part, start, direction, long, r):
+    """Tongue of fire: round where it starts, blunt at the tip."""
+    start, direction = Vector(start), Vector(direction).normalized()
+    p.tube(part, [(start + direction * long * k)[:] for k in (.2, .55, .85, 1)], [r, r * .95, r * .5, r * .2], 7)
+
+
 # --- food. Origin at the bottom of the plate; the hands grip a plate of this size
 
 PLATE = .27
@@ -461,7 +498,7 @@ FLOOR_Z = range(-4, 10)
 
 
 def floor():
-    p = Piece('Floor', ground=False)
+    p = Piece('Floor', ground=False, underside=False)
     x0, x1, z0, z1 = FLOOR_X[0] - .5, FLOOR_X[-1] + .5, FLOOR_Z[0] - .5, FLOOR_Z[-1] + .5
     cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
     p.add([(x0, .004, z0), (x1, .004, z0), (x1, .004, z1), (x0, .004, z1), (cx, -.1, cz)],
@@ -540,6 +577,6 @@ def shop_stand():
 ALL = {
     'Restaurant': [oven, grill, lambda: crate('TomatoCrate', fill_tomato), lambda: crate('CheeseCrate', fill_cheese),
                    lambda: crate('DoughCrate', fill_dough), lambda: crate('MeatCrate', fill_meat), counter, table, chair,
-                   vault, money_bag, floor, planter, lantern, shop_stand],
+                   vault, money_bag, loot_marker, shot_burst, floor, planter, lantern, shop_stand],
     'Food': [pizza, burger, tomatoes, cheese_block, dough_ball, raw_steak],
 }

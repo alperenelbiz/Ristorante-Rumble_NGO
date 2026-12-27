@@ -16,6 +16,7 @@ from palette import PARTS, WIDTH
 
 TAU = 2 * math.pi
 BURIED = 0.4
+LOOKED_UNDER = 1.0   # metres. Players look up at what is higher
 
 
 def to_blender(p):
@@ -29,8 +30,9 @@ def turn(rot):
 
 
 class Piece:
-    def __init__(self, name, ground=True):
-        self.name, self.ground = name, ground
+    def __init__(self, name, ground=True, underside=None):
+        """ground: the floor darkens the piece. underside: it can be seen from below, as is usual without ground."""
+        self.name, self.ground, self.underside = name, ground, not ground if underside is None else underside
         self.verts, self.faces, self.parts, self.uvs = [], [], [], []
         self.random = random.Random(name)
         self.origin = Matrix.Identity(4)
@@ -189,6 +191,7 @@ class Piece:
         thing = bpy.data.objects.new(self.name, mesh)
         bpy.context.collection.objects.link(thing)
         bpy.context.view_layer.objects.active = thing
+        self.drop_hidden(mesh)
         mesh.set_sharp_from_angle(angle=math.radians(65))
         weighted = thing.modifiers.new('Normals', 'WEIGHTED_NORMAL')
         weighted.keep_sharp = True
@@ -203,6 +206,41 @@ class Piece:
         mesh.calc_loop_triangles()
         print(f'PIECE {self.name} triangles {len(mesh.loop_triangles)}')
         return thing
+
+    def drop_hidden(self, mesh, rays=48, largest=0.3):
+        """Removes the faces nobody can see: inside other shapes, or on the floor. Big faces stay, a part of them may show."""
+        tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [p.vertices for p in mesh.polygons])
+        directions = []
+        for i in range(rays):
+            up = (i + 0.5) / rays
+            out = math.sqrt(1 - up * up)
+            directions.append((math.cos(i * 2.39996) * out, math.sin(i * 2.39996) * out, up))
+
+        def seen(point, normal):
+            facing = normal.to_track_quat('Z', 'Y')
+            start = point + normal * 0.002
+            for direction in directions:
+                ray = facing @ Vector(direction)
+                if ray.z < -0.02 and not self.underside and start.z < LOOKED_UNDER:
+                    continue
+                if tree.ray_cast(start, ray)[0] is None:
+                    return True
+            return False
+
+        hidden = []
+        for polygon in mesh.polygons:
+            corners = [mesh.vertices[v].co for v in polygon.vertices]
+            points = [polygon.center] + [polygon.center.lerp(c, k) for c in corners for k in (0.5, 0.95)]
+            if not self.underside and max(c.z for c in corners) < 0.02 and polygon.normal.z < -0.1:
+                hidden.append(polygon.index)
+            elif polygon.area < largest and not any(seen(p, polygon.normal) for p in points):
+                hidden.append(polygon.index)
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in hidden], context='FACES')
+        bm.to_mesh(mesh)
+        bm.free()
 
     def occlusion(self, mesh, rays=56, reach=0.45):
         """How much of the surroundings each corner of each face sees, 0 to 1."""
