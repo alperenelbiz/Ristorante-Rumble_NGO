@@ -40,6 +40,7 @@ namespace RistoranteRumble
 
         private List<Vector2Int> sizes = new();
         private string resetHintsLabel;
+        private bool isListening;
 
         public bool IsOpen => panel.activeSelf;
 
@@ -47,6 +48,16 @@ namespace RistoranteRumble
         {
             panel.SetActive(false);
             resetHintsLabel = resetHintsText.text;
+
+            resetHintsButton.onClick.AddListener(ResetHints);
+            closeButton.onClick.AddListener(Close);
+        }
+
+        // Not before the first Open has set the limits: a slider reports the value it moves into its limits
+        private void ListenOnce()
+        {
+            if (isListening) return;
+            isListening = true;
 
             masterSlider.onValueChanged.AddListener(v => { GameSettings.MasterVolume = v; ShowValues(); });
             musicSlider.onValueChanged.AddListener(v => { GameSettings.MusicVolume = v; ShowValues(); });
@@ -57,8 +68,6 @@ namespace RistoranteRumble
             qualityDropdown.onValueChanged.AddListener(i => GameSettings.Quality = i);
             resolutionDropdown.onValueChanged.AddListener(_ => ChangeScreen());
             windowDropdown.onValueChanged.AddListener(_ => ChangeScreen());
-            resetHintsButton.onClick.AddListener(ResetHints);
-            closeButton.onClick.AddListener(Close);
         }
 
         private void Update()
@@ -90,6 +99,7 @@ namespace RistoranteRumble
             resetHintsText.text = resetHintsLabel;
             resetHintsButton.interactable = true;
             ShowValues();
+            ListenOnce();
             panel.SetActive(true);
         }
 
