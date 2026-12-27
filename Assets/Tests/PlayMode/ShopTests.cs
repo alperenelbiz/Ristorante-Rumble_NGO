@@ -26,6 +26,7 @@ namespace RistoranteRumble.Tests
             GameManager.Instance.DebugForceState(GameState.DayPhase);
             TeamManager.Instance.AssignPlayerToTeam(NetworkManager.ServerClientId, OWN);
             MoveTo(InFrontOfShop(OWN));
+            DoNotQueueNotices();
         }
 
         [UnityTearDown]

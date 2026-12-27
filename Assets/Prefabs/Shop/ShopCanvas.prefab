@@ -247,6 +247,10 @@ MonoBehaviour:
   panel: {fileID: 1819471481202048798}
   text: {fileID: 4800368276177020198}
   duration: 2.5
+  minDuration: 1.2
+  togetherSeconds: 1
+  maxWaiting: 3
+  nightHeight: 150
 --- !u!1 &1618544499289658675
 GameObject:
   m_ObjectHideFlags: 0

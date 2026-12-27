@@ -39,6 +39,7 @@ namespace RistoranteRumble.Tests
             grill = own.CookingStations.First(s => s.StationType == CookingStationType.Grill);
             pizza = RecipeFor(oven);
             burger = RecipeFor(grill);
+            DoNotQueueNotices();
         }
 
         [UnityTearDown]
