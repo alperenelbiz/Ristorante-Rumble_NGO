@@ -229,6 +229,10 @@ namespace RistoranteRumble.Tests
             player.OnHealthChanged(60, 100); // healed at the start of a phase
             Assert.That(Sounds.CountPlaying(SoundId.Hit) + Sounds.CountPlaying(SoundId.Respawn), Is.Zero);
 
+            player.OnHealthChanged(150, 100); // the boost ends in the morning
+            Assert.That(Sounds.CountPlaying(SoundId.Hit), Is.Zero, "by day");
+
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
             player.OnHealthChanged(100, 60);
             Assert.That(Sounds.CountPlaying(SoundId.Hit), Is.EqualTo(1));
             player.OnHealthChanged(60, 0);

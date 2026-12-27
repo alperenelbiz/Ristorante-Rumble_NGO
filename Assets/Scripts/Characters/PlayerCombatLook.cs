@@ -120,7 +120,8 @@ namespace RistoranteRumble
 
         private void OnHealthChanged(int prev, int current)
         {
-            if (current < prev && current > 0 && isArmed)
+            // By day only the health boost ends
+            if (current < prev && current > 0 && isArmed && IsNight)
                 animator.SetTrigger(HIT);
         }
     }

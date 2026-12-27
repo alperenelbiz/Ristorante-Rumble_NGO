@@ -106,7 +106,8 @@ namespace RistoranteRumble
         {
             if (now <= 0 && before > 0) Play(SoundId.Death);
             else if (now > 0 && before <= 0) Play(SoundId.Respawn);
-            else if (now < before) Play(SoundId.Hit);
+            // By day only the health boost ends
+            else if (now < before && GameManager.Instance != null && GameManager.Instance.CurrentState.Value == GameState.NightPhase) Play(SoundId.Hit);
         }
 
         /// <summary>May be called every frame.</summary>

@@ -324,6 +324,32 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator HealthBoost_LastsOneNightAndSurvivesADeath()
+        {
+            settings.respawnDelay = 0.2f;
+            GameManager.Instance.DebugForceState(GameState.DayPhase);
+            var rival = SpawnOther(TeamManager.TEAM_B, THERE);
+            EconomyManager.Instance.AddMoney(TeamManager.TEAM_A, 10000);
+            Assert.That(ShopManager.Instance.TryBuy(TeamManager.TEAM_A, RecipeDatabase.Instance.IngredientCount + (int)NightBoost.ExtraHealth), Is.EqualTo(ShopResult.Bought));
+            Assert.That((health.MaxHealth, health.Health.Value), Is.EqualTo((settings.maxHealth, settings.maxHealth)), "still day");
+
+            GameManager.Instance.DebugForceState(GameState.NightPhase);
+            int boosted = health.MaxHealth;
+            Assert.That(boosted, Is.GreaterThan(settings.maxHealth));
+            Assert.That(health.Health.Value, Is.EqualTo(boosted), "at the start of the night");
+            Assert.That((rival.MaxHealth, rival.Health.Value), Is.EqualTo((settings.maxHealth, settings.maxHealth)), "the other team");
+
+            health.TakeDamage(settings.maxHealth, RIVAL_ID);
+            Assert.That(health.IsDead, Is.False, "the boost did not help");
+            health.TakeDamage(boosted, RIVAL_ID);
+            yield return WaitUntil(() => !health.IsDead, "the respawn");
+            Assert.That(health.Health.Value, Is.EqualTo(boosted), "after the respawn");
+
+            GameManager.Instance.DebugForceState(GameState.RoundEnd);
+            Assert.That((health.MaxHealth, health.Health.Value), Is.EqualTo((settings.maxHealth, settings.maxHealth)), "the next day");
+        }
+
+        [UnityTest]
         public IEnumerator Death_DoesNotReachTheDay()
         {
             settings.respawnDelay = 1f;

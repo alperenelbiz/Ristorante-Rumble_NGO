@@ -36,8 +36,10 @@ namespace RistoranteRumble
         /// <summary>Seconds until a dead player stands up again, 0 for the living.</summary>
         public float RespawnsIn => IsDead ? Mathf.Max(0f, (float)(respawnsAt.Value - NetworkManager.ServerTime.Time)) : 0f;
 
-        /// <summary>The one place that decides how much health a full player has. Boosts belong here.</summary>
-        public int MaxHealth => settings.maxHealth;
+        /// <summary>The one place that decides how much health a full player has.</summary>
+        public int MaxHealth => settings.maxHealth + (ShopManager.Instance != null ? ShopManager.Instance.GetExtraHealth(Team) : 0);
+
+        private int Team => TeamManager.Instance != null ? TeamManager.Instance.GetPlayerTeam(OwnerClientId) : -1;
 
         private void Awake()
         {
@@ -70,18 +72,17 @@ namespace RistoranteRumble
             body.excludeLayers = current > 0 ? 0 : 1 << gameObject.layer;
         }
 
-        // A boost bought by day counts from the first second of the night
+        // Wounds do not reach the next phase, and a boost starts and ends with one
         private void OnGameStateChanged(GameState prev, GameState current)
         {
-            if (current == GameState.NightPhase)
-                Health.Value = MaxHealth;
+            Health.Value = MaxHealth;
         }
 
-        // Neither a death nor a wound reaches the day
         private void OnNightPhaseCleanup()
         {
-            if (IsDead)
-                SendHome();
+            if (!IsDead) return;
+
+            SendHome();
             Revive();
         }
 
@@ -121,8 +122,7 @@ namespace RistoranteRumble
 
         public bool IsTeammate(ulong clientId)
         {
-            if (TeamManager.Instance == null) return false;
-            int team = TeamManager.Instance.GetPlayerTeam(OwnerClientId);
+            int team = Team;
             return team >= 0 && team == TeamManager.Instance.GetPlayerTeam(clientId);
         }
 
@@ -137,7 +137,7 @@ namespace RistoranteRumble
 
             isGoingHome = true;
             home = PlayerSpawnManager.Instance != null && TeamManager.Instance != null
-                ? PlayerSpawnManager.Instance.GetSpawnPosition(TeamManager.Instance.GetPlayerTeam(OwnerClientId))
+                ? PlayerSpawnManager.Instance.GetSpawnPosition(Team)
                 : transform.position;
             TeleportRpc(home);
         }
