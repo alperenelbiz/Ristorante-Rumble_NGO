@@ -23,6 +23,7 @@ namespace RistoranteRumble
         [SerializeField] private TMP_Text[] money;
         [SerializeField] private TMP_Text[] earnedByDay;
         [SerializeField] private Button menuButton;
+        [SerializeField] private TMP_Text countdown;
 
         public Button MenuButton => menuButton;
         public bool IsVisible => panel.activeSelf;
@@ -43,6 +44,9 @@ namespace RistoranteRumble
             ShowTeam(TeamManager.TEAM_A, teamA);
             ShowTeam(TeamManager.TEAM_B, teamB);
         }
+
+        public void ShowCountdown(float secondsLeft) =>
+            countdown.text = $"The match closes in {Mathf.CeilToInt(Mathf.Max(0f, secondsLeft))} s";
 
         public void Hide() => panel.SetActive(false);
 

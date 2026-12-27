@@ -3,8 +3,8 @@ using UnityEngine;
 namespace RistoranteRumble
 {
     /// <summary>
-    /// Shows the night screen and feeds it from the systems. The money comes from the vaults; health, weapon
-    /// and heist call the public methods for the player of this computer.
+    /// Shows the night screen and feeds it with the money. Health and weapon call the public methods for
+    /// the player of this computer.
     /// </summary>
     public class NightHud : MonoBehaviour
     {
@@ -23,8 +23,6 @@ namespace RistoranteRumble
         [SerializeField] private DeathView death;
 
         private int shownHealth = -1;
-        private int shownCarried = -1;
-        private int shownMoney = -1;
 
         private void Awake()
         {
@@ -60,24 +58,54 @@ namespace RistoranteRumble
 
         private void Update()
         {
-            if (!panel.activeSelf) return;
-
-            var player = LocalPlayer.Object;
-            int carried = player != null && player.TryGetComponent(out PlayerHeist heist) ? heist.CarriedMoney.Value : 0;
-            if (carried != shownCarried)
-            {
-                shownCarried = carried;
-                loot.ShowBag(carried);
-            }
+            if (!panel.activeSelf || EconomyManager.Instance == null || !EconomyManager.Instance.IsSpawned) return;
 
             int team = LocalPlayer.Team;
-            if (team < 0 || EconomyManager.Instance == null) return;
+            var player = LocalPlayer.Object;
+            if (team < 0 || player == null || !player.TryGetComponent(out PlayerHeist heist)) return;
 
-            int money = EconomyManager.Instance.GetMoney(team);
-            if (money == shownMoney) return;
+            loot.ShowBag(heist.CarriedMoney.Value);
+            loot.ShowOwnMoney(EconomyManager.Instance.GetMoney(team));
+            loot.ShowStealable(EconomyManager.Instance.GetStealable(team),
+                EconomyManager.Instance.GetStealable(TeamManager.OtherTeam(team)));
 
-            shownMoney = money;
-            loot.ShowOwnMoney(money);
+            int onGround = 0;
+            foreach (var bag in DroppedMoney.All) onGround += bag.Amount.Value;
+            loot.ShowOnGround(onGround);
+
+            ShowVaultHint(heist, team);
+        }
+
+        private void ShowVaultHint(PlayerHeist heist, int team)
+        {
+            if (heist.IsStealing)
+            {
+                hold.ShowProgress("Keep holding E", heist.StealProgress);
+                return;
+            }
+
+            string hint = VaultHint(heist, team);
+            if (hint != null) hold.ShowHint(hint);
+            else hold.Hide();
+        }
+
+        private static string VaultHint(PlayerHeist heist, int team)
+        {
+            var interaction = heist.GetComponent<PlayerInteraction>();
+            bool carrying = heist.CarriedMoney.Value > 0;
+            foreach (var restaurant in RestaurantRegistry.All)
+            {
+                if (restaurant.Vault == null || !interaction.IsInReach(restaurant.Vault.position)) continue;
+
+                if (restaurant.TeamId == team)
+                    return carrying ? "Press E to put the money in" : null;
+                if (carrying)
+                    return "Bring this money home first";
+                return EconomyManager.Instance.GetStealable(restaurant.TeamId) > 0
+                    ? "Hold E to take the money"
+                    : "Nothing left to take tonight";
+            }
+            return null;
         }
 
         /// <summary>Also flashes the edges of the screen when there is less health than before.</summary>
@@ -99,12 +127,6 @@ namespace RistoranteRumble
         }
 
         public void ShowHitMarker() => hitMarker.Show(style.hitMarkerDuration);
-
-        public void SetHold(string what, float progress) => hold.Show(what, progress);
-
-        public void HideHold() => hold.Hide();
-
-        public void SetStealable(int fromOwn, int fromRival) => loot.ShowStealable(fromOwn, fromRival);
 
         /// <param name="killer">See HudText.Player. Null when nobody shot.</param>
         public void SetDead(string killer, float secondsLeft)

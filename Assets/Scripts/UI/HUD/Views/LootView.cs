@@ -9,10 +9,10 @@ namespace RistoranteRumble
         [SerializeField] private GameObject bagPanel;
         [SerializeField] private TMP_Text bagMoney;
         [SerializeField] private TMP_Text ownMoney;
-        [SerializeField] private GameObject atRiskRow;
         [SerializeField] private TMP_Text atRisk;
-        [SerializeField] private GameObject toStealRow;
         [SerializeField] private TMP_Text toSteal;
+        [SerializeField] private GameObject onGroundRow;
+        [SerializeField] private TMP_Text onGround;
 
         public void ShowBag(int carried)
         {
@@ -25,10 +25,15 @@ namespace RistoranteRumble
         /// <summary>What the rivals can still take from the own vault, and the own team from theirs.</summary>
         public void ShowStealable(int fromOwn, int fromRival)
         {
-            atRiskRow.SetActive(true);
-            toStealRow.SetActive(true);
             atRisk.text = HudText.Money(fromOwn);
             toSteal.text = HudText.Money(fromRival);
+        }
+
+        /// <summary>Money in dropped bags, which anyone can pick up.</summary>
+        public void ShowOnGround(int money)
+        {
+            onGroundRow.SetActive(money > 0);
+            onGround.text = HudText.Money(money);
         }
     }
 }

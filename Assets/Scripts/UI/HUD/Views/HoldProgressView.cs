@@ -3,19 +3,25 @@ using UnityEngine;
 
 namespace RistoranteRumble
 {
-    /// <summary>How long E still has to be held. Also shows only the hint, before anything is held.</summary>
+    /// <summary>What E does here, and how long it still has to be held.</summary>
     public class HoldProgressView : MonoBehaviour
     {
         [SerializeField] private GameObject panel;
         [SerializeField] private TMP_Text action;
         [SerializeField] private HudBar bar;
 
-        /// <param name="what">For example "Hold E to take the money".</param>
-        /// <param name="progress">From 0 to 1.</param>
-        public void Show(string what, float progress)
+        public void ShowHint(string what)
         {
             panel.SetActive(true);
+            bar.gameObject.SetActive(false);
             action.text = what;
+        }
+
+        /// <param name="progress">From 0 to 1.</param>
+        public void ShowProgress(string what, float progress)
+        {
+            ShowHint(what);
+            bar.gameObject.SetActive(true);
             bar.Show(progress);
         }
 

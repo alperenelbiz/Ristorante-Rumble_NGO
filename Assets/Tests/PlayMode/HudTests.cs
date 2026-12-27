@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using TMPro;
 using Unity.Netcode;
@@ -48,7 +49,7 @@ namespace RistoranteRumble.Tests
             var banner = hud.GetComponentInChildren<BannerView>();
 
             yield return Enter(GameState.DayPhase);
-            Assert.That(Text(hud, "MatchHud", "PhaseText"), Is.EqualTo("DAY 1"));
+            Assert.That(Text(hud, "MatchHud", "PhaseText"), Is.EqualTo("DAY 1 OF 7"));
             Assert.That(banner.IsVisible);
             Assert.That(Text(hud, "Banner", "Task"), Does.StartWith("Cook"));
 
@@ -57,16 +58,16 @@ namespace RistoranteRumble.Tests
             Assert.That(Text(hud, "Banner", "Task"), Does.Contain("vault"));
 
             yield return Enter(GameState.RoundEnd); // starts the next day
-            Assert.That(Text(hud, "MatchHud", "PhaseText"), Is.EqualTo("DAY 2"));
+            Assert.That(Text(hud, "MatchHud", "PhaseText"), Is.EqualTo("DAY 2 OF 7"));
             Assert.That(Text(hud, "Banner", "Title"), Is.EqualTo("DAY 2"));
         }
 
         [UnityTest]
-        public IEnumerator Reputation_IsHiddenUntilItIsKnownAndStaysInBothPhases()
+        public IEnumerator Reputation_IsShownInBothPhasesWithTheLastChance()
         {
             var hud = Hud<MatchHud>();
             yield return Enter(GameState.DayPhase);
-            Assert.That(Text(hud, "Reputation", "TeamAText"), Is.Null, "before the first event");
+            Assert.That(Text(hud, "Reputation", "TeamAText"), Is.EqualTo("RED (YOU) 50%"), "at the start");
 
             GameEvents.ReputationChanged(56, 44);
             Assert.That(Text(hud, "Reputation", "TeamAText"), Is.EqualTo("RED (YOU) 56%"));
@@ -75,11 +76,14 @@ namespace RistoranteRumble.Tests
             yield return Enter(GameState.NightPhase);
             Assert.That(Text(hud, "Reputation", "TeamAText"), Is.EqualTo("RED (YOU) 56%"));
 
-            hud.SetLastChance(TeamManager.TEAM_A);
+            GameEvents.ReputationChanged(30, 70);
+            yield return null;
             Assert.That(Text(hud, "LastChance", "Text"), Does.StartWith("LAST CHANCE!").And.Contain("blue team"));
-            hud.SetLastChance(TeamManager.TEAM_B);
+            GameEvents.ReputationChanged(70, 30);
+            yield return null;
             Assert.That(Text(hud, "LastChance", "Text"), Does.Contain("blue team").And.Contain("Stay"));
-            hud.SetLastChance(-1);
+            GameEvents.ReputationChanged(69, 31);
+            yield return null;
             Assert.That(Text(hud, "LastChance", "Text"), Is.Null);
         }
 
@@ -102,6 +106,46 @@ namespace RistoranteRumble.Tests
 
             yield return Enter(GameState.DayPhase);
             Assert.That(Text(hud, "Bag", "Money"), Is.Null, "the next day");
+        }
+
+        [UnityTest]
+        public IEnumerator Night_SaysWhatEDoesAtEachVault()
+        {
+            var hud = Hud<NightHud>();
+            yield return Enter(GameState.NightPhase);
+            Assert.That(Text(hud, "Panel", "Action"), Is.Null, "away from the vaults");
+
+            // 200 at the start, of which a night can take a part
+            MoveTo(RestaurantRegistry.GetByTeamId(TeamManager.TEAM_B).Vault.position + Vector3.back);
+            yield return null;
+            Assert.That(Text(hud, "Panel", "Action"), Is.EqualTo("Hold E to take the money"));
+            Assert.That(hud.GetComponentsInChildren<HudBar>().Any(bar => bar.transform.parent.name == "Panel"), Is.False, "bar before holding");
+
+            Player.GetComponent<PlayerHeist>().CarriedMoney.Value = 50;
+            yield return null;
+            Assert.That(Text(hud, "Panel", "Action"), Does.StartWith("Bring this money home"));
+
+            MoveTo(RestaurantRegistry.GetByTeamId(TeamManager.TEAM_A).Vault.position + Vector3.back);
+            yield return null;
+            Assert.That(Text(hud, "Panel", "Action"), Is.EqualTo("Press E to put the money in"));
+
+            Player.GetComponent<PlayerHeist>().CarriedMoney.Value = 0;
+            yield return null;
+            Assert.That(Text(hud, "Panel", "Action"), Is.Null, "nothing to put in");
+        }
+
+        [UnityTest]
+        public IEnumerator Night_ShowsTheProgressOfAHeist()
+        {
+            var hud = Hud<NightHud>();
+            yield return Enter(GameState.NightPhase);
+            MoveTo(RestaurantRegistry.GetByTeamId(TeamManager.TEAM_B).Vault.position + Vector3.back);
+            typeof(PlayerHeist).GetMethod("UseVault", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(Player.GetComponent<PlayerHeist>(), null);
+            yield return null;
+
+            Assert.That(Text(hud, "Panel", "Action"), Is.EqualTo("Keep holding E"));
+            Assert.That(hud.GetComponentsInChildren<HudBar>().Any(bar => bar.transform.parent.name == "Panel"));
         }
 
         [UnityTest]
@@ -153,13 +197,13 @@ namespace RistoranteRumble.Tests
             Assert.That(!Cursor.visible, "at night");
             Assert.That(Text(screen, "Ribbon", "Title"), Is.Null, "before the end");
 
-            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            // The real reputation is even, so the money decides
             yield return Enter(GameState.GameOver);
             Assert.That(Text(screen, "Ribbon", "Title"), Is.EqualTo("YOU WIN!"));
             Assert.That(Text(screen, "Reputation", "TeamA"), Is.EqualTo("74%"));
             Assert.That(Text(screen, "Money", "TeamA"), Is.EqualTo("$550"));
             Assert.That(Text(screen, "Earned", "TeamA"), Is.EqualTo("$300"), "money of the night does not count");
-            Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None));
+            Assert.That(Text(screen, "Card", "Countdown"), Does.StartWith("The match closes in"));
             Assert.That(Cursor.visible);
 
             yield return Enter(GameState.DayPhase);

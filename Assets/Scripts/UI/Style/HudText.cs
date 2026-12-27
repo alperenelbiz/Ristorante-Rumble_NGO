@@ -36,13 +36,19 @@ namespace RistoranteRumble
             _ => $"ROUND {round}"
         };
 
+        public static string PhaseOfMatch(GameState state, int round, int maxRounds)
+        {
+            string phase = Phase(state, round);
+            return state is GameState.DayPhase or GameState.NightPhase ? $"{phase} OF {maxRounds}" : phase;
+        }
+
         /// <summary>What to do in a phase, or null when there is nothing to say.</summary>
         public static string Task(GameState state) => state switch
         {
             GameState.Starting => "The restaurants open in a moment.",
             GameState.DayPhase => "Cook what your customers order and serve it before they leave.",
             GameState.Transition => "The kitchens close. Get ready to rob the other restaurant.",
-            GameState.NightPhase => "Take money from the other vault and bring it to yours.",
+            GameState.NightPhase => "Hold E at the other vault to take money, press E at yours to put it in.",
             _ => null
         };
     }

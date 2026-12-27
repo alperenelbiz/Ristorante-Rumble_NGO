@@ -10,15 +10,14 @@ namespace RistoranteRumble
         [SerializeField] private TMP_Text phaseText;
         [SerializeField] private BannerView banner;
         [SerializeField] private ReputationView reputation;
-        [Tooltip("Reputation that starts the last chance of the other team.")]
-        [SerializeField, Range(51, 100)] private int winAt = 70;
+        [SerializeField] private MatchSettingsSO settings;
 
         private GameState state;
         private bool bannerPending;
         private int shownRound = -1;
         private int teamA = -1; // unknown until the first event
         private int teamB;
-        private int lastChanceTeam = -1;
+        private int lastChanceTeam = GameManager.NO_TEAM;
         private int shownTeam = -1;
 
         private void Awake()
@@ -52,13 +51,6 @@ namespace RistoranteRumble
             ShowReputation();
         }
 
-        /// <param name="team">The team that must recover, or -1 for none.</param>
-        public void SetLastChance(int team)
-        {
-            lastChanceTeam = team;
-            reputation.ShowLastChance(team, winAt, shownTeam);
-        }
-
         // Not in the event: on a client the state arrives before the round that belongs to it
         private void Update()
         {
@@ -68,7 +60,7 @@ namespace RistoranteRumble
             if (round != shownRound)
             {
                 shownRound = round;
-                phaseText.text = HudText.Phase(state, round);
+                phaseText.text = HudText.PhaseOfMatch(state, round, settings.maxRounds);
             }
 
             if (bannerPending)
@@ -82,18 +74,19 @@ namespace RistoranteRumble
             }
 
             int team = LocalPlayer.Team;
-            if (team != shownTeam)
-            {
-                shownTeam = team;
-                ShowReputation();
-                SetLastChance(lastChanceTeam);
-            }
+            int lastChance = GameManager.Instance.LastChanceTeam.Value;
+            if (team == shownTeam && lastChance == lastChanceTeam) return;
+
+            shownTeam = team;
+            lastChanceTeam = lastChance;
+            ShowReputation();
+            reputation.ShowLastChance(lastChance, settings.reputationToWin, team);
         }
 
         private void ShowReputation()
         {
             if (teamA >= 0)
-                reputation.Show(teamA, teamB, winAt, shownTeam);
+                reputation.Show(teamA, teamB, settings.reputationToWin, shownTeam);
         }
     }
 }

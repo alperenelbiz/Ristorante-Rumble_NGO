@@ -46,7 +46,7 @@ namespace RistoranteRumble
 
             lastChancePanel.color = style.GetColor(team == ownTeam ? HudColor.Danger : HudColor.Accent);
             lastChanceText.text = team == ownTeam
-                ? $"LAST CHANCE! Push the {HudText.Team(1 - team)} below {winAt}% or you lose."
+                ? $"LAST CHANCE! Push the {HudText.Team(TeamManager.OtherTeam(team))} below {winAt}% or you lose."
                 : $"Last chance for the {HudText.Team(team)}. Stay at {winAt}% to win.";
         }
 

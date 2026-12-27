@@ -24,6 +24,7 @@ namespace RistoranteRumble
             GameEvents.OnMoneyChanged += OnMoneyChanged;
             GameEvents.OnReputationChanged += OnReputationChanged;
             GameEvents.OnMatchEnded += OnMatchEnded;
+            GameEvents.OnPhaseTimerUpdated += OnPhaseTimerUpdated;
             view.MenuButton.onClick.AddListener(LeaveMatch);
         }
 
@@ -33,6 +34,7 @@ namespace RistoranteRumble
             GameEvents.OnMoneyChanged -= OnMoneyChanged;
             GameEvents.OnReputationChanged -= OnReputationChanged;
             GameEvents.OnMatchEnded -= OnMatchEnded;
+            GameEvents.OnPhaseTimerUpdated -= OnPhaseTimerUpdated;
             view.MenuButton.onClick.RemoveListener(LeaveMatch);
         }
 
@@ -47,11 +49,7 @@ namespace RistoranteRumble
                     lastMoney[team] = EconomyManager.Instance.GetMoney(team);
             }
 
-            if (current == GameState.GameOver)
-            {
-                FreeCursor();
-                return;
-            }
+            if (current == GameState.GameOver) return;
 
             view.Hide();
             if (prev == GameState.GameOver)
@@ -75,14 +73,12 @@ namespace RistoranteRumble
         {
             int rounds = GameManager.Instance != null ? GameManager.Instance.CurrentRound.Value : 1;
             view.Show(winner, LocalPlayer.Team, rounds, ResultOf(TeamManager.TEAM_A), ResultOf(TeamManager.TEAM_B));
-            FreeCursor();
         }
 
-        // The night locks it, and the button needs it
-        private static void FreeCursor()
+        private void OnPhaseTimerUpdated(float secondsLeft)
         {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            if (state == GameState.GameOver)
+                view.ShowCountdown(secondsLeft);
         }
 
         private TeamResult ResultOf(int team) => new()
