@@ -12,6 +12,9 @@ namespace RistoranteRumble
         private Restaurant restaurant;
         private NetworkList<int> platedDishes;
 
+        /// <summary>Raised on every computer, also once when the counter appears there.</summary>
+        public event System.Action OnDishesChanged;
+
         private void Awake()
         {
             platedDishes = new NetworkList<int>();
@@ -21,12 +24,17 @@ namespace RistoranteRumble
         public override void OnNetworkSpawn()
         {
             GameEvents.OnDayPhaseCleanup += OnDayPhaseCleanup;
+            platedDishes.OnListChanged += OnPlatedDishesChanged;
+            OnDishesChanged?.Invoke();
         }
 
         public override void OnNetworkDespawn()
         {
             GameEvents.OnDayPhaseCleanup -= OnDayPhaseCleanup;
+            platedDishes.OnListChanged -= OnPlatedDishesChanged;
         }
+
+        private void OnPlatedDishesChanged(NetworkListEvent<int> change) => OnDishesChanged?.Invoke();
 
         private void OnDayPhaseCleanup()
         {
@@ -34,6 +42,9 @@ namespace RistoranteRumble
         }
 
         public int GetDishCount() => platedDishes.Count;
+
+        /// <summary>Recipe of a dish on the counter, the oldest one first.</summary>
+        public int GetDish(int index) => platedDishes[index];
 
         public bool HasDish(int recipeIndex)
         {
