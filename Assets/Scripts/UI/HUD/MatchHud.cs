@@ -45,6 +45,7 @@ namespace RistoranteRumble
             state = current;
             shownRound = -1;
             bannerPending = true;
+            reputation.PlaceLastChance(CameraManager.IsNightView(current));
             if (CameraManager.IsNightView(prev) != CameraManager.IsNightView(current))
                 cameraFade.Show(style.cameraFadeDuration);
         }

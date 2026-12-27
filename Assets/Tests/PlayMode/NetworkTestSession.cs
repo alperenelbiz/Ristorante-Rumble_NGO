@@ -79,6 +79,14 @@ namespace RistoranteRumble.Tests
         public static void DoNotQueueNotices() => typeof(NoticeUI)
             .GetField("minDuration", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(NoticeUI.Instance, 0f);
 
+        /// <summary>Where a part of an overlay canvas is on the screen, in pixels.</summary>
+        public static Rect ScreenRect(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
         /// <summary>What a restart of the game does.</summary>
         public static void ReloadSettings() =>
             GameSettings.Load(AssetDatabase.LoadAssetAtPath<GameOptionsSO>("Assets/Data/Settings/GameOptions.asset"), SETTINGS_PREFIX);

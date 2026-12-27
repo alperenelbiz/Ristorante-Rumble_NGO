@@ -88,6 +88,29 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator LastChance_LeavesTheTablesAndThePanelsFree()
+        {
+            var hud = Hud<MatchHud>().transform;
+            var canvas = hud.parent;
+            GameManager.Instance.LastChanceRound.Value = 2;
+            GameManager.Instance.LastChanceTeam.Value = TeamManager.TEAM_A;
+            Rect Part(string path) => ScreenRect((RectTransform)canvas.Find(path));
+
+            yield return Enter(GameState.DayPhase);
+            Canvas.ForceUpdateCanvases();
+            Rect bar = Part("MatchHud/Reputation/Bar"), line = Part("MatchHud/LastChance");
+            Assert.That(canvas.Find("MatchHud/LastChance").gameObject.activeInHierarchy);
+            Assert.That(line.xMin, Is.GreaterThan(bar.xMax), "the tables stand below the reputation");
+            Assert.That(line.yMax, Is.LessThan(Part("DayPhaseHUD/HUDPanel/MoneyPanel").yMin), "the money");
+
+            yield return Enter(GameState.NightPhase);
+            Canvas.ForceUpdateCanvases();
+            line = Part("MatchHud/LastChance");
+            Assert.That(line.xMin, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(line.xMax, Is.LessThan(bar.xMin), "at night the vaults are on the right");
+        }
+
+        [UnityTest]
         public IEnumerator Night_ShowsTheMoneyOnlyAtNight()
         {
             var hud = Hud<NightHud>();

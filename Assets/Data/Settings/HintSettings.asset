@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: HintSettings
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.HintSettingsSO
   height: 2.4
-  heightAboveLabel: 5.2
-  besideBox: 0.7
+  heightAboveLabel: 5
+  besideBox: 1.2
   dayArea:
     serializedVersion: 2
     x: 0.14
     y: 0.18
     width: 0.72
-    height: 0.53
+    height: 0.52
   nightArea:
     serializedVersion: 2
     x: 0.14
@@ -31,15 +31,13 @@ MonoBehaviour:
   - id: 0
     text: 'A customer is waiting.
 
-      Press E here and choose a dish.'
+      Press E here to cook.'
   - id: 1
     text: 'The dish is ready.
 
-      Press E to take it before it burns.'
+      Press E before it burns.'
   - id: 2
-    text: 'This customer ordered your dish.
-
-      Press E to serve it.'
+    text: Press E to serve it here.
   - id: 3
     text: 'The rival''s money is here.
 

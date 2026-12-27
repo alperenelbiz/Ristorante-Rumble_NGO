@@ -21,6 +21,10 @@ namespace RistoranteRumble
         [SerializeField] private HudStyleSO style;
         [SerializeField] private Image lastChancePanel;
         [SerializeField] private TMP_Text lastChanceText;
+        [Tooltip("Distance from the upper right corner by day: below the money, where no customer sits.")]
+        [SerializeField] private Vector2 lastChanceByDay = new(32f, 112f);
+        [Tooltip("Distance from the upper left corner at night: the orders are gone there.")]
+        [SerializeField] private Vector2 lastChanceAtNight = new(32f, 20f);
 
         /// <param name="winAt">The reputation that starts the last chance of the other team.</param>
         public void Show(int teamA, int teamB, int winAt, int ownTeam)
@@ -47,8 +51,17 @@ namespace RistoranteRumble
 
             lastChancePanel.color = style.GetColor(team == ownTeam ? HudColor.Danger : HudColor.Accent);
             lastChanceText.text = team == ownTeam
-                ? $"LAST CHANCE! Push the {HudText.Team(TeamManager.OtherTeam(team))} below {winAt}% before night {lastRound} ends."
-                : $"Last chance for the {HudText.Team(team)}. Stay at {winAt}% until night {lastRound} ends.";
+                ? $"LAST CHANCE! Ends with night {lastRound}\nPush the {HudText.Team(TeamManager.OtherTeam(team))} below {winAt}%"
+                : $"Last chance for the {HudText.Team(team)}\nStay at {winAt}% until night {lastRound} ends";
+        }
+
+        public void PlaceLastChance(bool atNight)
+        {
+            var rect = lastChancePanel.rectTransform;
+            float side = atNight ? 0f : 1f;
+            Vector2 distance = atNight ? lastChanceAtNight : lastChanceByDay;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(side, 1f);
+            rect.anchoredPosition = new Vector2(atNight ? distance.x : -distance.x, -distance.y);
         }
 
         public void Hide()

@@ -1092,6 +1092,8 @@ MonoBehaviour:
   style: {fileID: 11400000, guid: a4189a1c0f4574b269bc6afa4bb7a553, type: 2}
   lastChancePanel: {fileID: 7595257789356949888}
   lastChanceText: {fileID: 2344793355005902312}
+  lastChanceByDay: {x: 32, y: 112}
+  lastChanceAtNight: {x: 32, y: 20}
 --- !u!1 &3725288610862881172
 GameObject:
   m_ObjectHideFlags: 0
@@ -1126,11 +1128,11 @@ RectTransform:
   - {fileID: 4128163347425119343}
   m_Father: {fileID: 4946820134533180605}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -222}
-  m_SizeDelta: {x: 900, y: 60}
-  m_Pivot: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -32, y: -112}
+  m_SizeDelta: {x: 440, y: 76}
+  m_Pivot: {x: 1, y: 1}
 --- !u!222 &3009192348665427498
 CanvasRenderer:
   m_ObjectHideFlags: 0
