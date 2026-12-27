@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Unity.Netcode;
@@ -11,42 +13,118 @@ namespace RistoranteRumble.Tests
 {
     public class HeistTests
     {
-        private const int START = 200;
-        private const int LOOT = 40; // a fifth of the start money
+        private const int START = 1000;
+        private const int LIMIT = 300;
+        private const int TRIP = 150;
+        private const float STEAL_SECONDS = 0.5f;
+        private const BindingFlags PRIVATE = BindingFlags.Instance | BindingFlags.NonPublic;
 
         private Restaurant own;
         private Restaurant rival;
         private PlayerHeist thief;
+        private NightPhaseSettingsSO settings;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             yield return StartHost("Assets/Scenes/Game.unity");
-            TeamManager.Instance.AssignPlayerToTeam(NetworkManager.ServerClientId, TeamManager.TEAM_A);
             own = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_A);
             rival = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_B);
+
+            // Own numbers, so that tuning the game does not break the tests
+            settings = ScriptableObject.CreateInstance<NightPhaseSettingsSO>();
+            settings.nightlyStealShare = 0.3f;
+            settings.tripStealShare = 0.5f;
+            settings.stealSeconds = STEAL_SECONDS;
+            settings.stealMoveLimit = 1.5f;
+            settings.carrySpeedMultiplier = 0.5f;
+            settings.pickupRadius = 1.2f;
+            Set(EconomyManager.Instance, "nightSettings", settings);
+
             thief = Player.GetComponent<PlayerHeist>();
+            Prepare(thief);
+            TeamManager.Instance.AssignPlayerToTeam(NetworkManager.ServerClientId, TeamManager.TEAM_A);
+
+            EconomyManager.Instance.TeamAMoney.Value = START;
+            EconomyManager.Instance.TeamBMoney.Value = START;
             GameManager.Instance.DebugForceState(GameState.NightPhase);
         }
 
         [UnityTearDown]
         public IEnumerator TearDown() => Stop();
 
-        private void UseVaultOf(Restaurant restaurant)
+        // --- Helpers ---
+
+        private static void Set(object target, string field, object value) =>
+            target.GetType().GetField(field, PRIVATE).SetValue(target, value);
+
+        private static void Call(object target, string method, params object[] args) =>
+            target.GetType().GetMethod(method, PRIVATE).Invoke(target, args);
+
+        private void Prepare(PlayerHeist player)
         {
-            MoveTo(restaurant.Vault.position + Vector3.back);
-            PressE();
+            Set(player, "settings", settings);
+            player.GetComponent<PlayerMovement>().enabled = false; // it would move the body
+            player.GetComponent<Unity.Netcode.Components.NetworkTransform>().enabled = false; // the server may not move other players
+            Place(player, Vector3.zero);
         }
 
-        private void PressE() => typeof(PlayerHeist)
-            .GetMethod("UseVaultRpc", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(thief, null);
+        private static void Place(PlayerHeist player, Vector3 position)
+        {
+            var body = player.GetComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.None;
+            body.position = position;
+            player.transform.position = position;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>A player of another computer, as the server sees it.</summary>
+        private PlayerHeist AddPlayer(ulong clientId, int team)
+        {
+            var prefab = NetworkManager.Singleton.NetworkConfig.Prefabs.Prefabs
+                .Select(p => p.Prefab).Single(p => p.GetComponent<PlayerHeist>() != null);
+            var player = Object.Instantiate(prefab).GetComponent<PlayerHeist>();
+            player.NetworkObject.SpawnWithOwnership(clientId);
+            Prepare(player);
+            TeamManager.Instance.AssignPlayerToTeam(clientId, team);
+            return player;
+        }
+
+        private static Vector3 NextTo(Restaurant restaurant) => restaurant.Vault.position + Vector3.back;
+
+        private static void UseVault(PlayerHeist player, Restaurant restaurant)
+        {
+            Place(player, NextTo(restaurant));
+            Call(player, "UseVault");
+        }
+
+        private IEnumerator Steal(PlayerHeist player, Restaurant from)
+        {
+            UseVault(player, from);
+            Assert.That(player.IsStealing, "did not start");
+            yield return WaitUntil(() => !player.IsStealing, "the money");
+            Assert.That(player.CarriedMoney.Value, Is.GreaterThan(0), "stole nothing");
+        }
+
+        private static int Money(int team) => EconomyManager.Instance.GetMoney(team);
+
+        private static int Total() => Money(TeamManager.TEAM_A) + Money(TeamManager.TEAM_B)
+            + PlayerHeist.All.Sum(p => p.CarriedMoney.Value) + DroppedMoney.All.Sum(b => b.Amount.Value);
 
         private static void AssertMoney(int teamA, int teamB, int carried, string when)
         {
-            Assert.That(EconomyManager.Instance.GetMoney(TeamManager.TEAM_A), Is.EqualTo(teamA), $"team A {when}");
-            Assert.That(EconomyManager.Instance.GetMoney(TeamManager.TEAM_B), Is.EqualTo(teamB), $"team B {when}");
+            Assert.That(Money(TeamManager.TEAM_A), Is.EqualTo(teamA), $"team A {when}");
+            Assert.That(Money(TeamManager.TEAM_B), Is.EqualTo(teamB), $"team B {when}");
             Assert.That(Player.GetComponent<PlayerHeist>().CarriedMoney.Value, Is.EqualTo(carried), $"carried {when}");
         }
+
+        private static IEnumerator Frames(int count)
+        {
+            for (int i = 0; i < count; i++) yield return null;
+        }
+
+        // --- Taking and putting in ---
 
         [UnityTest]
         public IEnumerator Heist_MovesMoneyFromTheRivalToTheOwnVault()
@@ -54,51 +132,252 @@ namespace RistoranteRumble.Tests
             var bag = thief.transform.Find("MoneyBag").gameObject;
             Assert.That(!bag.activeSelf, "bag before");
 
-            UseVaultOf(rival);
-            AssertMoney(START, START - LOOT, LOOT, "after taking");
+            yield return Steal(thief, rival);
+            AssertMoney(START, START - TRIP, TRIP, "after taking");
             Assert.That(bag.activeSelf, "bag while carrying");
 
-            PressE();
-            AssertMoney(START, START - LOOT, LOOT, "after pressing again with full hands");
+            Call(thief, "UseVault");
+            Assert.That(!thief.IsStealing, "started again with full hands");
 
-            UseVaultOf(own);
-            AssertMoney(START + LOOT, START - LOOT, 0, "after putting in");
+            UseVault(thief, own);
+            AssertMoney(START + TRIP, START - TRIP, 0, "after putting in");
             Assert.That(!bag.activeSelf, "bag after");
-            yield break;
         }
 
         [UnityTest]
-        public IEnumerator Heist_OnlyWorksAtNightNextToAVault()
+        public IEnumerator Heist_TakesTimeAndShowsTheProgress()
         {
-            MoveTo(Vector3.zero);
-            PressE();
-            AssertMoney(START, START, 0, "far away");
+            settings.stealSeconds = 30f; // long enough that no slow frame finishes it
+            UseVault(thief, rival);
+            yield return new WaitForSeconds(0.3f);
 
-            UseVaultOf(own);
-            AssertMoney(START, START, 0, "own vault with empty hands");
+            AssertMoney(START, START, 0, "while still taking");
+            Assert.That(thief.StealProgress, Is.GreaterThan(0f).And.LessThan(1f));
+
+            thief.CancelStealing();
+            Assert.That(thief.StealProgress, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator Heist_IsCancelledBy([Values("moving", "release", "hit", "death")] string reason)
+        {
+            UseVault(thief, rival);
+            Assert.That(thief.IsStealing);
+
+            if (reason == "moving") Place(thief, NextTo(rival) + Vector3.back * 1.6f); // still in reach of the vault
+            if (reason == "release") Call(thief, "StopStealingRpc");
+            if (reason == "hit") thief.CancelStealing();
+            if (reason == "death") GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+
+            yield return null;
+            Assert.That(!thief.IsStealing);
+            yield return new WaitForSeconds(STEAL_SECONDS * 1.5f);
+            AssertMoney(START, START, 0, "after " + reason);
+        }
+
+        [UnityTest]
+        public IEnumerator Heist_OnlyStartsAtNightNextToARivalsVault()
+        {
+            Place(thief, Vector3.zero);
+            Call(thief, "UseVault");
+            Assert.That(!thief.IsStealing, "far away");
+
+            UseVault(thief, own);
+            Assert.That(!thief.IsStealing, "own vault");
 
             GameManager.Instance.DebugForceState(GameState.DayPhase);
-            UseVaultOf(rival);
-            AssertMoney(START, START, 0, "by day");
+            Assert.That(EconomyManager.Instance.GetStealable(TeamManager.TEAM_B), Is.Zero);
+            UseVault(thief, rival);
+            Assert.That(!thief.IsStealing, "by day");
+            AssertMoney(START, START, 0, "after all of it");
             yield break;
         }
 
         [UnityTest]
-        public IEnumerator Heist_MoneyStillOnTheWayGoesBackWhenTheNightEnds()
+        public IEnumerator Heist_StopsAtTheLimitOfTheNight()
         {
-            UseVaultOf(rival);
-            GameManager.Instance.DebugForceState(GameState.RoundEnd);
+            Assert.That(EconomyManager.Instance.GetStealable(TeamManager.TEAM_B), Is.EqualTo(LIMIT));
+            for (int trip = 0; trip < LIMIT / TRIP; trip++)
+            {
+                yield return Steal(thief, rival);
+                UseVault(thief, own);
+            }
+            AssertMoney(START + LIMIT, START - LIMIT, 0, "after the last trip");
+
+            Assert.That(EconomyManager.Instance.GetStealable(TeamManager.TEAM_B), Is.Zero);
+            UseVault(thief, rival);
+            Assert.That(!thief.IsStealing);
+        }
+
+        [UnityTest]
+        public IEnumerator Thief_IsSlowerAndTheSlowdownMultipliesWithABoost()
+        {
+            var movement = thief.GetComponent<PlayerMovement>();
+            var body = thief.GetComponent<Rigidbody>();
+            float Speed()
+            {
+                body.isKinematic = false;
+                Set(movement, "moveInput", Vector2.up);
+                Call(movement, "FixedUpdate");
+                float speed = new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
+                body.isKinematic = true;
+                return speed;
+            }
+
+            float normal = Speed();
+            yield return Steal(thief, rival);
+            Assert.That(Speed(), Is.EqualTo(normal * 0.5f).Within(0.01f), "carrying");
+
+            movement.SetSpeedMultiplier("shoes", 1.2f);
+            Assert.That(Speed(), Is.EqualTo(normal * 0.6f).Within(0.01f), "carrying with a boost");
+
+            UseVault(thief, own);
+            Assert.That(Speed(), Is.EqualTo(normal * 1.2f).Within(0.01f), "after putting in");
+        }
+
+        // --- Dropped money ---
+
+        [UnityTest]
+        public IEnumerator DeadThief_DropsTheMoneyOnTheGroundAndDoesNotPickItUp()
+        {
+            yield return Steal(thief, rival);
+            Place(thief, new Vector3(0f, 1.2f, -5f)); // in the air, in a jump
+            GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+            AssertMoney(START, START - TRIP, 0, "after dying");
+
+            yield return Frames(5);
+            var bag = DroppedMoney.All.Single();
+            Assert.That(bag.Amount.Value, Is.EqualTo(TRIP));
+            Assert.That(bag.transform.position.y, Is.EqualTo(0f).Within(0.05f), "not on the ground");
+
+            Place(thief, NextTo(own)); // respawned
+            yield return Frames(2);
+            Place(thief, bag.transform.position);
+            yield return Frames(2);
+            AssertMoney(START, START - TRIP, TRIP, "after coming back for it");
+            Assert.That(DroppedMoney.All, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator DroppedMoney_GoesHomeWithItsOwnersAndOnWithARival()
+        {
+            var defender = AddPlayer(101, TeamManager.TEAM_B);
+            var partner = AddPlayer(102, TeamManager.TEAM_A);
+            Vector3 place = new(0f, 0f, -5f);
+
+            yield return Steal(thief, rival);
+            Place(thief, place);
+            GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+            Place(partner, place);
+            yield return Frames(2);
+            Assert.That(partner.CarriedMoney.Value, Is.EqualTo(TRIP), "partner");
+            Assert.That(Money(TeamManager.TEAM_B), Is.EqualTo(START - TRIP));
+
+            GameEvents.PlayerKilled(102, 101);
+            Place(defender, place);
+            yield return Frames(2);
+            Assert.That(defender.CarriedMoney.Value, Is.Zero, "defender");
+            AssertMoney(START, START, 0, "after the defender walked over the bag");
+            Assert.That(DroppedMoney.All, Is.Empty);
+            Assert.That(EconomyManager.Instance.GetStealable(TeamManager.TEAM_B), Is.EqualTo(LIMIT));
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingThief_DropsTheMoney()
+        {
+            var partner = AddPlayer(102, TeamManager.TEAM_A);
+            yield return Steal(partner, rival);
+            Place(partner, new Vector3(0f, 0f, -5f));
+            partner.NetworkObject.Despawn();
+
+            Assert.That(DroppedMoney.All.Single().Amount.Value, Is.EqualTo(TRIP));
+            Assert.That(Total(), Is.EqualTo(2 * START));
+        }
+
+        [UnityTest]
+        public IEnumerator DroppedMoney_WithNoGroundBelowGoesHome()
+        {
+            yield return Steal(thief, rival);
+            Place(thief, new Vector3(500f, 0f, 500f));
+            GameEvents.PlayerKilled(thief.OwnerClientId, ulong.MaxValue);
+            AssertMoney(START, START, 0, "after falling off the map");
+        }
+
+        [UnityTest]
+        public IEnumerator NightEnd_SendsCarriedAndDroppedMoneyHome(
+            [Values(GameState.RoundEnd, GameState.GameOver)] GameState next)
+        {
+            var partner = AddPlayer(102, TeamManager.TEAM_A);
+            yield return Steal(partner, rival);
+            Place(partner, new Vector3(0f, 0f, -5f));
+            GameEvents.PlayerKilled(102, ulong.MaxValue);
+            yield return Steal(thief, rival);
+            AssertMoney(START, START - LIMIT, TRIP, "before the end");
+
+            GameManager.Instance.DebugForceState(next);
             AssertMoney(START, START, 0, "after the night");
-            yield break;
+            yield return null;
+            Assert.That(DroppedMoney.All, Is.Empty);
         }
 
         [UnityTest]
-        public IEnumerator Heist_MoneyOfAPlayerWhoLeavesGoesBack()
+        public IEnumerator Money_IsNeverCreatedOrLostInWildNights()
         {
-            UseVaultOf(rival);
-            thief.NetworkObject.Despawn(false);
-            Assert.That(EconomyManager.Instance.GetMoney(TeamManager.TEAM_B), Is.EqualTo(START));
-            yield break;
+            settings.stealSeconds = 0f; // done in the next frame
+            var random = new System.Random(4711);
+            var ids = new Dictionary<ulong, int>
+            {
+                { NetworkManager.ServerClientId, TeamManager.TEAM_A },
+                { 101, TeamManager.TEAM_B }, { 102, TeamManager.TEAM_A }, { 103, TeamManager.TEAM_B }
+            };
+            foreach (var id in ids.Where(p => p.Key != NetworkManager.ServerClientId))
+                AddPlayer(id.Key, id.Value);
+
+            int thefts = 0, drops = 0, lowestA = 0, lowestB = 0;
+            for (int step = 0; step < 600; step++)
+            {
+                if (step % 60 == 0)
+                {
+                    GameManager.Instance.DebugForceState(GameState.DayPhase); // not RoundEnd: a match has fewer rounds
+                    Assert.That(Money(TeamManager.TEAM_A) + Money(TeamManager.TEAM_B), Is.EqualTo(2 * START), "after a night");
+                    GameManager.Instance.DebugForceState(GameState.NightPhase);
+                    lowestA = Money(TeamManager.TEAM_A) - EconomyManager.Instance.GetStealable(TeamManager.TEAM_A);
+                    lowestB = Money(TeamManager.TEAM_B) - EconomyManager.Instance.GetStealable(TeamManager.TEAM_B);
+                    yield return null; // the bags of the last night are gone
+                }
+
+                var player = PlayerHeist.All[random.Next(PlayerHeist.All.Count)];
+                int bags = DroppedMoney.All.Count;
+                int carried = PlayerHeist.All.Sum(p => p.CarriedMoney.Value);
+                int action = random.Next(10);
+                if (action < 5)
+                    UseVault(player, random.Next(2) == 0 ? own : rival);
+                else if (action < 7)
+                    GameEvents.PlayerKilled(player.OwnerClientId, ulong.MaxValue);
+                else if (action == 7 && DroppedMoney.All.Count > 0)
+                    Place(player, DroppedMoney.All[random.Next(DroppedMoney.All.Count)].transform.position);
+                else if (action == 8 && player != thief)
+                {
+                    ulong id = player.OwnerClientId;
+                    player.NetworkObject.Despawn();
+                    AddPlayer(id, ids[id]);
+                }
+                else
+                    Place(player, new Vector3(random.Next(-10, 10), 0f, random.Next(-9, -4)));
+
+                if (DroppedMoney.All.Count > bags) drops++;
+                yield return null;
+                if (PlayerHeist.All.Sum(p => p.CarriedMoney.Value) > carried) thefts++;
+
+                string when = $"step {step}, action {action}";
+                Assert.That(Total(), Is.EqualTo(2 * START), when);
+                Assert.That(Money(TeamManager.TEAM_A), Is.GreaterThanOrEqualTo(lowestA), when);
+                Assert.That(Money(TeamManager.TEAM_B), Is.GreaterThanOrEqualTo(lowestB), when);
+            }
+            Assert.That(thefts, Is.GreaterThan(10), "too few thefts to prove anything");
+            Assert.That(drops, Is.GreaterThan(10), "too few drops to prove anything");
+
+            Debug.Log($"OUT {thefts} thefts, {drops} drops");
         }
     }
 }

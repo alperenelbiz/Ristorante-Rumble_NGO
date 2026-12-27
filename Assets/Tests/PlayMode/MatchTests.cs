@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System.Collections;
-using System.Reflection;
 using NUnit.Framework;
 using Unity.Netcode;
 using UnityEngine;
@@ -82,8 +81,9 @@ namespace RistoranteRumble.Tests
             yield return EndPhase();
             Assert.That(State, Is.EqualTo(GameState.NightPhase));
             MoveTo(RestaurantRegistry.GetByTeamId(B).Vault.position + Vector3.back);
-            typeof(PlayerHeist).GetMethod("UseVaultRpc", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(Player.GetComponent<PlayerHeist>(), null);
+            var heist = Player.GetComponent<PlayerHeist>();
+            StartStealing(heist);
+            yield return WaitUntil(() => heist.CarriedMoney.Value > 0, "the stolen money");
             Assert.That(EconomyManager.Instance.GetMoney(B), Is.LessThan(EconomyManager.Instance.GetMoney(A)), "nothing stolen");
 
             yield return EndPhase();
