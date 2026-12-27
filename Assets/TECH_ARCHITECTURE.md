@@ -256,7 +256,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Tarifin malzemeleri, miktarları, süresi, fiyatı | `Recipes/<tarif>` |
 | Malzemenin adı, ikonu, alış fiyatı | `Ingredients/<malzeme>` |
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
-| Lobi yoklama aralıkları, maçtan dönmeyen üyeyi ve kaybolan host'u bekleme süresi | `Settings/LobbySettings` |
+| Lobi yoklama aralıkları, maçtan dönmeyen üyeyi ve kaybolan host'u bekleme süresi, host'a bağlanma denemesi sayısı, en büyük paket boyutu | `Settings/LobbySettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
 | Can, bekleme süresi, hasar, atış hızı, menzil, şarjör, doldurma süresi | `Settings/CombatSettings` |
@@ -301,6 +301,8 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 ```
 
 Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Maç normal bitince `SceneController` herkesi lobi odasına, host çıkınca veya maç başlayamayınca bir mesajla ana menüye döndürür. Çöken bir host veya oyuncu 10 saniyede fark edilir: `MainMenu` sahnesindeki `UnityTransport`, Disconnect Timeout.
+
+Paketler en fazla **1200 bayt** (`maxPacketSize`): `PacketSizeLimit`, NGO'nun varsayılan bağlantısını yalnızca bu farkla kurar. Varsayılan 1400 ile bazı relay bağlantılarında tam boy paketlerin hiçbiri ulaşmadı ve katılma 10 saniyede düştü. Büyük paketleri host gönderir, yani ayar en çok host'un build'inde önemlidir. Bağlanamayan oyuncu toplam **3 kez** dener (`connectionTries`) ve yükleme ekranında "Trying again (2 of 3)..." yazısını görür.
 
 **Singleton'lar (DontDestroyOnLoad):**
 - ✅ `NetworkManager` (Unity built-in)
@@ -644,7 +646,8 @@ Assets/
 │   ├── Data/                          # ScriptableObject sınıfları (bkz. §2.5)
 │   │
 │   ├── Network/
-│   │   └── ✅ RelayManager.cs
+│   │   ├── ✅ RelayManager.cs
+│   │   └── ✅ InsideNetcode/PacketSizeLimit.cs  # NGO'nun kendi assembly'sine derlenir
 │   │
 │   ├── Lobby/
 │   │   ├── ✅ LobbyManager.cs         # Lobi, ready, oyun başlatma, maçtan sonra odaya dönüş
@@ -915,7 +918,7 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 - Beklerken bir takım boşsa ve diğerinde en az iki kişi varsa sunucu son katılanı boş takıma geçirir, herkese bildirir ve sayım yeniden başlar.
 - İlk günden önce oyuncu yetmiyorsa ve **60 saniye** (`giveUpWaitingAfter`) kimse gelmezse host oturumu kapatır. Herkes menüde nedenini okur.
 - Maç normal bitince herkes aynı lobi odasına döner: host kilidi açar, eski relay kodunu siler ve lobideki maç numarasını artırır. "Hazır" işareti maç numarasını taşır, yani eski maçtan kalan işaret sayılmaz.
-- Maçtan **20 saniyede** (`memberReturnTimeout`) dönmeyen üyeyi host odadan çıkarır. Host **45 saniye** (`hostSilenceTimeout`) ses vermezse oda kapanır, oyuncular nedenini okur. Host'un 15 saniyede bir gönderdiği sinyal gerçek zamanla sayılır, yani penceresi gizliyken de zamanında gider.
+- Maçtan **20 saniyede** (`memberReturnTimeout`) dönmeyen üyeyi host odadan çıkarır. Host en az bir sinyal verdikten sonra **45 saniye** (`hostSilenceTimeout`) susarsa oda kapanır, oyuncular nedenini okur. Host'un 15 saniyede bir gönderdiği sinyal gerçek zamanla sayılır, yani penceresi gizliyken de zamanında gider.
 - Host kaybı, başlayamayan maç ve menüden çıkış ana menüye götürür ve lobiden çıkarır.
 - Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
 - Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.

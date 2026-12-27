@@ -15,8 +15,8 @@ using static RistoranteRumble.Tests.NetworkTestSession;
 namespace RistoranteRumble.Tests
 {
     /// <summary>
-    /// A way to the host that loses every big packet, like some VPNs do. A join has only one or two of them, but NGO
-    /// sends them again and again in the same size.
+    /// A way to the host that loses every big packet, as seen on real relay connections. NGO sends a lost packet again and
+    /// again in the same size.
     /// </summary>
     public class PacketSizeTests
     {

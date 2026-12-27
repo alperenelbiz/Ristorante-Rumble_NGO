@@ -4,9 +4,9 @@ using Unity.Networking.Transport;
 namespace RistoranteRumble
 {
     /// <summary>
-    /// The connection NGO makes by default, with smaller packets. A packet that is too big for a part of the way, often
-    /// a VPN, is cut in pieces, and some networks drop those. Sending it again does not help, so the join never ends.
-    /// Compiled into NGO's own assembly, because the stage for the Multiplayer Tools is internal before NGO 2.10.
+    /// The connection NGO makes by default, with smaller packets. Some connections lose every full-size packet, probably
+    /// because a VPN has to cut it in pieces. Sending it again does not help, so the join never ends.
+    /// Compiled into NGO's own assembly, because the stage for the Multiplayer Tools is internal in NGO 2.9.2.
     /// </summary>
     public class PacketSizeLimit : INetworkStreamDriverConstructor
     {
