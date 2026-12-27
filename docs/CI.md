@@ -146,6 +146,7 @@ It takes a few seconds and needs only Git and Python 3.9 or newer (on Windows: `
 - merge conflict markers
 - build settings scenes that do not exist or have the wrong GUID
 - differences between `manifest.json` and `packages-lock.json`
+- prefabs with a `NetworkObject` that are missing in `DefaultNetworkPrefabs.asset`: two builds of the same commit could then refuse each other
 - tracked `Library`, `Temp`, `Logs`, `obj`, build or `UserSettings` files
 
 ## Upgrading Unity
