@@ -13,6 +13,11 @@ namespace RistoranteRumble
         [SerializeField] private Transform buttonContainer;
         [SerializeField] private GameObject recipeButtonPrefab;
 
+        /// <summary>The player of this computer asked to cook here.</summary>
+        public event System.Action<CookingStation> OnRecipeChosen;
+
+        public bool IsOpen => panel.activeSelf;
+
         private CookingStation currentStation;
         private PlayerInteraction playerInteraction;
         private InputAction cancelAction;
@@ -90,6 +95,7 @@ namespace RistoranteRumble
             if (currentStation == null || playerInteraction == null) return;
 
             playerInteraction.RequestStartCooking(currentStation, recipeIndex);
+            OnRecipeChosen?.Invoke(currentStation);
             Close();
         }
 

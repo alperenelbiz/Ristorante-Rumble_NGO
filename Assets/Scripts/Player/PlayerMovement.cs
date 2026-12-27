@@ -94,8 +94,10 @@ namespace RistoranteRumble
 
         private void Look(Vector2 delta)
         {
-            yaw += delta.x * settings.lookSensitivity;
-            pitch = Mathf.Clamp(pitch - delta.y * settings.lookSensitivity, -settings.maxLookUp, settings.maxLookDown);
+            delta *= settings.lookSensitivity * GameSettings.LookSensitivity;
+            if (GameSettings.InvertLook) delta.y = -delta.y;
+            yaw += delta.x;
+            pitch = Mathf.Clamp(pitch - delta.y, -settings.maxLookUp, settings.maxLookDown);
         }
 
         // After the body has moved: it turns in physics steps, the view must turn every frame
