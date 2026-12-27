@@ -70,6 +70,7 @@ Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mes
 
 - Ambient occlusion geçişi yok: en pahalı tek işti ve modellere zaten işlenmiş olduğu için fark görünmüyor. Bir renderer özelliği kapalı bırakılmaz, silinir. Kapalı bırakılan ambient occlusion build'de görüntüyü bozdu.
 - Kalite seviyeleri `Assets/Settings/{Low,Medium,PC}_RPAsset.asset`. Alttaki seviye hiçbir ayarda üsttekinden pahalı olmaz, `QualityLevelTests` bunu denetler.
+- Ekran kartı bir görünümü ilk çizdiğinde hazırlar ve oyun o an durur. Gündüz gizli olan silah, atış ve para çantası bu yüzden sahne açılırken üç kare boyunca görünmeyecek kadar küçük çizilir: `FirstUseWarmUp.prefab`. Geceye ya da kavgaya yeni bir efekt eklenince prefab'ı oradaki listeye girer.
 
 ## Renkler
 

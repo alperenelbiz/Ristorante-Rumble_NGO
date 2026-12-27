@@ -652,6 +652,7 @@ Assets/
 │   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
 │   │   ├── ✅ TeamManager.cs
 │   │   ├── ✅ LightingManager.cs      # Güneş, ambient, gökyüzü ve post processing: gündüz/gece arası geçiş
+│   │   ├── ✅ FirstUseWarmUp.cs       # Kavgada ilk kez görünenleri sahne açılırken bir kez çizer, oyun o an takılmasın diye
 │   │   ├── 🔶 EconomyManager.cs       # Takım parası, sipariş kazancı, dükkan harcaması
 │   │   └── ✅ ReputationManager.cs
 │   │
