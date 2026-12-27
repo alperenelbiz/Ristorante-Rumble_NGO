@@ -21,7 +21,7 @@ MonoBehaviour:
   moreCustomersPerExtraPlayer: 0.15
   customerPatience: 45
   lessPatiencePerTeamMate: 4
-  reputationPull: 0.5
+  reputationPull: 0.25
   eatingDuration: 6
   standUpDuration: 1
   hurryBelowSeconds: 10

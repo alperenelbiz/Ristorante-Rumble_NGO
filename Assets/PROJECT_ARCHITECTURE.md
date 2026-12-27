@@ -259,7 +259,7 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 | Sahte müşteri (başarısız servis), demodan sonra | - İtibar (büyük) |
 
 ### 5.2 İtibar Etkileri
-Yeni müşteri restoranı itibara göre seçer, ama itibar sadece yarı etkiler (`reputationPull` 0,5): %70 itibarlı takıma 100 müşteriden yaklaşık 60'ı gelir, geride kalan toparlanabilsin diye. Restoran doluysa diğerine gider.
+Yeni müşteri restoranı itibara göre seçer, ama itibarın etkisi yumuşatılmıştır (`reputationPull` 0,25): %70 itibarlı takıma 100 müşteriden yaklaşık 55'i gelir, geride kalan toparlanabilsin diye. Restoran doluysa diğerine gider.
 
 ```
 İTİBAR YÜKSEK (%60+)

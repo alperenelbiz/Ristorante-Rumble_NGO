@@ -25,8 +25,8 @@ namespace RistoranteRumble
         public float customerPatience = 45f;
         [Tooltip("Seconds less patience for every team mate of that player. 4 = 41 s for two players, 29 s for five.")]
         [Min(0f)] public float lessPatiencePerTeamMate = 4f;
-        [Tooltip("How strongly reputation decides where customers go. 1 = 70 % reputation brings 70 of 100 customers, 0.5 = 60 of 100, 0 = always half.")]
-        [Range(0f, 1f)] public float reputationPull = 0.5f;
+        [Tooltip("How strongly reputation decides where customers go. 1 = 70 % reputation brings 70 of 100 customers, 0.25 = 55 of 100, 0 = always half.")]
+        [Range(0f, 1f)] public float reputationPull = 0.25f;
         public float eatingDuration = 6f;
         [Tooltip("How long a customer stays at the table to get up. Part of the eating time when it was served.")]
         [Min(0f)] public float standUpDuration = 1f;

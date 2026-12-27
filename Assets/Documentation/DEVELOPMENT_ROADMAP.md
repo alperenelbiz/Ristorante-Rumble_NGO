@@ -224,9 +224,9 @@ Pizza bu yüzden 100'den 105'e çıktı, pişme süreleri 5 saniyede kaldı. Bu 
 | Sabır | 45 sn | 41 sn | 37 sn | 29 sn |
 | Servis, önce → sonra | 9,6 → 9,2 | 11,2 → 13,2 | 11,3 → 16,0 | 11,3 → 16,8 |
 | Malzemeden sonra kalan | $710 | $1020 | $1240 | $1300 |
-| 2. günden sonra gerideki takım kazanır, önce → sonra | %21 → %18 | %13 → %15 | %13 → %25 | |
+| 2. günden sonra gerideki takım kazanır, önce → sonra | %21 → %23 | %13 → %22 | %13 → %28 | |
 
-- Son satır eşit güçte iki takım içindir. İki masayla bu oranlar %27, %26 ve %31'di: üçüncü masa boş yer açtığı için müşteri yine önde olana gidiyor. Modele göre `reputationPull` 0,25 olursa oranlar %23, %22 ve %28 olur.
+- Son satır eşit güçte iki takım içindir. İki masayla bu oranlar %27, %26 ve %31'di: üçüncü masa boş yer açtığı için müşteri yine önde olana gidiyordu. Bu yüzden `reputationPull` 0,5'ten 0,25'e indi.
 - İki güçlendirme $270 yerine $1100: bir günün geliri birine yeter, ikisine zor yeter.
 - Her restoranda üç masa, altı sandalye var. 4'e 4'ten sonra servis artmaz, çünkü tek fırın ve tek ızgara sınır olur (yaklaşık 17 servis).
 
