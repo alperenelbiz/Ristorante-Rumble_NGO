@@ -17,6 +17,7 @@ namespace RistoranteRumble.Tests
         private NetworkManager host;
         private NetworkManager client;
         private GameObject floor;
+        private GameObject game;
 
         private static NetworkManager CreateManager(string name)
         {
@@ -55,6 +56,7 @@ namespace RistoranteRumble.Tests
                 Object.Destroy(manager.gameObject);
             }
             Object.Destroy(floor);
+            Object.Destroy(game);
             yield return null;
         }
 
@@ -83,7 +85,7 @@ namespace RistoranteRumble.Tests
         [UnityTest]
         public IEnumerator Thief_WhoseConnectionEndsLeavesABag()
         {
-            var game = new GameObject("GameManager", typeof(NetworkObject), typeof(GameManager));
+            game = new GameObject("GameManager", typeof(NetworkObject), typeof(GameManager));
             GameManager.Instance.CurrentState.Value = GameState.NightPhase;
 
             client = CreateManager("Client");
@@ -101,7 +103,6 @@ namespace RistoranteRumble.Tests
             yield return new WaitForSeconds(0.2f);
 
             Assert.That(DroppedMoney.All.Single().Amount.Value, Is.EqualTo(75));
-            Object.Destroy(game);
         }
     }
 }
