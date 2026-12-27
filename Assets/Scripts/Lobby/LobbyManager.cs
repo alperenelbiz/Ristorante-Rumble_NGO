@@ -25,8 +25,9 @@ namespace RistoranteRumble
         private Lobby joinedLobby;
         private readonly LobbyWatch watch = new();
         private int playedMatch; // number of the last match in this lobby
-        private float heartbeatTimer;
-        private float pollTimer;
+        // In real time: deltaTime counts only a third of it while the window is hidden, and the others would miss the host
+        private float nextHeartbeatAt;
+        private float nextPollAt;
         private bool gameStarted;
         private bool isHeartbeating;
         private bool isPolling;
@@ -136,10 +137,9 @@ namespace RistoranteRumble
             // Also during a match: the service gives up a lobby without it, and everyone returns to it afterwards
             if (!IsHost || isHeartbeating) return;
 
-            heartbeatTimer -= Time.deltaTime;
-            if (heartbeatTimer <= 0f)
+            if (Time.realtimeSinceStartup >= nextHeartbeatAt)
             {
-                heartbeatTimer = settings.heartbeatInterval;
+                nextHeartbeatAt = Time.realtimeSinceStartup + settings.heartbeatInterval;
                 isHeartbeating = true;
                 try
                 {
@@ -160,10 +160,9 @@ namespace RistoranteRumble
         {
             if (joinedLobby == null || gameStarted || isPolling) return;
 
-            pollTimer -= Time.deltaTime;
-            if (pollTimer <= 0f)
+            if (Time.realtimeSinceStartup >= nextPollAt)
             {
-                pollTimer = settings.pollInterval;
+                nextPollAt = Time.realtimeSinceStartup + settings.pollInterval;
                 isPolling = true;
                 string lobbyId = joinedLobby.Id;
                 try
@@ -365,7 +364,7 @@ namespace RistoranteRumble
             gameStarted = false;
             pendingRelayCode = null;
             lastRelayCode = null;
-            pollTimer = 0f;
+            nextPollAt = 0f;
             watch.Reset();
         }
 
