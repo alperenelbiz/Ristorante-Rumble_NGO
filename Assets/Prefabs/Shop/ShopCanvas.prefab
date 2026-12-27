@@ -247,6 +247,10 @@ MonoBehaviour:
   panel: {fileID: 1819471481202048798}
   text: {fileID: 4800368276177020198}
   duration: 2.5
+  minDuration: 1.2
+  togetherSeconds: 1
+  maxWaiting: 3
+  nightHeight: 150
 --- !u!1 &1618544499289658675
 GameObject:
   m_ObjectHideFlags: 0
@@ -437,8 +441,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 28}
-  m_SizeDelta: {x: 760, y: 68}
+  m_AnchoredPosition: {x: 0, y: 90}
+  m_SizeDelta: {x: 500, y: 52}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &6608613570581757920
 CanvasRenderer:
@@ -568,7 +572,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -48, y: -8}
+  m_SizeDelta: {x: -32, y: -8}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7385811023973872729
 CanvasRenderer:

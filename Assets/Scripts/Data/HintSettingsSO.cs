@@ -29,6 +29,8 @@ namespace RistoranteRumble
         public float height = 2.4f;
         [Tooltip("The same above a customer with an order or a station with a dish or a list of ingredients: high enough to leave those free.")]
         public float heightAboveLabel = 5.2f;
+        [Tooltip("How far left of the middle of a box its hint ends, in metres. Beside the box, because above it stands the label of the next one.")]
+        public float besideBox = 0.7f;
         [Tooltip("Where the lower edge of a hint may be by day, in parts of the screen from the lower left corner. Keeps it off the HUD.")]
         public Rect dayArea = new(0.14f, 0.18f, 0.72f, 0.53f);
         [Tooltip("The same at night: above the crosshair and below the reputation.")]

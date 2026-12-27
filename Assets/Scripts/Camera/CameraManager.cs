@@ -42,6 +42,9 @@ namespace RistoranteRumble
             GameEvents.OnPlayerTeamAssigned -= OnPlayerTeamAssigned;
         }
 
+        /// <summary>The camera behind the player, also while the night falls.</summary>
+        public static bool IsNightView(GameState state) => state is GameState.Transition or GameState.NightPhase;
+
         private void OnGameStateChanged(GameState prev, GameState current)
         {
             switch (current)

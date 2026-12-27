@@ -219,6 +219,27 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Escape_IsIgnoredRightAfterAPhaseChangeClosedAWindow()
+        {
+            var escape = typeof(PauseMenuUI).GetMethod("OnEscape", PRIVATE);
+            GameManager.Instance.DebugForceState(GameState.DayPhase);
+            var station = RestaurantRegistry.All[0].CookingStations[0];
+            MoveTo(station.transform.position + Vector3.back);
+            RecipeSelectUI.Instance.Open(station, Player);
+            yield return null;
+            Assert.That(RecipeSelectUI.Instance.IsOpen);
+            GameManager.Instance.DebugForceState(GameState.Transition);
+            Assert.That(!RecipeSelectUI.Instance.IsOpen);
+
+            escape.Invoke(menu, null);
+            Assert.That(!PauseMenuUI.IsOpen, "meant the recipes");
+
+            yield return new WaitForSecondsRealtime(0.6f);
+            escape.Invoke(menu, null);
+            Assert.That(PauseMenuUI.IsOpen, "later");
+        }
+
+        [UnityTest]
         public IEnumerator Leaving_EndsTheSessionAndGivesTheControlsBack()
         {
             menu.Open();
