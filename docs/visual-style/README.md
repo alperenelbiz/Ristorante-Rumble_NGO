@@ -53,6 +53,18 @@ Resimler Unity'de, projenin render ayarlarıyla alındı. Bu resimlerdeki modell
 - Fenerler gölge çizmez.
 - Gündüz kamerasını kapatan pergola ve sarmaşık gündüz gizlenir.
 
+### Oyunun kendisi
+
+Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mesh ve fenerler gölge çizmez. Aynı bilgisayar ve çözünürlük, makine başka işlerle yüklüyken (load 10-14), 200 karenin ortancası:
+
+| Görüntü | Küplerle | Modellerle |
+| --- | --- | --- |
+| Gündüz kamerası | 7,1 ms | 9,6 ms |
+| Gece, oyuncu kamerası | 4,3 ms | 9,3 ms |
+| Gece, restorana bakış | 7,0 ms | 9,2 ms |
+
+Yük arttığında gece 15 ms'ye kadar çıktı. Hedef bilgisayarda ayrıca ölçülmeli.
+
 ## Renkler
 
 | Yer | Renk |

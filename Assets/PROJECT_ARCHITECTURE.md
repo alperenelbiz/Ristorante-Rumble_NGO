@@ -399,9 +399,11 @@ Scenes/
 │   ├── Directional Light        # Yönü, rengi ve şiddeti LightingManager ile değişir (LightingSettings.asset)
 │   ├── Environment
 │   │   ├── Ground
-│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 2 masa, kasa, Terrace (zemin, fener, saksı)
+│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 2 masa, kasa
 │   │   ├── Restaurant_TeamB     # Aynı yapı
-│   │   └── NightArena           # Duvarlar, sokak, siperler (prefab, yerleşimi `NightArenaLayout.asset`)
+│   │   ├── NightArena           # Duvarlar, evler, siperler (prefab, yerleşimi `NightArenaLayout.asset`, modelleri `Assets/Art/Arena`)
+│   │   ├── Terrace_TeamA/B      # Restoranların zemini, fenerleri ve saksıları, çarpışması yok
+│   │   └── Street               # Sokak taşları ve fenerler, çarpışması yok
 │   ├── SpawnPoints
 │   │   ├── TeamA (TeamA_Spawn0-4)   # Kendi restoranının içinde, iki fazda da aynı
 │   │   └── TeamB (TeamB_Spawn0-4)

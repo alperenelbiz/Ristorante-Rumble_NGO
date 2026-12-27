@@ -876,12 +876,13 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 │   │   ├── ServingCounter
 │   │   ├── Table_0, Table_1 (her birinde iki Seat)
 │   │   ├── Vault
-│   │   ├── Terrace (zemin, saksılar, gece yanan 4 fener)
 │   │   └── ⬜ Freezer
 │   ├── Restaurant_TeamB
 │   │   └── (aynı yapı)
 │   ├── ⬜ Shops (ortada, her iki takımın erişebildiği)
-│   └── NightArena (duvarlar, sokak, siperler; `NightArenaLayout.asset`'ten üretilen prefab)
+│   ├── NightArena (duvarlar, sokak, siperler; `NightArenaLayout.asset`'ten üretilen prefab)
+│   ├── Terrace_TeamA, Terrace_TeamB (zemin, saksılar, gece yanan 4 fener)
+│   └── Street (sokak taşı ve fenerler)
 ├── SpawnPoints
 │   ├── TeamA (TeamA_Spawn0-4)
 │   └── TeamB (TeamB_Spawn0-4)
