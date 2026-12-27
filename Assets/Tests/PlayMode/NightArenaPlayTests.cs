@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.TestTools;
 using static RistoranteRumble.Tests.NetworkTestSession;
@@ -31,6 +32,7 @@ namespace RistoranteRumble.Tests
             GameManager.Instance.DebugForceState(GameState.NightPhase);
             yield return new WaitForSeconds(2.5f); // camera blend
 
+            var rig = Object.FindFirstObjectByType<CinemachineThirdPersonFollow>();
             foreach (var spot in new[] { new Vector3(6.5f, 0f, 0f), new Vector3(5.5f, 0f, 0f), new Vector3(16f, 0f, 9.5f), new Vector3(18.65f, 0f, -4.5f), new Vector3(6f, 0f, 3.25f) })
             {
                 MoveTo(spot);
@@ -39,19 +41,22 @@ namespace RistoranteRumble.Tests
                     LookTowards(yaw);
                     yield return new WaitForSeconds(0.7f);
 
+                    // The rig goes from the head over the shoulder to the camera; no part may cross a wall
                     var camera = Camera.main;
-                    Vector3 head = spot + Vector3.up * 1.375f;
-                    AssertSees(head, camera.transform.position, $"camera at {spot}, yaw {yaw}");
+                    Vector3 lens = camera.transform.position;
+                    rig.GetRigPositions(out var head, out _, out var shoulder);
+                    AssertFree(head, shoulder, $"beside the head at {spot}, yaw {yaw}");
+                    AssertFree(shoulder, lens, $"in front of the camera at {spot}, yaw {yaw}");
                     foreach (var corner in new[] { Vector2.zero, Vector2.one, Vector2.up, Vector2.right })
-                        AssertSees(head, camera.ViewportToWorldPoint(new Vector3(corner.x, corner.y, camera.nearClipPlane)), $"view corner at {spot}, yaw {yaw}");
+                        AssertFree(lens, camera.ViewportToWorldPoint(new Vector3(corner.x, corner.y, camera.nearClipPlane)), $"cut open by the view at {spot}, yaw {yaw}");
                 }
             }
         }
 
-        private static void AssertSees(Vector3 from, Vector3 to, string what)
+        private static void AssertFree(Vector3 from, Vector3 to, string what)
         {
             bool blocked = Physics.Linecast(from, to, out var hit, LayerMask.GetMask("Default", "Ground"));
-            Assert.That(blocked, Is.False, blocked ? $"{hit.collider.name} is in front of the {what}" : what);
+            Assert.That(blocked, Is.False, blocked ? $"{hit.collider.name} is {what}" : what);
         }
 
         [UnityTest]
