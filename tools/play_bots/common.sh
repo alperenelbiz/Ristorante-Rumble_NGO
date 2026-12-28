@@ -1,6 +1,6 @@
 # Sourced by all scripts: the settings, and how a checkout becomes a player. Every RR_ name can be set from outside.
 BOTS=${${(%):-%x}:A:h}
-export RR_WORK=${${RR_WORK:-$HOME/Library/Caches/rr-play-bots}:A} # project copies, builds, queue; about 5 GB, outside the repository
+: ${RR_WORK:="$HOME/Library/Caches/rr-play-bots"}; export RR_WORK=${RR_WORK:A} # project copies, builds, queue; about 5 GB, outside the repository
 RR_SLOTS=${${RR_SLOTS:-$RR_WORK}:A}                               # slot1 (and slot2, if you make that folder): the project copies Unity opens
 RR_QUEUE=${${RR_QUEUE:-$RR_WORK/queue}:A}                         # who may run players now
 RR_PORT=${RR_PORT:-17900}                                         # first UDP port, up to 400 above it are used
@@ -20,7 +20,7 @@ find_unity(){ local v=$(awk '/^m_EditorVersion:/{print $2}' $1/ProjectSettings/P
 
 # build_player <checkout> <app> <log> <bot folder>...: Unity never opens the checkout, only a copy, and the bots exist only there.
 # When a function patch_copy is defined, it gets the copy before Unity does.
-build_player(){ local w=$1 app=$2 log=$3 n=0 p x=0 t=$SECONDS f; shift 3; mkdir -p $RR_SLOTS
+build_player(){ local w=$1 app=$2 log=$3 n=0 p x=0 t=$SECONDS f; shift 3; mkdir -p $RR_SLOTS && : >> $RR_SLOTS/slot1.lock || die "cannot write to $RR_SLOTS"
   exec 7>$RR_SLOTS/slot1.lock 8>$RR_SLOTS/slot2.lock; echo "waiting for a project copy"
   while [ $n = 0 ]; do if lockf -t 0 7 2>/dev/null; then n=1; elif [ -d $RR_SLOTS/slot2 ] && lockf -t 0 8 2>/dev/null; then n=2; else sleep 2; fi; done
   p=$RR_SLOTS/slot$n; echo "building in slot$n (the first time Unity imports everything, that takes a while)"
