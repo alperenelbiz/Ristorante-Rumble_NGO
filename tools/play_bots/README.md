@@ -28,7 +28,7 @@ Runs wait for each other, so never more than four players are open. For one matc
 - **Whole match:** `full` (late join, leaving with stolen money, rejoin), `crash` (the same with kill -9 and a bad connection), `again`, `storm` (eight short matches), `economy1` to `economy3` (full length, 20 minutes each)
 - **Someone goes away:** `lastquit`, `lastkill`, `hostquit`, `hostkill`, `hostleaves`, `earlyleave`, `loading`, `loading3`, `countdown`, `countdown3`, `alone` (whoever is alone in a team leaves in the countdown)
 - **Day:** `walls` (tries what must not work), `poor`, `duel` (two buyers, money for one), `carrysmoke`, `carrylag`, `carry1-1` to `carry4-0` (with and without carrying)
-- **Night:** `thief`, `thiefwalk`, `notices`, `fight`, `fightlag` (100 ms ping), `fightlag2` (200 ms)
+- **Night:** `thief`, `thiefwalk`, `notices`, `lastchance`, `lastchance43` and `lastchancered` (pictures of that panel: blue side, 4:3 window, red side), `fight`, `fightlag` (100 ms ping), `fightlag2` (200 ms)
 - **Menus:** `pause`, `pause2`, `settings`
 
 `balance.sh <checkout> <outdir>` plays four days 1v1 and 2v2; `balance.py <outdir>` prints dishes and money per day.

@@ -92,6 +92,11 @@ for e in P["p0"]:
 day, night = S["DayPhaseSettings"], S["PhaseSettings"]
 phases = [e for e in P["p0"] if e["k"] == "phase"]
 note("phases: " + "  ".join(f"{e['w']-T0:.0f}s r{e['round']} {e['state']}" for e in phases))
+size = S.get("LobbySettings", {}).get("maxPacketSize"); pk = {p: e for p, ev in P.items() for e in ev if e["k"] == "packets"}
+if size and pk: # the size the game asks for, and what went over the wire
+    wire = int((re.findall(r"biggest (\d+)", open(f"{D}/proxy.txt").read()) or [0])[-1]) if os.path.exists(f"{D}/proxy.txt") else 0
+    if wire > size or any(e["driver"] == "default" or e["max"] > size or e["version"] != size for e in pk.values()): bug("packet size", f"the game asks for {size}, connections {[(p, e['driver'], e['max'], e['version']) for p, e in pk.items()]}, biggest packet {wire}")
+    note(f"packets of at most {size} bytes asked for; {len(pk)} computers allow a message of {sorted(set(e['max'] for e in pk.values()))} in them; biggest packet seen {wire or 'not measured'}")
 QUIET = ("Transition", "NightPhase", "GameOver")
 want = {"DayPhase": night["dayPhaseDuration"], "NightPhase": night["nightPhaseDuration"], "Transition": night["transitionDuration"], "Starting": night["startCountdown"]}
 for a, b in zip(phases, phases[1:]):

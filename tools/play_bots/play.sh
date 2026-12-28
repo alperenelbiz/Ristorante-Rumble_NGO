@@ -13,7 +13,8 @@
 #   PAUSE=1 PAUSE_OVER=1        every bot opens the pause menu once a phase, and once over the end of a phase
 #   MODE=settings FULLSCREEN=1  no match: changes the settings screen, restarts, crashes, restarts and compares
 #   LATENCY=60 JITTER=10 LOSS=2 one way milliseconds and percent, both directions, for all clients
-#   GFX=1  GFX_FPS=60          player p1 has a window and takes pictures (0 = nobody); GFX_FPS=-1 is what the game does
+#   GFX=1  GFX_FPS=60          player p1 has a window and takes pictures (0 = nobody, p0 = the host, who is always red); GFX_FPS=-1 is what the game does
+#   WIN=1280x720                size of that window
 #   APP=<RRPlay.app>            use this build, MISCHIEF=0.12 how often bots try things that must fail
 #   NOLOCK=1 PORT=17995         only for balance.sh, which takes the turn itself and starts small runs side by side
 #   BUILD_ONLY=1                stop after the build
@@ -21,7 +22,7 @@ source ${0:A:h}/common.sh; [ -n "$2" ] || die "play.sh <checkout> <outdir> [play
 N=4; R=2
 [[ "$1" == <-> ]] && { N=$1; shift }
 [[ "$1" == <-> ]] && { R=$1; shift }
-typeset -A V; V=(SEED 1 DAY 60 NIGHT 30 START 3 TRANS 3 LATE none LEAVE none REJOIN none HOSTLEAVE none MATCHES 1 MAXTIME 0 LATENCY 0 JITTER 0 LOSS 0 GFX 1 GFX_FPS 60 HEADLESS_FPS 60)
+typeset -A V; V=(SEED 1 DAY 60 NIGHT 30 START 3 TRANS 3 LATE none LEAVE none REJOIN none HOSTLEAVE none MATCHES 1 MAXTIME 0 LATENCY 0 JITTER 0 LOSS 0 GFX 1 GFX_FPS 60 HEADLESS_FPS 60 WIN 1280x720)
 for a in "$@"; do V[${a%%=*}]=${a#*=}; done
 (( N > 4 )) && { echo "at most 4 players on this computer"; exit 1 }
 find_unity $W; mkdir -p $O $RR_WORK/builds
@@ -62,7 +63,7 @@ ALL=(); for k in ${(k)V}; do [[ $k = (LATE|LEAVE|REJOIN|HOSTLEAVE|MAXTIME|APP|GF
 [ -f $W/Assets/Data/Settings/MatchSettings.asset ] && [ -z "$V[Set.MatchSettings.maxRounds]" ] && ALL+=(Set.MatchSettings.maxRounds=$R)
 FIRST=$N; [ $V[LATE] = none ] || FIRST=$((N-1))
 ALL+=(OUT=$O ROUNDS=$R Set.PhaseSettings.dayPhaseDuration=$V[DAY] Set.PhaseSettings.nightPhaseDuration=$V[NIGHT] Set.PhaseSettings.startCountdown=$V[START] Set.PhaseSettings.transitionDuration=$V[TRANS] Set.PhaseSettings.minPlayersToStart=${V[MIN]:-$FIRST})
-run(){ local id=$1; shift; local g=(-batchmode -nographics -NSAppSleepDisabled YES); [ $id = p1 ] && [ $V[GFX] = 1 ] && g=(-NSAppSleepDisabled YES -screen-fullscreen 0 -screen-width 1280 -screen-height 720)
+run(){ local id=$1; shift; local g=(-batchmode -nographics -NSAppSleepDisabled YES); [ $id = ${V[GFX]/#%1/p1} ] && g=(-NSAppSleepDisabled YES -screen-fullscreen 0 -screen-width ${V[WIN]%x*} -screen-height ${V[WIN]#*x})
   if [ $g[1] != -batchmode ]; then # in the background, so that the window does not take the keyboard and the pointer from whoever works here
     open -g -n -a $A --args $g -logFile $O/$id.log -play ID=$id "$@" $ALL; local q=; while [ -z "$q" ]; do sleep 0.2; q=$(pgrep -f "^$A/Contents/MacOS/RRPlay.*-logFile $O/$id.log " | head -1); (( ++OPENED > 100 )) && break; done
     PIDS+=($q); echo "$id $q" >> $O/pids.txt; return; fi

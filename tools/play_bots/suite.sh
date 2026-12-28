@@ -28,6 +28,9 @@ r settings 1 1 MODE=settings FULLSCREEN=1
 r duel 4 2 SEED=13 Set.DayPhaseSettings.startingMoney=650 DAY=40 NIGHT=20 DUEL=1 Set.ShopSettings.startingStock=1 Set.ShopSettings.morningStock=1 Set.MatchSettings.returnDelay=5
 r poor 4 1 SEED=14 DAY=60 NIGHT=20 MISCHIEF=0.3 LATENCY=60 JITTER=15 GFX=0 Set.ShopSettings.startingStock=0 Set.ShopSettings.morningStock=1 Set.ShopSettings.packSize=20 Set.MatchSettings.returnDelay=5
 r notices 4 2 SEED=15 DAY=20 NIGHT=60 START=5 LATENCY=50 MISCHIEF=0 Set.NightPhaseSettings.nightlyStealShare=1 Set.NightPhaseSettings.tripStealShare=0.1 Set.MatchSettings.returnDelay=5
+r lastchance 4 4 SEED=16 DAY=40 NIGHT=25 MISCHIEF=0 SHOT_EVERY=5 Set.MatchSettings.reputationToWin=52 Set.MatchSettings.returnDelay=5
+r lastchance43 4 4 SEED=16 DAY=40 NIGHT=25 MISCHIEF=0 SHOT_EVERY=5 WIN=1024x768 Set.MatchSettings.reputationToWin=52 Set.MatchSettings.returnDelay=5
+r lastchancered 4 4 SEED=17 DAY=40 NIGHT=25 MISCHIEF=0 SHOT_EVERY=5 GFX=p0 Set.MatchSettings.reputationToWin=52 Set.MatchSettings.returnDelay=5
 r economy1 4 7 SEED=21 DAY=120 NIGHT=60 START=5 MISCHIEF=0
 r economy2 4 7 SEED=22 DAY=120 NIGHT=60 START=5 MISCHIEF=0 GFX=0
 r economy3 2 7 SEED=23 DAY=120 NIGHT=60 START=5 MISCHIEF=0 GFX=0

@@ -124,7 +124,9 @@ namespace RRPlay
             var nm = NetworkManager.Singleton;
             var transport = nm.GetComponent<UnityTransport>();
             transport.SetConnectionData("127.0.0.1", (ushort)Args.I("PORT", 17900), "127.0.0.1");
-            nm.OnClientConnectedCallback += id => Log.Event("connected", "\"client\":" + id);
+            nm.OnClientConnectedCallback += id => { Log.Event("connected", "\"client\":" + id); Packets(transport); };
+            // RelayManager sets the packet size when the menu starts, but the version that goes with it only with a relay
+            if (R.Get(R.Get(R.Single("RelayManager"), "settings"), "maxPacketSize") is int size) nm.NetworkConfig.ProtocolVersion = (ushort)size;
             nm.OnClientDisconnectCallback += id => Log.Event("disconnected", "\"client\":" + id + ",\"reason\":" + J.Q(nm.DisconnectReason));
 
             Log.Event("start");
@@ -167,6 +169,20 @@ namespace RRPlay
                     }
                 }
                 yield return null;
+            }
+        }
+
+        // What the running connection really sends at most
+        private static void Packets(UnityTransport transport)
+        {
+            ref var driver = ref transport.GetNetworkDriver();
+            for (ulong v = 1; v < 9; v++) for (ulong i = 0; i < 4; i++)
+            {
+                ulong id = (v << 32) | i;
+                var c = Unity.Collections.LowLevel.Unsafe.UnsafeUtility.As<ulong, Unity.Networking.Transport.NetworkConnection>(ref id);
+                if (driver.GetConnectionState(c) != Unity.Networking.Transport.NetworkConnection.State.Connected) continue;
+                Log.Event("packets", $"\"max\":{driver.GetMaxSupportedMessageSize(c)},\"driver\":{J.Q(UnityTransport.s_DriverConstructor?.GetType().Name ?? "default")},\"version\":{NetworkManager.Singleton.NetworkConfig.ProtocolVersion}");
+                return;
             }
         }
 

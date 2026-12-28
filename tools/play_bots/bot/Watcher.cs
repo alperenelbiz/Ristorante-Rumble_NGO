@@ -59,11 +59,13 @@ namespace RRPlay
                     File.WriteAllText(Path.Combine(Session.Out, $"phase-{g.CurrentRound.Value}-{state}"), "");
                     File.WriteAllText(Path.Combine(Session.Out, $"phase-any-{state}"), "");
                 }
-                StartCoroutine(Later(1.2f, $"{g.CurrentRound.Value}-{state}"));
+                StartCoroutine(Later(1.2f, Name(g, state)));
                 nextShot = Time.unscaledTime + 7f;
             }
-            if (Time.unscaledTime >= nextShot) { nextShot = Time.unscaledTime + Args.F("SHOT_EVERY", 9f); Shoot($"{g.CurrentRound.Value}-{state}"); }
+            if (Time.unscaledTime >= nextShot) { nextShot = Time.unscaledTime + Args.F("SHOT_EVERY", 9f); Shoot(Name(g, state)); }
         }
+
+        private static string Name(GameManager g, GameState state) => $"{g.CurrentRound.Value}-{state}" + (R.Int(R.Get(g, "LastChanceTeam"), -1) >= 0 ? "-lastchance" : "");
 
         // The line for the local player, as it is on the screen of this computer
         private void Notices(GameState state)
