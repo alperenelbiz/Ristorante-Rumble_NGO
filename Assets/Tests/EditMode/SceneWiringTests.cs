@@ -108,6 +108,19 @@ namespace RistoranteRumble.Tests
             Assert.That(FindAll<UnityTransport>().Single().DisconnectTimeoutMS, Is.EqualTo(10_000));
         }
 
+        // Otherwise a player still looks at the loading screen when the host has left long ago
+        [Test]
+        public void MainMenu_LastTryToConnectEndsBeforeTheHostGivesUp()
+        {
+            EditorSceneManager.OpenScene(MAIN_MENU);
+            var transport = FindAll<UnityTransport>().Single();
+            float oneTry = transport.MaxConnectAttempts * transport.ConnectTimeoutMS / 1000f
+                + FindAll<NetworkManager>().Single().NetworkConfig.ClientConnectionBufferTimeout;
+
+            Assert.That(AssetDatabase.LoadAssetAtPath<LobbySettingsSO>("Assets/Data/Settings/LobbySettings.asset").connectionTimeLimit + oneTry,
+                Is.LessThan(AssetDatabase.LoadAssetAtPath<PhaseSettingsSO>("Assets/Data/Settings/PhaseSettings.asset").giveUpWaitingAfter));
+        }
+
         [Test]
         public void MainMenu_OpensTheSettingsScreen()
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Unity.Services.Lobbies.Models;
 
 namespace RistoranteRumble
@@ -24,6 +25,7 @@ namespace RistoranteRumble
     {
         public const string RELAY_CODE = "RelayJoinCode"; // lobby
         public const string MATCH = "Match"; // lobby; missing before the second match
+        public const string VERSION = "Version"; // lobby; missing in builds that did not compare it yet
         public const string READY = "ready"; // player
         public const string IN_ROOM = "room"; // player
 
@@ -32,6 +34,17 @@ namespace RistoranteRumble
 
         public static string GetRelayCode(Lobby lobby) =>
             lobby.Data != null && lobby.Data.TryGetValue(RELAY_CODE, out var code) ? code?.Value : null;
+
+        /// <summary>Also the packet size: it limits what a computer can receive too, so both sides need the same.</summary>
+        public static string DescribeVersion(string gameVersion, int maxPacketSize) => $"{gameVersion}/{maxPacketSize}";
+
+        public static bool HasVersion(Lobby lobby, string version) =>
+            lobby.Data != null && lobby.Data.TryGetValue(VERSION, out var host) && host?.Value == version;
+
+        /// <summary>
+        /// An answer that was overtaken by a newer one. The same version is not old: a heartbeat only changes LastUpdated.
+        /// </summary>
+        public static bool IsOutdated(Lobby answer, Lobby current) => answer.Version < current.Version;
 
         /// <summary>False for a member who has not come back from the last match.</summary>
         public static bool IsInRoom(Lobby lobby, Player player) =>
@@ -73,6 +86,10 @@ namespace RistoranteRumble
         /// <summary>A member who did not come back from the last match in time, or null.</summary>
         public string FindMissingPlayer(Lobby lobby, float now, float timeout)
         {
+            // Who left and joins again has the full time
+            foreach (string id in missingSince.Keys.Where(id => lobby.Players.TrueForAll(p => p.Id != id)).ToList())
+                missingSince.Remove(id);
+
             string found = null;
             foreach (Player player in lobby.Players)
             {

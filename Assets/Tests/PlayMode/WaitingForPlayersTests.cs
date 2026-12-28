@@ -111,6 +111,23 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator TeamLeaves_FiveOthersAreSplitThreeToTwo()
+        {
+            settings.minPlayersToStart = 9;
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            foreach (ulong player in new[] { 91ul, 92ul, THIRD, MATE }) Teams.AssignPlayerToTeam(player, TeamManager.TEAM_A);
+            yield return null;
+            Assert.That(Teams.GetTeamCount(TeamManager.TEAM_A), Is.EqualTo(5), "moved without an empty team");
+
+            Teams.RemovePlayer(RIVAL);
+            yield return WaitUntil(() => Teams.GetTeamCount(TeamManager.TEAM_B) > 0, "the move");
+            Assert.That(Teams.GetTeamCount(TeamManager.TEAM_A), Is.EqualTo(3));
+            Assert.That(Teams.GetPlayerTeam(MATE), Is.EqualTo(TeamManager.TEAM_B));
+            Assert.That(Teams.GetPlayerTeam(THIRD), Is.EqualTo(TeamManager.TEAM_B));
+            Assert.That(ShownNotice(), Is.EqualTo("The blue team was empty, so 2 players moved there"));
+        }
+
+        [UnityTest]
         public IEnumerator MovedPlayer_GetsColourPlaceCameraAndNotice()
         {
             settings.minPlayersToStart = 4;

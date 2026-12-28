@@ -17,6 +17,7 @@ namespace RistoranteRumble
         private string menuMessage;
         private bool matchEnded;
         private bool leaving; // this player ended the session, or it can not go on
+        private bool tearingDown;
 
         private void Awake()
         {
@@ -83,7 +84,7 @@ namespace RistoranteRumble
         }
 
         /// <summary>
-        /// Ends the running session. OnSessionStopped does the actual return to the menu.
+        /// Ends the running session, or the preparations for one. OnSessionStopped does the actual return to the menu.
         /// Without a message the menu shows the result of the match, if it is over.
         /// </summary>
         public void ReturnToMenu(string message = null)
@@ -96,6 +97,12 @@ namespace RistoranteRumble
 
             // The clients come back to their menu too, and should read the same
             NetworkManager nm = NetworkManager.Singleton;
+            if (!nm.IsListening && !nm.ShutdownInProgress)
+            {
+                TearDown(false);
+                return;
+            }
+
             if (nm.IsServer && !string.IsNullOrEmpty(message))
                 foreach (ulong clientId in new List<ulong>(nm.ConnectedClientsIds))
                     if (clientId != nm.LocalClientId)
@@ -135,12 +142,21 @@ namespace RistoranteRumble
             if (!wasHost && !string.IsNullOrEmpty(reason) && !reason.StartsWith("[Disconnect Event]"))
                 menuMessage ??= reason;
 
-            StartCoroutine(TearDownSession(!wasHost));
+            TearDown(!wasHost);
+        }
+
+        private void TearDown(bool wasClient)
+        {
+            if (tearingDown) return;
+
+            tearingDown = true;
+            StartCoroutine(TearDownSession(wasClient));
         }
 
         private IEnumerator TearDownSession(bool wasClient)
         {
             yield return null;
+            tearingDown = false;
 
             if (menuMessage == null)
             {

@@ -17,4 +17,5 @@ MonoBehaviour:
   memberReturnTimeout: 20
   hostSilenceTimeout: 45
   connectionTries: 3
+  connectionTimeLimit: 35
   maxPacketSize: 1200
