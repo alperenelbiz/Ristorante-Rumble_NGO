@@ -59,6 +59,27 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator Protected_PlayerBlinks_AndIsVisibleAfterwards()
+        {
+            var body = animator.GetComponentsInChildren<Renderer>(true);
+            var until = (NetworkVariable<double>)typeof(PlayerHealth).GetField("protectedUntil", PRIVATE).GetValue(health);
+            Assert.That(body, Is.Not.Empty);
+
+            until.Value = NetworkManager.Singleton.ServerTime.Time + 60d;
+            for (int i = 0; i < 2; i++)
+            {
+                yield return WaitUntil(() => body.All(r => r.forceRenderingOff), "the blink");
+                yield return WaitUntil(() => body.All(r => !r.forceRenderingOff), "the end of the blink");
+            }
+
+            yield return WaitUntil(() => body.All(r => r.forceRenderingOff), "one more blink");
+            until.Value = 0d;
+            yield return null;
+            yield return null;
+            Assert.That(body.All(r => !r.forceRenderingOff), "stays hidden");
+        }
+
+        [UnityTest]
         public IEnumerator Pistol_IsInTheHandOnlyAtNight_AndPointsWhereThePlayerAims()
         {
             var gun = Part("Pistol");

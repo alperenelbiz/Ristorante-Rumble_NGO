@@ -188,6 +188,7 @@ NETWORK AKIŞI:
 - `PlayerCombat` — hitscan atış, şarjör, doldurma. Nişan ekranın ortasıdır ama mermi oyuncudan çıkar, yani önündeki duvarı geçemez
 - `PlayerHealth` — can, ölüm, kendi tarafında doğma. En yüksek can tek yerde: `MaxHealth`. Ölüm server'da bir kez `GameEvents.PlayerKilled` yayınlar
 - Hareket owner'da olduğu için doğma noktasına owner ışınlar, server oyuncuyu oraya varınca diriltir
+- Doğma koruması: `respawnProtection` (1,5 sn) boyunca `TakeDamage` reddedilir. Server'ın kabul ettiği ilk atış korumayı bitirir
 - Gecikme telafisi: atan, rakibi ekranında nerede gördüğünü yollar. Server bu yeri rakibin kendi tuttuğu konum geçmişinde (`PositionHistory`) arar, bulduğu ana göre isabeti hesaplar. En çok `maxRewind` (0,3 sn) geriye gider; duvarlar bugünkü yerindedir, yeniden doğan oyuncunun geçmişi silinir
 - Atış hızı: `fireIntervalGrace` (0,3 sn) kayıp yüzünden birlikte gelen iki atışı kabul eder, ortalama hız artmaz
 - Görünüş: `PlayerCombatLook` ve `CharacterPistol` her client'ta ağdaki durumdan hesaplar. Klipler `ChefNight.fbx`, silah `Pistol.fbx`

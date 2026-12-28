@@ -462,6 +462,70 @@ namespace RistoranteRumble.Tests
             Assert.That(kills, Is.EqualTo(1));
         }
 
+        private IEnumerator DieAndComeBack(PlayerHealth who, ulong attacker)
+        {
+            Assert.That(who.IsProtected, Is.False, "before the first death");
+            Assert.That(who.TakeDamage(who.MaxHealth, attacker));
+            Assert.That(who.IsProtected, Is.False, "while dead");
+            yield return WaitUntil(() => !who.IsDead, "the respawn");
+        }
+
+        [UnityTest]
+        public IEnumerator Respawn_ProtectsForAMoment()
+        {
+            settings.respawnDelay = 0.2f;
+            settings.respawnProtection = 0.5f;
+            yield return DieAndComeBack(health, RIVAL_ID);
+
+            Assert.That(health.IsProtected);
+            Assert.That(health.TakeDamage(10, RIVAL_ID), Is.False, "hurt right after coming back");
+            Assert.That(health.Health.Value, Is.EqualTo(health.MaxHealth));
+
+            yield return new WaitForSeconds(0.7f);
+            Assert.That(health.IsProtected, Is.False, "for ever");
+            Assert.That(health.TakeDamage(10, RIVAL_ID), "after the protection");
+        }
+
+        [UnityTest]
+        public IEnumerator Respawn_ProtectionEndsWithTheFirstShot()
+        {
+            settings.respawnDelay = 0.2f;
+            settings.respawnProtection = 60f;
+            yield return DieAndComeBack(health, RIVAL_ID);
+            yield return null;
+            Vector3 from = Player.transform.position + CHEST;
+
+            // One the server refuses changes nothing
+            Shoot(from + Vector3.up * 50f, from + Vector3.up * 60f);
+            Assert.That(health.IsProtected, "after a refused shot");
+
+            ShootWhenReady(from, from + Vector3.up * 5f);
+            Assert.That(health.IsProtected, Is.False, "after a shot");
+            Assert.That(health.TakeDamage(10, RIVAL_ID));
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_AtAProtectedRivalIsNoHit()
+        {
+            settings.respawnDelay = 0.2f;
+            settings.respawnProtection = 60f;
+            MoveTo(HERE);
+            var rival = SpawnOther(TeamManager.TEAM_B, THERE);
+            yield return DieAndComeBack(rival, NetworkManager.ServerClientId);
+            int confirmed = 0;
+            shooter.OnHitConfirmed += () => confirmed++;
+
+            ShootWhenReady(HERE + CHEST, rival.transform.position + CHEST);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth));
+            Assert.That(confirmed, Is.Zero, "a hit marker");
+
+            // The same shot counts without the protection
+            rival.EndProtection();
+            ShootWhenReady(HERE + CHEST, rival.transform.position + CHEST);
+            Assert.That(rival.Health.Value, Is.EqualTo(rival.MaxHealth - settings.damage));
+            Assert.That(confirmed, Is.EqualTo(1));
+        }
+
         [UnityTest]
         public IEnumerator NightEnd_BringsTheLivingHomeToo_AndTheNextDeathStillWorks()
         {

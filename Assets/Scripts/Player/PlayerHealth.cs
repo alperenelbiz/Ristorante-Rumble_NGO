@@ -24,6 +24,11 @@ namespace RistoranteRumble
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<double> protectedUntil = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         private readonly NetworkVariable<ulong> killedBy = new(
             ulong.MaxValue,
             NetworkVariableReadPermission.Everyone,
@@ -44,6 +49,9 @@ namespace RistoranteRumble
 
         /// <summary>Seconds until a dead player stands up again, 0 for the living.</summary>
         public float RespawnsIn => IsDead ? Mathf.Max(0f, (float)(respawnsAt.Value - NetworkManager.ServerTime.Time)) : 0f;
+
+        /// <summary>Just came back: nobody can hurt this player for a moment.</summary>
+        public bool IsProtected => IsSpawned && !IsDead && NetworkManager.ServerTime.Time < protectedUntil.Value;
 
         /// <summary>Client id of the last one who killed this player, on every computer.</summary>
         public ulong KilledBy => killedBy.Value;
@@ -111,13 +119,22 @@ namespace RistoranteRumble
             Vector3 way = transform.position - home;
             way.y = 0f;
             if (way.magnitude <= ARRIVED_DISTANCE || now >= respawnsAt.Value + ARRIVAL_TIMEOUT)
+            {
+                protectedUntil.Value = now + settings.respawnProtection;
                 Revive();
+            }
         }
 
-        /// <summary>Server only. False when nothing happened: by day, on a dead player or by a teammate.</summary>
+        /// <summary>Server only: whoever shoots can be shot.</summary>
+        public void EndProtection()
+        {
+            if (IsProtected) protectedUntil.Value = 0d;
+        }
+
+        /// <summary>Server only. False when nothing happened: by day, on a dead player, on one who just came back or by a teammate.</summary>
         public bool TakeDamage(int amount, ulong attackerClientId)
         {
-            if (!IsServer || amount <= 0 || IsDead || !IsNight()) return false;
+            if (!IsServer || amount <= 0 || IsDead || IsProtected || !IsNight()) return false;
             if (IsTeammate(attackerClientId)) return false;
 
             int left = Mathf.Max(0, Health.Value - amount);

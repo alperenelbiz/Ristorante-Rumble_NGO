@@ -9,6 +9,8 @@ namespace RistoranteRumble
         [Min(1)] public int maxHealth = 100;
         [Tooltip("Seconds between dying and standing at the own side again.")]
         [Min(0f)] public float respawnDelay = 4f;
+        [Tooltip("Seconds after that in which nobody can hurt the player. Ends at once when the player shoots. 0 switches it off.")]
+        [Min(0f)] public float respawnProtection = 1.5f;
 
         [Header("Pistol")]
         [Tooltip("Health one hit takes. The defaults need four hits.")]

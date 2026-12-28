@@ -22,12 +22,18 @@ namespace RistoranteRumble
         [Tooltip("The star is this much bigger on a rival")]
         [SerializeField, Min(1f)] private float playerImpactScale = 1.8f;
 
+        [Header("Back from the dead")]
+        [Tooltip("A player nobody can hurt yet blinks this many times a second")]
+        [SerializeField, Min(0.1f)] private float blinksPerSecond = 4f;
+
         // The mesh is the long star of the muzzle, a landing bullet splashes flat
         private const float IMPACT_DEPTH = 0.3f;
 
         private static readonly int DEAD = Animator.StringToHash("Dead");
         private static readonly int HIT = Animator.StringToHash("Hit");
 
+        private Renderer[] body;
+        private bool isHidden;
         private bool isArmed;
         private bool wasReloading;
         private float tracerWidth;
@@ -37,6 +43,7 @@ namespace RistoranteRumble
 
         private void Awake()
         {
+            body = animator.GetComponentsInChildren<Renderer>(true);
             tracerWidth = tracer.widthMultiplier;
             HideShot();
         }
@@ -77,6 +84,17 @@ namespace RistoranteRumble
             wasReloading = reloading;
 
             pistol.Aim(combat.AimPitch);
+
+            SetHidden(health.IsProtected && Mathf.Repeat(Time.time * blinksPerSecond, 1f) > 0.5f);
+        }
+
+        private void SetHidden(bool hidden)
+        {
+            if (hidden == isHidden) return;
+
+            isHidden = hidden;
+            foreach (var part in body)
+                part.forceRenderingOff = hidden;
         }
 
         // After the clips: the muzzle is where this frame shows it
