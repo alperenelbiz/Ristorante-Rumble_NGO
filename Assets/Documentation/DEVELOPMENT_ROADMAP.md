@@ -19,17 +19,26 @@ Oyunun sorusu şu: *Gündüz kazandığın para geceyi, gece çaldığın para e
 
 ## Neredeyiz
 
-**Aşama 1 başlıyor.** Aşama 0'da iki bilgisayarlı deneme eksik.
+**Sıradaki adım birlikte oynamak.** Aşama 1-4'ün kodu ve Aşama 5'in ilk hâli yazıldı, ama hiçbir aşamanın kapısı henüz geçilmedi: kapılar oyunun gerçekten oynanmasını istiyor.
 
 | Aşama | Sonunda elimizde ne olur | Durum |
 | --- | --- | --- |
-| 0. Temel | Lobiden başlayan, test edilen bir proje | 🔶 Son deneme kaldı |
-| 1. Tam gündüz | Para kazandıran bir gündüz | ⬜ Sıradaki |
-| 2. Gece prototipi | "Gece eğlenceli mi?" sorusunun cevabı | ⬜ |
-| 3. Tam round | Gündüz ve gecenin birbirini beslediği bir round | ⬜ |
-| 4. Tam maç | Başı ve sonu olan bir maç, bütün demo özellikleri | ⬜ |
-| 5. Görünüş ve his | Küplerden çıkmış, anlaşılır bir oyun | ⬜ |
-| 6. Demo yayını | Herkesin indirebildiği demo | ⬜ |
+| 0. Temel | Lobiden başlayan, test edilen bir proje | 🎮 Son deneme kaldı |
+| 1. Tam gündüz | Para kazandıran bir gündüz | 🎮 Kod `dev`'de, ayar kaldı |
+| 2. Gece prototipi | "Gece eğlenceli mi?" sorusunun cevabı | 🔶 Kod PR #52'de, cevap oyun testinde |
+| 3. Tam round | Gündüz ve gecenin birbirini beslediği bir round | 🔶 Kod PR #52'de |
+| 4. Tam maç | Başı ve sonu olan bir maç, bütün demo özellikleri | 🔶 Kod PR #52'de, denge kaldı |
+| 5. Görünüş ve his | Küplerden çıkmış, anlaşılır bir oyun | 🔶 İlk hâli PR #52'de |
+| 6. Demo yayını | Herkesin indirebildiği demo | ⬜ Oyun testinden sonra |
+
+| İşlerin durumu | Sayı | İşler |
+| --- | --- | --- |
+| ✅ `dev`'de | 8 | 1.1-1.7, 5.1 |
+| 🔶 PR #52'de, onay bekliyor | 23 | 2.1-2.4, 3.1-3.6, 4.1-4.5, 5.2-5.9 |
+| 🎮 Birlikte oynayınca biter | 4 | 0.1, 1.8, 2.5, 4.6 |
+| ⬜ Başlamadı | 5 | 6.1-6.5 |
+
+**Kapıların istisnası:** Oyun testine vakit bulunamadığı için sonraki aşamaların işleri kapılar beklenmeden yazıldı. Kapılar geçerliliğini koruyor. Oyun testinde çalışmayan bir parça çıkarsa, üstüne kurulan işlerden önce o düzeltilir.
 
 ## Çalışma kuralları
 
