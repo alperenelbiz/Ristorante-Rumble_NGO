@@ -19,6 +19,7 @@ MonoBehaviour:
   minLookSensitivity: 0.2
   maxLookSensitivity: 3
   vSync: 1
+  backgroundFrameRate: 60
   qualities:
   - name: Low
     pipeline: {fileID: 11400000, guid: 6f5b82ff6d96042cbb688e95ed29d3f0, type: 2}

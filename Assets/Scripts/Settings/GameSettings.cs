@@ -34,6 +34,8 @@ namespace RistoranteRumble
             quality = PlayerPrefs.GetInt(prefix + nameof(Quality), options.quality);
             hintsDone = PlayerPrefs.GetInt(prefix + HINTS, 0);
 
+            Application.focusChanged -= OnFocusChanged;
+            Application.focusChanged += OnFocusChanged;
             ApplyVSync();
             ApplyQuality();
             if (PlayerPrefs.HasKey(prefix + WIDTH))
@@ -88,9 +90,15 @@ namespace RistoranteRumble
             ApplyScreen(width, height, fullScreen);
         }
 
+        private static void OnFocusChanged(bool inFront) => ApplyVSync();
+
+        // With VSync every frame counts as one refresh of the screen. macOS draws a hidden window only about 20 times
+        // a second, so all clocks of a hidden host ran at a third of the real speed, and with them the match of everyone.
         private static void ApplyVSync()
         {
-            if (!Application.isEditor) QualitySettings.vSyncCount = vSync ? 1 : 0;
+            if (Application.isEditor) return;
+            QualitySettings.vSyncCount = vSync && Application.isFocused ? 1 : 0;
+            Application.targetFrameRate = Application.isFocused ? -1 : Options.backgroundFrameRate;
         }
 
         private static void ApplyQuality()
