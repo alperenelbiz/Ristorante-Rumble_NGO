@@ -41,16 +41,8 @@ fi
 [ -n "$V[BUILD_ONLY]" ] && { echo $V[APP]; exit 0 }
 
 # ---- today's robots into a copy of the build
-A=$O/RRPlay.app; cp -Rc $V[APP] $A || exit 1; M=$A/Contents/Resources/Data/Managed
-src=($BOTS/bot/*.cs); for f in $BOTS/systems/*.cs(N); do grep -rqE "class $(basename $f .cs)\b" $W/Assets/Scripts && src+=($f); done
-cat > $O/bot.rsp <<X
--target:library -nologo -nostdlib -noconfig -langversion:latest -nowarn:0618,0649,1701,1702 -out:$M/RR.Play.dll
-$(for d in $M/*.dll; do [ $(basename $d) = RR.Play.dll ] || echo "-r:\"$d\""; done)
-$(for f in $src; do echo "\"$f\""; done)
-X
-$DOTNET $CSC @$O/bot.rsp | grep -E 'error' | sort -u | head -30
-[ $pipestatus[1] = 0 ] || exit 1
-codesign -s - -f --deep $A 2>/dev/null
+A=$O/RRPlay.app; cp -Rc $V[APP] $A || exit 1
+put_bots $W $A $O/bot.rsp || exit 1
 
 # ---- play
 [ -n "$V[NOLOCK]" ] || { source $BOTS/ticket.sh; take_turn $O }; mkdir -p $O; PORT=${V[PORT]:-$((RR_PORT + RANDOM % 90))}; typeset -a PIDS

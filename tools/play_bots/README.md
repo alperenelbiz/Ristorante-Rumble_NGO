@@ -33,6 +33,10 @@ Runs wait for each other, so never more than four players are open. For one matc
 
 `balance.sh <checkout> <outdir>` plays four days 1v1 and 2v2; `balance.py <outdir>` prints dishes and money per day.
 
+## Play against the robots yourself
+
+`solo.sh <checkout> <folder>` makes a folder with the game and `start.sh`. `start.sh` opens a window with real keyboard, mouse and sound, you are red, and one robot is blue; `start.sh 4` gives you a robot as teammate against two. It skips the lobby, so it tests the match and not the way into it. The folder works without the checkout and without Unity.
+
 ## Read a result
 
 `<outdir>/<scenario>/result.txt` starts with the number of findings. A line with `BUG?` needs a look, it is not proof: the bots and the checker make mistakes too. The notes below it hold the numbers of the match. Next to it are the pictures of the window (`*.png`), what each player saw (`p0.jsonl` is the host) and the Unity logs. `config.txt` names the commit that was built.

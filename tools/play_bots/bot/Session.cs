@@ -42,6 +42,8 @@ namespace RRPlay
         public static int Rounds => Args.I("ROUNDS", 2);
         public static bool Graphics => SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
         public static bool Ending;
+        /// <summary>HUMAN=1: a person plays in this window with the real keyboard, mouse and sound.</summary>
+        public static bool Human => Args.I("HUMAN") == 1;
 
         private Boot boot;
         public static int Match = 1;
@@ -53,8 +55,8 @@ namespace RRPlay
             boot = from;
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             Application.runInBackground = true;
-            Application.targetFrameRate = Graphics ? Args.I("GFX_FPS", -1) : Args.I("HEADLESS_FPS", 60);
-            AudioListener.volume = 0f;
+            if (!Human) Application.targetFrameRate = Graphics ? Args.I("GFX_FPS", -1) : Args.I("HEADLESS_FPS", 60);
+            if (!Human) AudioListener.volume = 0f;
             UnityEngine.Random.InitState(Args.I("SEED", 1) * 1000 + Id.Sum(c => (int)c));
             Settings();
             // Awake has run, Start not yet: nothing may sign in to Unity's servers. The rest of the menu stays real.
@@ -62,9 +64,9 @@ namespace RRPlay
             {
                 foreach (var lobby in FindObjectsByType<LobbyManager>(FindObjectsInactive.Include)) lobby.enabled = false;
             };
-            gameObject.AddComponent<Keys>();
+            if (!Human) gameObject.AddComponent<Keys>();
             gameObject.AddComponent<Watcher>();
-            bot = gameObject.AddComponent<Bot>();
+            if (!Human) bot = gameObject.AddComponent<Bot>();
             StartCoroutine(Args.S("MODE") == "settings" ? new SettingsRun().Go() : Run());
         }
 
@@ -145,7 +147,9 @@ namespace RRPlay
                 yield return null;
             }
             Log.Event("playing", "\"client\":" + nm.LocalClientId + ",\"state\":" + J.Q(GameManager.Instance.CurrentState.Value.ToString()));
-            StartCoroutine(bot.Play());
+            if (!Human) StartCoroutine(bot.Play());
+            else Log.Event("human", "\"volume\":" + J.F(AudioListener.volume) + ",\"keyboard\":" + J.B(UnityEngine.InputSystem.Keyboard.current?.enabled == true)
+                + ",\"mouse\":" + J.B(UnityEngine.InputSystem.Mouse.current?.enabled == true) + ",\"controls\":" + J.B(UnityEngine.InputSystem.InputSystem.actions.FindActionMap("Player").enabled));
 
             float over = 0f;
             while (!ended)

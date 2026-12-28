@@ -39,7 +39,7 @@ namespace RRPlay
         private static void Order(string what, int team, OrderData o) => Log.Event("order",
             $"\"what\":\"{what}\",\"team\":{team},\"customer\":{o.CustomerId},\"recipe\":{o.RecipeIndex},\"price\":{RecipeDatabase.Instance.GetRecipe(o.RecipeIndex).sellPrice},\"gain\":{J.F(RecipeDatabase.Instance.GetRecipe(o.RecipeIndex).reputationGain)},\"left\":{J.F(o.SecondsLeft(NetworkManager.Singleton.ServerTime.Time))}");
 
-        public void Shoot(string name) { if (Session.Graphics) shotQueue.Add(name); }
+        public void Shoot(string name) { if (Session.Graphics && (!Session.Human || Args.I("SHOTS") == 1)) shotQueue.Add(name); }
 
         private void Update()
         {
@@ -87,7 +87,7 @@ namespace RRPlay
 
         private void LateUpdate()
         {
-            AudioListener.volume = 0f; // after AudioManager: nobody wants to hear four robots
+            if (!Session.Human) AudioListener.volume = 0f; // after AudioManager: nobody wants to hear four robots
             if (shotQueue.Count > 0)
             {
                 ScreenCapture.CaptureScreenshot(Path.Combine(Session.Out, $"{shot++:00}-{shotQueue[0]}.png"));

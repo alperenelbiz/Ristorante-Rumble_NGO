@@ -32,3 +32,15 @@ build_player(){ local w=$1 app=$2 log=$3 n=0 p x=0 t=$SECONDS f; shift 3; mkdir 
   grep '^OUT ' $log; echo "build exit $x after $((SECONDS-t)) s"
   [ $x = 0 ] || grep -hE 'error CS|Shader error|Error building|Exception:' $log | sort -u | cut -c1-300 | head -20
   return $x }
+
+# put_bots <checkout> <app> <rsp file>: compiles today's robots into a copy of a build
+put_bots(){ local w=$1 a=$2 rsp=$3 M=$2/Contents/Resources/Data/Managed f d src
+src=($BOTS/bot/*.cs); for f in $BOTS/systems/*.cs(N); do grep -rqE "class $(basename $f .cs)\b" $w/Assets/Scripts && src+=($f); done
+cat > $rsp <<X
+-target:library -nologo -nostdlib -noconfig -langversion:latest -nowarn:0618,0649,1701,1702 -out:$M/RR.Play.dll
+$(for d in $M/*.dll; do [ $(basename $d) = RR.Play.dll ] || echo "-r:\"$d\""; done)
+$(for f in $src; do echo "\"$f\""; done)
+X
+$DOTNET $CSC @$rsp | grep -E 'error' | sort -u | head -30
+[ $pipestatus[1] = 0 ] || return 1
+codesign -s - -f --deep $a 2>/dev/null }
