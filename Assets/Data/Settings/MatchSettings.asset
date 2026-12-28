@@ -19,4 +19,5 @@ MonoBehaviour:
   lastChanceEndsBelow: 65
   maxRounds: 7
   emptyTeamTimeout: 20
+  restartWithin: 15
   returnDelay: 10
