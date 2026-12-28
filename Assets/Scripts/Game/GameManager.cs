@@ -184,7 +184,7 @@ namespace RistoranteRumble
             }
         }
 
-        // Only while waiting: a leave in the countdown stops it first, and later nobody changes sides any more
+        // Only while waiting: a leave in the countdown or right after it goes back to that, and later nobody changes sides
         private void FillEmptyTeam(int team)
         {
             int other = TeamManager.OtherTeam(team);
@@ -227,11 +227,7 @@ namespace RistoranteRumble
         {
             if (!CanStartWith(settings.minPlayersToStart))
             {
-                CurrentState.Value = GameState.WaitingForPlayers;
-                localTimer = 0f;
-                PhaseTimer.Value = 0f;
-                GameEvents.PhaseTimerUpdated(0f);
-                Debug.Log("[GameManager] Not enough players left, countdown cancelled");
+                WaitForPlayersAgain();
                 return;
             }
 
@@ -241,6 +237,16 @@ namespace RistoranteRumble
 
             if (localTimer <= 0f)
                 StartDayPhase();
+        }
+
+        private void WaitForPlayersAgain()
+        {
+            CleanUpPhase();
+            CurrentState.Value = GameState.WaitingForPlayers;
+            localTimer = 0f;
+            PhaseTimer.Value = 0f;
+            GameEvents.PhaseTimerUpdated(0f);
+            Debug.Log("[GameManager] Not enough players left, waiting again");
         }
 
         private void StartDayPhase()
@@ -371,6 +377,11 @@ namespace RistoranteRumble
             int behind = NO_TEAM;
             if (teamA >= matchSettings.reputationToWin) behind = TeamManager.TEAM_B;
             else if (teamB >= matchSettings.reputationToWin) behind = TeamManager.TEAM_A;
+            else if (LastChanceTeam.Value != NO_TEAM)
+            {
+                int leader = LastChanceTeam.Value == TeamManager.TEAM_A ? teamB : teamA;
+                if (leader >= matchSettings.ReputationToStayAhead) return;
+            }
             if (behind == LastChanceTeam.Value) return;
 
             LastChanceTeam.Value = behind;
@@ -388,10 +399,23 @@ namespace RistoranteRumble
                 else if (TeamManager.Instance.IsAbandoned(TeamManager.TEAM_B)) empty = TeamManager.TEAM_B;
             }
 
+            if (empty != NO_TEAM && HasJustBegun() && GetLoadedPlayerCount() >= settings.minPlayersToStart)
+            {
+                WaitForPlayersAgain();
+                return;
+            }
+
             emptyTeamTime = empty == NO_TEAM ? 0f : emptyTeamTime + Time.deltaTime;
             if (empty != NO_TEAM && emptyTeamTime >= matchSettings.emptyTeamTimeout)
                 EndMatch(TeamManager.OtherTeam(empty));
         }
+
+        private bool HasJustBegun() =>
+            CurrentState.Value == GameState.DayPhase
+            && CurrentRound.Value == 1
+            && settings.dayPhaseDuration - localTimer < matchSettings.restartWithin
+            && EconomyManager.Instance.GetEarnedByDay(TeamManager.TEAM_A) == 0
+            && EconomyManager.Instance.GetEarnedByDay(TeamManager.TEAM_B) == 0;
 
         private void TickGameOver()
         {

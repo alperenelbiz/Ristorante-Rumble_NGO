@@ -919,10 +919,12 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 - Oyun kapanırken önce lobiden çıkılır (en fazla 2 saniye beklenir). Çöken oyuncu lobide üye olarak kalır, aynı kodla geri girebilir.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
 - Geri sayımda oyuncu sayısı 2'nin altına düşerse veya bir takımda kimse kalmazsa sayım iptal olur, beklemeye dönülür.
+- Geri sayımda çöken oyuncu ancak yaklaşık 10 saniye sonra fark edilir. Bu yüzden ilk günün ilk **15 saniyesinde** (`restartWithin`) bir takım boşalırsa, hiç servis yapılmadıysa ve en az `minPlayersToStart` oyuncu kaldıysa gündüz temizlenir ve beklemeye dönülür. Daha az oyuncu kaldıysa gündüz sürer ve `emptyTeamTimeout` sonunda kalan takım kazanır.
 - Beklerken bir takım boşsa ve diğerinde en az iki kişi varsa sunucu son katılanları boş takıma geçirir (fark en fazla bir kişi kalır), herkese bildirir ve sayım yeniden başlar.
 - İlk günden önce oyuncu yetmiyorsa ve **60 saniye** (`giveUpWaitingAfter`) kimse gelmezse host oturumu kapatır. Herkes menüde nedenini okur.
 - Maç normal bitince herkes aynı lobi odasına döner: host kilidi açar, eski relay kodunu siler ve lobideki maç numarasını artırır. "Hazır" işareti maç numarasını taşır, yani eski maçtan kalan işaret sayılmaz.
 - Maçtan **20 saniyede** (`memberReturnTimeout`) dönmeyen üyeyi host odadan çıkarır. Host en az bir sinyal verdikten sonra **45 saniye** (`hostSilenceTimeout`) susarsa oda kapanır, oyuncular nedenini okur. Host'un 15 saniyede bir gönderdiği sinyal gerçek zamanla sayılır, yani penceresi gizliyken de zamanında gider.
+- Oyun penceresi önde değilken VSync kapanır ve kare hızı en fazla 60 olur (`GameOptions.asset`, `backgroundFrameRate`). VSync açık kalsaydı gizli bir Mac penceresinde bütün saatler, yani host'ta herkesin maçı, gerçek hızın üçte birine düşerdi.
 - Host kaybı, başlayamayan maç ve menüden çıkış ana menüye götürür ve lobiden çıkarır.
 - Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
 - Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.

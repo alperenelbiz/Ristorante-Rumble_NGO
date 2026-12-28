@@ -30,6 +30,8 @@ namespace RistoranteRumble
 
         [Header("Display")]
         public bool vSync = true;
+        [Tooltip("Frames per second while another window is in front. VSync is off then, because it slows the whole match down on a hidden Mac window.")]
+        [Min(30)] public int backgroundFrameRate = 60;
         [Tooltip("From fast to beautiful.")]
         public QualityPreset[] qualities;
         [Tooltip("Position in the list above, starting at 0.")]

@@ -154,17 +154,80 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
-        public IEnumerator TeamLeavesAfterTheFirstDayBegan_NobodyMoves([Values(GameState.DayPhase, GameState.NightPhase)] GameState phase)
+        public IEnumerator TeamLeavesInTheFirstSecondsOfTheMatch_TheOthersAreSplitAndItStartsAgain()
+        {
+            StartDayWithARival();
+            Player.GetComponent<PlayerInteraction>().CarriedItem.Value = new CarriedItemData { ItemType = CarriedItemType.Dish, ItemIndex = 0 };
+            int money = EconomyManager.Instance.GetMoney(TeamManager.TEAM_A);
+            var station = Object.FindObjectsByType<CookingStation>(FindObjectsSortMode.None).First(s => s.TeamId == TeamManager.TEAM_A);
+            Assert.That(Enumerable.Range(0, RecipeDatabase.Instance.RecipeCount).Any(station.StartCooking));
+
+            Teams.RemovePlayer(RIVAL);
+            yield return WaitUntil(() => State == GameState.Starting, "the new countdown");
+            Assert.That(Teams.GetPlayerTeam(MATE), Is.EqualTo(TeamManager.TEAM_B));
+            Assert.That(station.IsIdle, "the station still cooks");
+            Assert.That(Player.GetComponent<PlayerInteraction>().CarriedItem.Value.IsEmpty, "the hands");
+
+            settings.dayPhaseDuration = 500f;
+            Timer.SetValue(GameManager.Instance, 0f);
+            yield return WaitUntil(() => State == GameState.DayPhase, "the day");
+            Assert.That(GameManager.Instance.CurrentRound.Value, Is.EqualTo(1));
+            Assert.That((float)Timer.GetValue(GameManager.Instance), Is.GreaterThan(400f), "the day is not a full one");
+            Assert.That(EconomyManager.Instance.GetMoney(TeamManager.TEAM_A), Is.EqualTo(money));
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyRivalLeavesInTheFirstSecondsOfTheMatch_TheOtherPlayerWins()
         {
             Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
-            Teams.AssignPlayerToTeam(MATE, TeamManager.TEAM_A);
-            GameManager.Instance.DebugForceState(phase);
+            GameManager.Instance.DebugForceState(GameState.DayPhase);
+
+            Teams.RemovePlayer(RIVAL);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.That(State, Is.EqualTo(GameState.DayPhase));
+
+            typeof(GameManager).GetField("emptyTeamTime", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(GameManager.Instance, Match.emptyTeamTimeout);
+            yield return WaitUntil(() => State == GameState.GameOver, "the end of the match");
+            Assert.That(GameManager.Instance.Winner.Value, Is.EqualTo(TeamManager.TEAM_A));
+        }
+
+        [UnityTest]
+        public IEnumerator TeamLeavesAfterTheMatchReallyBegan_NobodyMoves(
+            [Values("later that day", "after an order", "in the second round", "at night")] string moment)
+        {
+            StartDayWithARival();
+            if (moment == "later that day")
+                Timer.SetValue(GameManager.Instance, settings.dayPhaseDuration - Match.restartWithin - 0.1f);
+            if (moment == "in the second round")
+                GameManager.Instance.DebugForceState(GameState.RoundEnd);
+            settings.nightPhaseDuration = settings.dayPhaseDuration;
+            if (moment == "at night")
+                GameManager.Instance.DebugForceState(GameState.NightPhase);
+            if (moment == "after an order")
+            {
+                var blue = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_B);
+                Assert.That(blue.TryCreateOrder(1_000_000, 0, 100f));
+                Assert.That(blue.TryCompleteOrder(1_000_000, 0));
+            }
+            var phase = State;
 
             Teams.RemovePlayer(RIVAL);
             for (int i = 0; i < 5; i++) yield return null;
 
             Assert.That(Teams.GetPlayerTeam(MATE), Is.EqualTo(TeamManager.TEAM_A));
             Assert.That(State, Is.EqualTo(phase));
+        }
+
+        private static readonly FieldInfo Timer = typeof(GameManager).GetField("localTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        private static MatchSettingsSO Match => AssetDatabase.LoadAssetAtPath<MatchSettingsSO>("Assets/Data/Settings/MatchSettings.asset");
+
+        private static void StartDayWithARival()
+        {
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            Teams.AssignPlayerToTeam(MATE, TeamManager.TEAM_A);
+            GameManager.Instance.DebugForceState(GameState.DayPhase);
         }
 
         private static Material OutfitOf(NetworkObject player) =>
