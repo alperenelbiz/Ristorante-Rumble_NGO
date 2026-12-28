@@ -16,6 +16,7 @@ MonoBehaviour:
   killGain: 1
   deathPenalty: 1
   reputationToWin: 70
+  lastChanceEndsBelow: 65
   maxRounds: 7
   emptyTeamTimeout: 20
   returnDelay: 10

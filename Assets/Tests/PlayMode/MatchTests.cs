@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using Unity.Netcode;
 using UnityEngine;
@@ -43,7 +44,7 @@ namespace RistoranteRumble.Tests
         {
             ServeUntil(A, match.reputationToWin);
             yield return EndRound();
-            Serve(B);
+            while (Reputation(A) >= match.lastChanceEndsBelow) Serve(B);
             Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(GameManager.NO_TEAM), "the rival is back");
 
             yield return EndRound();
@@ -54,6 +55,47 @@ namespace RistoranteRumble.Tests
             Assert.That(State, Is.EqualTo(GameState.DayPhase), "the second last chance was shorter");
             yield return EndRound();
             AssertEnded(A, 4);
+        }
+
+        [UnityTest]
+        public IEnumerator LastChance_ReputationHovers_StartsOnceAndKeepsItsEnd([Values(A, B)] int leader)
+        {
+            var changes = new List<int>();
+            Game.LastChanceTeam.OnValueChanged += (_, team) => changes.Add(team);
+
+            SetReputation(leader, 70);
+            foreach (int reputation in new[] { 66, 71, 69, 70, 66 }) SetReputation(leader, reputation);
+            yield return EndRound();
+            foreach (int reputation in new[] { 71, 66, 70, 65 }) SetReputation(leader, reputation);
+
+            Assert.That(changes, Is.EqualTo(new[] { TeamManager.OtherTeam(leader) }));
+            Assert.That(Game.LastChanceRound.Value, Is.EqualTo(2));
+            yield return EndRound();
+            AssertEnded(leader, 2);
+        }
+
+        [UnityTest]
+        public IEnumerator LastChance_EndsBelowTheSettingAndNeverAboveTheWinLevel()
+        {
+            SetReputation(A, 69);
+            Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(GameManager.NO_TEAM), "started too early");
+            SetReputation(A, 70);
+            SetReputation(A, 65);
+            Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(B), "ended too early");
+            SetReputation(A, 64);
+            Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(GameManager.NO_TEAM));
+
+            match.lastChanceEndsBelow = 90;
+            SetReputation(A, 70);
+            SetReputation(A, 71);
+            Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(B), "a level above the win level");
+            SetReputation(A, 69);
+            Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(GameManager.NO_TEAM));
+
+            SetReputation(A, 70);
+            SetReputation(A, 30);
+            Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(A), "the other team took the lead");
+            yield break;
         }
 
         [UnityTest]

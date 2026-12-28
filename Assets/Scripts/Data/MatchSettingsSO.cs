@@ -14,8 +14,10 @@ namespace RistoranteRumble
         [Min(0)] public int deathPenalty = 1;
 
         [Header("Winning")]
-        [Tooltip("A team with this many points wins, unless the rival gets it below this before the end of the next round.")]
+        [Tooltip("At this many points the last chance of the rival starts: the rest of the round and the whole next one. Then the match ends.")]
         [Range(51, 100)] public int reputationToWin = 70;
+        [Tooltip("The last chance ends when the leading team falls below this many points. Lower than the points above, so that a team going up and down around them does not start it again and again. Never counts as more than them.")]
+        [Range(51, 100)] public int lastChanceEndsBelow = 65;
         [Tooltip("The match ends after this many rounds. More reputation wins, then more money. A round takes about 3 minutes.")]
         [Min(1)] public int maxRounds = 7;
 
@@ -24,5 +26,8 @@ namespace RistoranteRumble
         [Min(0f)] public float emptyTeamTimeout = 20f;
         [Tooltip("Seconds between the end of the match and the return to the lobby room.")]
         [Min(1f)] public float returnDelay = 10f;
+
+        /// <summary>What a team needs to keep the last chance of its rival running.</summary>
+        public int ReputationToStayAhead => Mathf.Min(lastChanceEndsBelow, reputationToWin);
     }
 }

@@ -88,7 +88,7 @@ namespace RistoranteRumble
             lastChanceTeam = lastChance;
             lastChanceRound = lastRound;
             ShowReputation();
-            reputation.ShowLastChance(lastChance, settings.reputationToWin, lastChanceRound, team);
+            reputation.ShowLastChance(lastChance, settings.ReputationToStayAhead, lastChanceRound, team);
         }
 
         private void ShowReputation()

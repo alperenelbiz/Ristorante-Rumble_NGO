@@ -371,6 +371,11 @@ namespace RistoranteRumble
             int behind = NO_TEAM;
             if (teamA >= matchSettings.reputationToWin) behind = TeamManager.TEAM_B;
             else if (teamB >= matchSettings.reputationToWin) behind = TeamManager.TEAM_A;
+            else if (LastChanceTeam.Value != NO_TEAM)
+            {
+                int leader = LastChanceTeam.Value == TeamManager.TEAM_A ? teamB : teamA;
+                if (leader >= matchSettings.ReputationToStayAhead) return;
+            }
             if (behind == LastChanceTeam.Value) return;
 
             LastChanceTeam.Value = behind;

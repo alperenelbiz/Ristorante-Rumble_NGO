@@ -90,6 +90,13 @@ namespace RistoranteRumble.Tests
             Assert.That(RestaurantRegistry.GetByTeamId(team).TryCompleteOrder(order.CustomerId, order.RecipeIndex));
         }
 
+        protected static void SetReputation(int team, int reputation)
+        {
+            var teamA = (NetworkVariable<int>)typeof(ReputationManager)
+                .GetField("teamAReputation", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(ReputationManager.Instance);
+            teamA.Value = team == A ? reputation : 100 - reputation;
+        }
+
         protected void ServeUntil(int team, int reputation)
         {
             while (Reputation(team) < reputation) Serve(team);

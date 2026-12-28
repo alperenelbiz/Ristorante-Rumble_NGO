@@ -37,7 +37,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 - Başlangıç: Her takım **%50 itibar** ile başlar
 - Hedef: İtibar oranını **%70-%30** seviyesine getirmek
 - Bir takım %70'e ulaşınca rakibin son şansı başlar: o round'un kalanı ve bir sonraki round'un tamamı
-- Rakip bu sürede %70'in altına çekerse son şans iptal olur, çekemezse maç biter
+- Rakip bu sürede onu %65'in altına çekerse son şans iptal olur, çekemezse maç biter. %65-%70 arasında gidip gelmek son şansı bitirmez, süresini de değiştirmez
 - 7 round sonunda maç her durumda biter: önce itibar, eşitse para, o da eşitse berabere
 - Bir takımdaki herkes çıkarsa 20 saniye sonra diğer takım kazanır
 - Maçtan 10 saniye sonra herkes aynı lobi odasına döner, yeni maç aynı odadan başlar. Maçtan erken çıkan ana menüye döner
