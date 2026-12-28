@@ -86,6 +86,7 @@ namespace RistoranteRumble.Tests
             Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(GameManager.NO_TEAM));
 
             match.lastChanceEndsBelow = 90;
+            Assert.That(match.ReputationToStayAhead, Is.EqualTo(70), "what the HUD names");
             SetReputation(A, 70);
             SetReputation(A, 71);
             Assert.That(Game.LastChanceTeam.Value, Is.EqualTo(B), "a level above the win level");

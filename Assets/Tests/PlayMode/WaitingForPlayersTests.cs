@@ -185,6 +185,7 @@ namespace RistoranteRumble.Tests
                 Timer.SetValue(GameManager.Instance, settings.dayPhaseDuration - Match.restartWithin - 0.1f);
             if (moment == "in the second round")
                 GameManager.Instance.DebugForceState(GameState.RoundEnd);
+            settings.nightPhaseDuration = settings.dayPhaseDuration;
             if (moment == "at night")
                 GameManager.Instance.DebugForceState(GameState.NightPhase);
             if (moment == "after an order")
