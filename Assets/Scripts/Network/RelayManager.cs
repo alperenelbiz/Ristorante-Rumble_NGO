@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport.Relay;
 using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
 using UnityEngine;
@@ -12,12 +13,15 @@ namespace RistoranteRumble
     {
         public static RelayManager Instance { get; private set; }
 
+        [SerializeField] private LobbySettingsSO settings;
+
         private void Awake()
         {
             if (Instance == null)
             {
                 Instance = this;
                 DontDestroyOnLoad(gameObject);
+                UnityTransport.s_DriverConstructor = new PacketSizeLimit(settings.maxPacketSize);
             }
             else
             {
@@ -34,8 +38,7 @@ namespace RistoranteRumble
                 Allocation allocation = await RelayService.Instance.CreateAllocationAsync(maxConnections);
                 string joinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
             
-                UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-                transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "dtls"));
+                UseRelay(AllocationUtils.ToRelayServerData(allocation, "dtls"));
             
                 Debug.Log("[RelayManager] Relay created");
             
@@ -48,7 +51,8 @@ namespace RistoranteRumble
             }
         }
 
-        public async Task<bool> JoinRelay(string joinCode)
+        /// <param name="isWanted">Asked after the answer: the player may have cancelled, or be in another session already.</param>
+        public async Task<bool> JoinRelay(string joinCode, Func<bool> isWanted)
         {
             try
             {
@@ -56,8 +60,9 @@ namespace RistoranteRumble
             
                 JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(joinCode);
             
-                UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-                transport.SetRelayServerData(AllocationUtils.ToRelayServerData(joinAllocation, "dtls"));
+                if (!isWanted()) return false;
+
+                UseRelay(AllocationUtils.ToRelayServerData(joinAllocation, "dtls"));
             
                 Debug.Log("[RelayManager] Successfully joined relay!");
             
@@ -68,6 +73,13 @@ namespace RistoranteRumble
                 Debug.LogError($"[RelayManager] Join relay failed: {e.Message}");
                 return false;
             }
+        }
+
+        private void UseRelay(RelayServerData server)
+        {
+            NetworkManager.Singleton.GetComponent<UnityTransport>().SetRelayServerData(server);
+            // The host refuses another number at once. With different packet sizes the join would never end.
+            NetworkManager.Singleton.NetworkConfig.ProtocolVersion = (ushort)settings.maxPacketSize;
         }
     }
 }

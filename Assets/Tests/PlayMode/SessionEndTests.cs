@@ -90,6 +90,46 @@ namespace RistoranteRumble.Tests
 
             yield return AssertMenuSays("The match did not start.");
         }
+
+        [UnityTest]
+        public IEnumerator OnlyAnEndedMatch_ReturnsToTheRoom_UnlessThePlayerLeaves()
+        {
+            Assert.That(controller.WillReturnToRoom, Is.False, "in the match");
+            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            Assert.That(controller.WillReturnToRoom, "after the match");
+
+            bool? toRoom = null;
+            client.OnClientStopped += _ => toRoom = controller.WillReturnToRoom;
+            host.Shutdown();
+            yield return AssertMenuSays("The match is over. The red team won.");
+            Assert.That(toRoom, Is.True, "when the host closed the session");
+            Assert.That(controller.WillReturnToRoom, Is.False, "kept for the next match");
+        }
+
+        // Cancel, while the relay code is still being looked up
+        [UnityTest]
+        public IEnumerator LeavingBeforeTheSessionStarted_GoesToTheMainMenuToo()
+        {
+            var idle = CreateManager("Idle");
+            idle.SetSingleton();
+            controller.ReturnToMenu();
+            controller.ReturnToMenu();
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == MENU, "the menu");
+
+            Assert.That(idle == null, "the old NetworkManager is still there");
+            Assert.That(controller.TakeMenuMessage(), Is.Empty);
+            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            Assert.That(controller.WillReturnToRoom, "the next match counts as left too");
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingAfterTheEnd_GoesToTheMainMenu()
+        {
+            GameEvents.MatchEnded(TeamManager.TEAM_A);
+            controller.ReturnToMenu();
+            Assert.That(controller.WillReturnToRoom, Is.False);
+            yield return AssertMenuSays("The match is over. The red team won.");
+        }
     }
 }
 #endif

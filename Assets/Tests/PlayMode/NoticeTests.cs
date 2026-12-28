@@ -143,13 +143,6 @@ namespace RistoranteRumble.Tests
             GameManager.Instance.DebugForceState(GameState.DayPhase);
             Assert.That(ScreenRect((RectTransform)Panel.transform).yMin, Is.EqualTo(byDay).Within(0.01f), "the next day");
         }
-
-        private static Rect ScreenRect(RectTransform rect)
-        {
-            var corners = new Vector3[4];
-            rect.GetWorldCorners(corners);
-            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
     }
 }
 #endif

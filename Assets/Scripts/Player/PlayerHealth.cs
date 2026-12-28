@@ -91,7 +91,10 @@ namespace RistoranteRumble
         }
 
         // The living too: the day camera only shows the own restaurant
-        private void OnNightPhaseCleanup()
+        private void OnNightPhaseCleanup() => GoHome();
+
+        /// <summary>Server only: to a spawn point of the own team, with full health.</summary>
+        public void GoHome()
         {
             SendHome();
             Revive();

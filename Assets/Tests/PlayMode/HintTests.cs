@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using Unity.Netcode;
 using UnityEditor;
@@ -54,6 +55,23 @@ namespace RistoranteRumble.Tests
             customer.Spawn();
             customer.GetComponent<CustomerAgent>().StopAllCoroutines();
             return customer;
+        }
+
+        [UnityTest]
+        public IEnumerator CookHint_FloatsAboveTheWholeStation()
+        {
+            own.TryCreateOrder(SpawnCustomer().NetworkObjectId, PIZZA, 60f);
+            Object.FindFirstObjectByType<BannerView>().Hide();
+            yield return Frames();
+            Assert.That(hints.Shown, Is.EqualTo(HintId.Cook));
+
+            var station = own.CookingStations.OrderBy(s => Vector3.Distance(s.transform.position, Player.transform.position)).First();
+            var hint = (RectTransform)hints.transform.Find("Hint");
+            Assert.That(hint.gameObject.activeInHierarchy);
+            Bounds body = station.GetComponentsInChildren<MeshRenderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            Vector3 back = Camera.main.WorldToScreenPoint(new Vector3(body.center.x, body.max.y, body.max.z));
+            Assert.That(ScreenRect(hint).yMin, Is.GreaterThan(back.y));
+            Assert.That(ScreenRect(hint).center.x, Is.EqualTo(back.x).Within(Screen.width * 0.03f), "not over its neighbour");
         }
 
         [UnityTest]

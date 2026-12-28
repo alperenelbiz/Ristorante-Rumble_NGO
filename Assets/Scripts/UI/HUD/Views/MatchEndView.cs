@@ -57,8 +57,8 @@ namespace RistoranteRumble
             if (!shownSeconds.Changes(seconds)) return;
 
             countdown.text = endsForAll
-                ? $"The match closes in {seconds} s. You host it, so leaving ends it for all."
-                : $"The match closes in {seconds} s";
+                ? $"Back to the room in {seconds} s. You host the match, so leaving ends it for all."
+                : $"Back to the room in {seconds} s";
         }
 
         public void Hide() => panel.SetActive(false);

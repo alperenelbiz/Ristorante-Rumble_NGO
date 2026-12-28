@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -152,6 +154,9 @@ namespace RistoranteRumble
 
         private void CheckMinPlayers()
         {
+            FillEmptyTeam(TeamManager.TEAM_A);
+            FillEmptyTeam(TeamManager.TEAM_B);
+
             waitingTime += Time.deltaTime;
             int loaded = GetLoadedPlayerCount();
             timeSinceLastArrival = loaded > loadedPlayers ? 0f : timeSinceLastArrival + Time.deltaTime;
@@ -160,7 +165,7 @@ namespace RistoranteRumble
             // Wait for everyone who was in the lobby, but not forever for someone who never loads
             int lobbyPlayers = LobbyManager.Instance != null ? LobbyManager.Instance.MatchPlayerCount : 0;
             int required = waitingTime < settings.loadTimeout
-                ? Mathf.Max(settings.minPlayersToStart, lobbyPlayers)
+                ? Mathf.Max(settings.minPlayersToStart, lobbyPlayers - TeamManager.Instance.LeftCount)
                 : settings.minPlayersToStart;
 
             if (CanStartWith(required))
@@ -177,6 +182,34 @@ namespace RistoranteRumble
             {
                 SceneController.Instance.ReturnToMenu("The match did not start: not enough players.");
             }
+        }
+
+        // Only while waiting: a leave in the countdown stops it first, and later nobody changes sides any more
+        private void FillEmptyTeam(int team)
+        {
+            int other = TeamManager.OtherTeam(team);
+            if (TeamManager.Instance.GetTeamCount(team) > 0) return;
+
+            var moved = new List<ulong>();
+            while (TeamManager.Instance.GetTeamCount(other) - TeamManager.Instance.GetTeamCount(team) > 1)
+            {
+                ulong player = TeamManager.Instance.GetLastJoined(other);
+                PlayerSpawnManager.Instance.MoveToTeam(player, team);
+                moved.Add(player);
+            }
+            if (moved.Count > 0)
+                PlayersMovedRpc(moved.ToArray(), team);
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void PlayersMovedRpc(ulong[] clientIds, int team)
+        {
+            if (NoticeUI.Instance == null) return;
+
+            string teamName = team == TeamManager.TEAM_A ? "red" : "blue";
+            NoticeUI.Instance.Show(clientIds.Contains(NetworkManager.LocalClientId)
+                ? $"The {teamName} team was empty, so you play for it now"
+                : $"The {teamName} team was empty, so {(clientIds.Length == 1 ? "a player" : $"{clientIds.Length} players")} moved there");
         }
 
         private bool CanStartWith(int players) =>
@@ -368,9 +401,9 @@ namespace RistoranteRumble
             GameEvents.PhaseTimerUpdated(localTimer);
             SyncTimerThrottled();
 
-            // Ends the session for everyone: each computer goes back to its menu when the host is gone
+            // Ends the session for everyone: each computer goes back to the lobby room by itself
             if (localTimer <= 0f && SceneController.Instance != null)
-                SceneController.Instance.ReturnToMenu();
+                SceneController.Instance.ReturnToRoom();
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

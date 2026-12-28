@@ -88,6 +88,29 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator LastChance_LeavesTheTablesAndThePanelsFree()
+        {
+            var hud = Hud<MatchHud>().transform;
+            var canvas = hud.parent;
+            GameManager.Instance.LastChanceRound.Value = 2;
+            GameManager.Instance.LastChanceTeam.Value = TeamManager.TEAM_A;
+            Rect Part(string path) => ScreenRect((RectTransform)canvas.Find(path));
+
+            yield return Enter(GameState.DayPhase);
+            Canvas.ForceUpdateCanvases();
+            Rect bar = Part("MatchHud/Reputation/Bar"), line = Part("MatchHud/LastChance");
+            Assert.That(canvas.Find("MatchHud/LastChance").gameObject.activeInHierarchy);
+            Assert.That(line.xMin, Is.GreaterThan(bar.xMax), "the tables stand below the reputation");
+            Assert.That(line.yMax, Is.LessThan(Part("DayPhaseHUD/HUDPanel/MoneyPanel").yMin), "the money");
+
+            yield return Enter(GameState.NightPhase);
+            Canvas.ForceUpdateCanvases();
+            line = Part("MatchHud/LastChance");
+            Assert.That(line.xMin, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(line.xMax, Is.LessThan(bar.xMin), "at night the vaults are on the right");
+        }
+
+        [UnityTest]
         public IEnumerator Night_ShowsTheMoneyOnlyAtNight()
         {
             var hud = Hud<NightHud>();
@@ -261,7 +284,7 @@ namespace RistoranteRumble.Tests
             Assert.That(Text(screen, "Reputation", "TeamA"), Is.EqualTo($"{ReputationManager.Instance.GetReputation(TeamManager.TEAM_A)}%"));
             Assert.That(Text(screen, "Money", "TeamA"), Is.EqualTo(HudText.Money(550 + price)));
             Assert.That(Text(screen, "Earned", "TeamA"), Is.EqualTo(HudText.Money(price)), "only what customers paid");
-            Assert.That(Text(screen, "Card", "Countdown"), Does.StartWith("The match closes in"));
+            Assert.That(Text(screen, "Card", "Countdown"), Does.StartWith("Back to the room in"));
             Assert.That(Text(screen, "Card", "Countdown"), Does.Not.Contain("host"), "alone in the match");
             Assert.That(Cursor.visible);
 
@@ -286,7 +309,7 @@ namespace RistoranteRumble.Tests
             yield return null;
 
             var line = view.GetComponentsInChildren<TMP_Text>().Single(text => text.name == "Countdown");
-            Assert.That(line.text, Does.StartWith("The match closes in 10 s").And.Contain("for all"));
+            Assert.That(line.text, Does.StartWith("Back to the room in 10 s").And.Contain("for all"));
             Assert.That(!line.isTextTruncated, "fits on the card");
         }
 

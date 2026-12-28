@@ -256,6 +256,7 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
 | Tarifin malzemeleri, miktarları, süresi, fiyatı | `Recipes/<tarif>` |
 | Malzemenin adı, ikonu, alış fiyatı | `Ingredients/<malzeme>` |
 | Faz süreleri, geri sayım, en az oyuncu, yüklenme beklemesi | `Settings/PhaseSettings` |
+| Lobi yoklama aralıkları, maçtan dönmeyen üyeyi ve kaybolan host'u bekleme süresi, host'a bağlanma denemelerinin sayısı ve süresi, en büyük paket boyutu | `Settings/LobbySettings` |
 | Başlangıç parası, yanma, tezgah kapasitesi, müşteriler | `Settings/DayPhaseSettings` |
 | Yürüme, koşma, zıplama, gece bakış hızı ve sınırları, etkileşim mesafesi | `Settings/PlayerSettings` |
 | Can, bekleme süresi, hasar, atış hızı, menzil, şarjör, doldurma süresi | `Settings/CombatSettings` |
@@ -299,7 +300,13 @@ Oyunun dengesini değiştiren her sayı bir ScriptableObject'tedir. Kod yazmadan
   ikisi de sadece server'da, bir kez ve state değişmeden hemen önce
 ```
 
-Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Oturum bitince veya host çıkınca `SceneController` oyuncuyu bir mesajla menüye döndürür. Çöken bir host veya oyuncu 10 saniyede fark edilir: `MainMenu` sahnesindeki `UnityTransport`, Disconnect Timeout.
+Bağlantı akışını bugün `LobbyManager`, `RelayManager` ve `SceneController` birlikte yürütür. Maç normal bitince `SceneController` herkesi lobi odasına, host çıkınca veya maç başlayamayınca bir mesajla ana menüye döndürür. Çöken bir host veya oyuncu 10 saniyede fark edilir: `MainMenu` sahnesindeki `UnityTransport`, Disconnect Timeout.
+
+Paketler en fazla **1200 bayt** (`maxPacketSize`): `PacketSizeLimit`, NGO'nun varsayılan bağlantısını yalnızca bu farkla kurar. Varsayılan 1400 ile bazı relay bağlantılarında tam boy paketlerin hiçbiri ulaşmadı ve katılma 10 saniyede düştü. Ayar alınabilen paketi de sınırlar, yani herkeste aynı olmalıdır.
+
+Farklı sürümler birlikte oynayamaz: host oyun sürümünü ve paket boyutunu lobiye yazar, uymayan oyuncu odaya girerken nedenini okur ve lobiden çıkar. Paket boyutu aynı zamanda NGO'nun `ProtocolVersion` değeridir, yani lobideki kontrolü bilmeyen eski bir build'i host hemen reddeder. Editör ve yerel build'ler hep 0.1.0 sürümüdür, CI build'leriyle oynayamaz.
+
+Bağlanamayan oyuncu toplam **3 kez** dener (`connectionTries`), **35 saniyeden** (`connectionTimeLimit`) sonra yeni deneme başlamaz. Yükleme ekranında "Trying again (2 of 3)..." yazısını ve ana menüye döndüren Cancel düğmesini görür.
 
 **Singleton'lar (DontDestroyOnLoad):**
 - ✅ `NetworkManager` (Unity built-in)
@@ -643,10 +650,12 @@ Assets/
 │   ├── Data/                          # ScriptableObject sınıfları (bkz. §2.5)
 │   │
 │   ├── Network/
-│   │   └── ✅ RelayManager.cs
+│   │   ├── ✅ RelayManager.cs
+│   │   └── ✅ InsideNetcode/PacketSizeLimit.cs  # NGO'nun kendi assembly'sine derlenir
 │   │
 │   ├── Lobby/
-│   │   └── ✅ LobbyManager.cs         # Lobi, ready, oyun başlatma
+│   │   ├── ✅ LobbyManager.cs         # Lobi, ready, oyun başlatma, maçtan sonra odaya dönüş
+│   │   └── ✅ LobbyRoom.cs            # Lobi verisinin anlamı: kaçıncı maç, kim odada, kim hazır
 │   │
 │   ├── Game/                          # Oyun state yönetimi
 │   │   ├── ✅ GameManager.cs          # Ana state machine + gündüz/gece geçişleri
@@ -906,11 +915,15 @@ Game.unity (NetworkManager.SceneManager ile yüklenir)
 **Bugün kodda:** ✅ Bekleme, geri sayım, gündüz, geçiş, gece ve yeni round döngüsü çalışır. Süreler `PhaseSettings.asset` içindedir: geri sayım 5, gündüz 120, geçiş 3, gece 60 saniye.
 
 - Host `Game` sahnesini yükleyince Relay kodu lobiye yazılır ve **lobi kilitlenir**. Maç başladıktan sonra kimse katılamaz.
-- Client host'a bağlanamazsa bir kez daha dener. İkincisi de olmazsa lobiden çıkıp menüye döner.
+- Client host'a bağlanamazsa yeniden dener. Denemeler biterse veya oyuncu Cancel'a basarsa lobiden çıkıp ana menüye döner.
 - Oyun kapanırken önce lobiden çıkılır (en fazla 2 saniye beklenir). Çöken oyuncu lobide üye olarak kalır, aynı kodla geri girebilir.
 - Host, lobideki herkesin yüklenmesini **en fazla 30 saniye** bekler. Süre dolunca en az 2 oyuncuyla başlar.
 - Geri sayımda oyuncu sayısı 2'nin altına düşerse veya bir takımda kimse kalmazsa sayım iptal olur, beklemeye dönülür.
+- Beklerken bir takım boşsa ve diğerinde en az iki kişi varsa sunucu son katılanları boş takıma geçirir (fark en fazla bir kişi kalır), herkese bildirir ve sayım yeniden başlar.
 - İlk günden önce oyuncu yetmiyorsa ve **60 saniye** (`giveUpWaitingAfter`) kimse gelmezse host oturumu kapatır. Herkes menüde nedenini okur.
+- Maç normal bitince herkes aynı lobi odasına döner: host kilidi açar, eski relay kodunu siler ve lobideki maç numarasını artırır. "Hazır" işareti maç numarasını taşır, yani eski maçtan kalan işaret sayılmaz.
+- Maçtan **20 saniyede** (`memberReturnTimeout`) dönmeyen üyeyi host odadan çıkarır. Host en az bir sinyal verdikten sonra **45 saniye** (`hostSilenceTimeout`) susarsa oda kapanır, oyuncular nedenini okur. Host'un 15 saniyede bir gönderdiği sinyal gerçek zamanla sayılır, yani penceresi gizliyken de zamanında gider.
+- Host kaybı, başlayamayan maç ve menüden çıkış ana menüye götürür ve lobiden çıkarır.
 - Gündüz bitince eller, istasyonlar ve servis tezgahı boşaltılır, müşteriler gider.
 - Gece bitince maç bitmediyse round sonu ekranı olmadan doğrudan yeni gündüz başlar. Kazanma kuralları `MatchSettings.asset` içindedir.
 

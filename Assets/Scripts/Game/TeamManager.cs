@@ -18,6 +18,9 @@ namespace RistoranteRumble
         private readonly List<ulong>[] members = { new(), new() };
         private readonly bool[] abandoned = new bool[2]; // server only
 
+        /// <summary>Server only: how many players had a team in this match and left.</summary>
+        public int LeftCount { get; private set; }
+
         // W9 — stored delegates for proper unsub
         private NetworkList<ulong>.OnListChangedDelegate onTeamAChanged;
         private NetworkList<ulong>.OnListChangedDelegate onTeamBChanged;
@@ -107,9 +110,14 @@ namespace RistoranteRumble
 
             int team = GetPlayerTeam(clientId);
             RemoveFromAllTeams(clientId);
-            if (team >= 0)
-                abandoned[team] = GetTeamCount(team) == 0;
+            if (team < 0) return;
+
+            abandoned[team] = GetTeamCount(team) == 0;
+            LeftCount++;
         }
+
+        /// <summary>The player who joined this team last. Only for a team with players.</summary>
+        public ulong GetLastJoined(int team) => members[team][^1];
 
         /// <summary>Server only: everyone in this team left the game. False for a team that never had players.</summary>
         public bool IsAbandoned(int team) => abandoned[team];

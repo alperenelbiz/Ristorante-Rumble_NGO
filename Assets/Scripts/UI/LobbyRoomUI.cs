@@ -78,6 +78,7 @@ namespace RistoranteRumble
             if (isHost)
                 startGameButton.interactable = LobbyManager.Instance.AreAllPlayersReady();
 
+            readyButton.interactable = LobbyManager.Instance.CanGetReady;
             if (readyButtonText != null)
                 readyButtonText.text = LobbyManager.Instance.IsPlayerReady(LobbyManager.Instance.PlayerId) ? "Not Ready" : "Ready";
 
@@ -96,7 +97,8 @@ namespace RistoranteRumble
             {
                 string id = players[i].Id;
                 Instantiate(playerItemPrefab, playerListContent).Setup(
-                    i + 1, id == LobbyManager.Instance.PlayerId, id == hostId, LobbyManager.Instance.IsPlayerReady(id));
+                    i + 1, id == LobbyManager.Instance.PlayerId, id == hostId,
+                    LobbyManager.Instance.IsPlayerInRoom(id), LobbyManager.Instance.IsPlayerReady(id));
             }
         }
 

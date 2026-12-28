@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
@@ -10,17 +12,20 @@ using static RistoranteRumble.Tests.NetworkTestSession;
 
 namespace RistoranteRumble.Tests
 {
-    /// <summary>A host whose players are gone before the first day must not wait forever.</summary>
+    /// <summary>Players who leave before the first day: the others still get a match, and a host alone does not wait forever.</summary>
     public class WaitingForPlayersTests
     {
         private const ulong RIVAL = 99;
         private const ulong MATE = 98;
+        private const ulong THIRD = 97;
 
         private PhaseSettingsSO settings;
         private string original;
         private SceneController controller;
 
         private static GameState State => GameManager.Instance.CurrentState.Value;
+        private static TeamManager Teams => TeamManager.Instance;
+        private static ulong Host => NetworkManager.Singleton.LocalClientId;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -55,16 +60,120 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
-        public IEnumerator LastRivalLeavesInTheCountdown_CancelsItAndClosesTheSession([Values] bool hostHasAMate)
+        public IEnumerator OnlyRivalLeavesInTheCountdown_CancelsItAndClosesTheSession()
         {
             TeamManager.Instance.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
-            if (hostHasAMate) TeamManager.Instance.AssignPlayerToTeam(MATE, TeamManager.TEAM_A);
             yield return WaitUntil(() => State == GameState.Starting, "the countdown");
 
             TeamManager.Instance.RemovePlayer(RIVAL);
             yield return WaitUntil(() => State == GameState.WaitingForPlayers, "the countdown to stop");
             yield return AssertGivesUp();
         }
+
+        [UnityTest]
+        public IEnumerator TeamLeavesInTheCountdown_LastOfTheOthersMovesOverAndItStartsAgain([Values(2, 3)] int othersLeft)
+        {
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            Teams.AssignPlayerToTeam(MATE, TeamManager.TEAM_A);
+            ulong last = MATE;
+            if (othersLeft == 3) Teams.AssignPlayerToTeam(last = THIRD, TeamManager.TEAM_A);
+            yield return WaitUntil(() => State == GameState.Starting, "the countdown");
+            var remaining = typeof(GameManager).GetField("localTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+            remaining.SetValue(GameManager.Instance, 100f);
+            settings.startCountdown = 500f;
+
+            Teams.RemovePlayer(RIVAL);
+            yield return WaitUntil(() => State == GameState.WaitingForPlayers, "the countdown to stop");
+            yield return WaitUntil(() => State == GameState.Starting, "the new countdown");
+
+            Assert.That(Teams.GetPlayerTeam(last), Is.EqualTo(TeamManager.TEAM_B));
+            Assert.That(Teams.GetPlayerTeam(Host), Is.EqualTo(TeamManager.TEAM_A));
+            Assert.That(Teams.GetTeamCount(TeamManager.TEAM_A), Is.EqualTo(othersLeft - 1));
+            Assert.That((float)remaining.GetValue(GameManager.Instance), Is.GreaterThan(100f), "the old countdown went on");
+        }
+
+        [UnityTest]
+        public IEnumerator TeamLeavesWhileWaiting_LastOfTheOthersMovesOver()
+        {
+            settings.minPlayersToStart = 4;
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            Teams.AssignPlayerToTeam(MATE, TeamManager.TEAM_A);
+            yield return null;
+            yield return null;
+            Assert.That(State, Is.EqualTo(GameState.WaitingForPlayers));
+
+            Teams.RemovePlayer(RIVAL);
+            yield return WaitUntil(() => Teams.GetPlayerTeam(MATE) == TeamManager.TEAM_B, "the move");
+            Assert.That(State, Is.EqualTo(GameState.WaitingForPlayers));
+
+            settings.minPlayersToStart = 2;
+            yield return WaitUntil(() => State == GameState.Starting, "the countdown");
+        }
+
+        [UnityTest]
+        public IEnumerator TeamLeaves_FiveOthersAreSplitThreeToTwo()
+        {
+            settings.minPlayersToStart = 9;
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            foreach (ulong player in new[] { 91ul, 92ul, THIRD, MATE }) Teams.AssignPlayerToTeam(player, TeamManager.TEAM_A);
+            yield return null;
+            Assert.That(Teams.GetTeamCount(TeamManager.TEAM_A), Is.EqualTo(5), "moved without an empty team");
+
+            Teams.RemovePlayer(RIVAL);
+            yield return WaitUntil(() => Teams.GetTeamCount(TeamManager.TEAM_B) > 0, "the move");
+            Assert.That(Teams.GetTeamCount(TeamManager.TEAM_A), Is.EqualTo(3));
+            Assert.That(Teams.GetPlayerTeam(MATE), Is.EqualTo(TeamManager.TEAM_B));
+            Assert.That(Teams.GetPlayerTeam(THIRD), Is.EqualTo(TeamManager.TEAM_B));
+            Assert.That(ShownNotice(), Is.EqualTo("The blue team was empty, so 2 players moved there"));
+        }
+
+        [UnityTest]
+        public IEnumerator MovedPlayer_GetsColourPlaceCameraAndNotice()
+        {
+            settings.minPlayersToStart = 4;
+            var player = NetworkManager.Singleton.LocalClient.PlayerObject;
+            var camera = GameObject.Find("DayCamera").transform;
+            var blue = RestaurantRegistry.GetByTeamId(TeamManager.TEAM_B);
+
+            // The host joins the red team again, after the mate
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            Teams.AssignPlayerToTeam(MATE, TeamManager.TEAM_A);
+            Teams.AssignPlayerToTeam(Host, TeamManager.TEAM_A);
+            yield return null;
+            var red = OutfitOf(player);
+
+            Teams.RemovePlayer(RIVAL);
+            yield return WaitUntil(() => LocalPlayer.Team == TeamManager.TEAM_B, "the move");
+            yield return WaitUntil(() => OutfitOf(player) != red, "the blue outfit");
+
+            var spawnPoints = (Transform[])typeof(PlayerSpawnManager)
+                .GetField("teamBSpawnPoints", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(PlayerSpawnManager.Instance);
+            yield return WaitUntil(() => spawnPoints.Any(p => Flat(p.position - player.transform.position) < 1f), "the blue side");
+            Assert.That(Vector3.Distance(camera.position, blue.DayViewpoint.position), Is.LessThan(0.01f));
+            Assert.That(ShownNotice(), Is.EqualTo("The blue team was empty, so you play for it now"));
+        }
+
+        [UnityTest]
+        public IEnumerator TeamLeavesAfterTheFirstDayBegan_NobodyMoves([Values(GameState.DayPhase, GameState.NightPhase)] GameState phase)
+        {
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            Teams.AssignPlayerToTeam(MATE, TeamManager.TEAM_A);
+            GameManager.Instance.DebugForceState(phase);
+
+            Teams.RemovePlayer(RIVAL);
+            for (int i = 0; i < 5; i++) yield return null;
+
+            Assert.That(Teams.GetPlayerTeam(MATE), Is.EqualTo(TeamManager.TEAM_A));
+            Assert.That(State, Is.EqualTo(phase));
+        }
+
+        private static Material OutfitOf(NetworkObject player) =>
+            player.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial;
+
+        private static float Flat(Vector3 way) => new Vector2(way.x, way.z).magnitude;
+
+        private static string ShownNotice() => ((TMP_Text)typeof(NoticeUI)
+            .GetField("text", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(NoticeUI.Instance)).text;
 
         [UnityTest]
         public IEnumerator Arrival_StartsTheWaitAgain()

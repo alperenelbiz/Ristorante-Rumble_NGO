@@ -15,6 +15,9 @@ namespace RistoranteRumble
 
         // Shown by MainMenuUI after the next return to the menu
         private string menuMessage;
+        private bool matchEnded;
+        private bool leaving; // this player ended the session, or it can not go on
+        private bool tearingDown;
 
         private void Awake()
         {
@@ -42,6 +45,7 @@ namespace RistoranteRumble
         // Kept right away: whoever closes the session from now on, this player returns with the result
         private void OnMatchEnded(int winner)
         {
+            matchEnded = true;
             menuMessage = winner switch
             {
                 TeamManager.TEAM_A => "The match is over. The red team won.",
@@ -80,7 +84,7 @@ namespace RistoranteRumble
         }
 
         /// <summary>
-        /// Ends the running session. OnSessionStopped does the actual return to the menu.
+        /// Ends the running session, or the preparations for one. OnSessionStopped does the actual return to the menu.
         /// Without a message the menu shows the result of the match, if it is over.
         /// </summary>
         public void ReturnToMenu(string message = null)
@@ -89,9 +93,16 @@ namespace RistoranteRumble
 
             Debug.Log("[SceneController] Returning to menu...");
             menuMessage = message ?? menuMessage ?? "";
+            leaving = true;
 
             // The clients come back to their menu too, and should read the same
             NetworkManager nm = NetworkManager.Singleton;
+            if (!nm.IsListening && !nm.ShutdownInProgress)
+            {
+                TearDown(false);
+                return;
+            }
+
             if (nm.IsServer && !string.IsNullOrEmpty(message))
                 foreach (ulong clientId in new List<ulong>(nm.ConnectedClientsIds))
                     if (clientId != nm.LocalClientId)
@@ -100,12 +111,26 @@ namespace RistoranteRumble
             nm.Shutdown();
         }
 
+        /// <summary>
+        /// Host, after the end of a match: ends the session, and everyone comes back to the lobby room with the result.
+        /// </summary>
+        public void ReturnToRoom()
+        {
+            if (NetworkManager.Singleton == null) return;
+
+            Debug.Log("[SceneController] Returning to the lobby room...");
+            NetworkManager.Singleton.Shutdown();
+        }
+
         public string TakeMenuMessage()
         {
             string message = menuMessage;
             menuMessage = null;
             return message;
         }
+
+        /// <summary>Only after a match that ended. Without its host, or before its end, a session ends in the main menu.</summary>
+        public bool WillReturnToRoom => matchEnded && !leaving;
 
         // Raised for host and client once the session is over: own shutdown, host loss, failed connection.
         // It is also raised while the app quits; the coroutine then never gets its next frame.
@@ -117,12 +142,21 @@ namespace RistoranteRumble
             if (!wasHost && !string.IsNullOrEmpty(reason) && !reason.StartsWith("[Disconnect Event]"))
                 menuMessage ??= reason;
 
-            StartCoroutine(TearDownSession(!wasHost));
+            TearDown(!wasHost);
+        }
+
+        private void TearDown(bool wasClient)
+        {
+            if (tearingDown) return;
+
+            tearingDown = true;
+            StartCoroutine(TearDownSession(wasClient));
         }
 
         private IEnumerator TearDownSession(bool wasClient)
         {
             yield return null;
+            tearingDown = false;
 
             if (menuMessage == null)
             {
@@ -134,7 +168,14 @@ namespace RistoranteRumble
             }
 
             if (LobbyManager.Instance != null)
-                _ = LobbyManager.Instance.LeaveLobby();
+            {
+                if (WillReturnToRoom)
+                    LobbyManager.Instance.ReturnToRoom();
+                else
+                    _ = LobbyManager.Instance.LeaveLobby();
+            }
+            matchEnded = false;
+            leaving = false;
             LoadingScreenUI.Instance?.Hide();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

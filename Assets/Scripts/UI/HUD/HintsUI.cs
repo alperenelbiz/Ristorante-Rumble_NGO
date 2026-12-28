@@ -71,10 +71,10 @@ namespace RistoranteRumble
 
             text.text = settings.TextOf(Shown.Value);
             bool isBox = Shown == HintId.FetchIngredient;
-            panel.pivot = isBox ? new Vector2(1f, 0.3f) : new Vector2(0.5f, 0f);
-            panel.position = OnScreen(Camera.main, target + (isBox
-                ? Vector3.left * settings.besideBox
-                : Vector3.up * settings.HeightOf(Shown.Value)));
+            panel.pivot = isBox ? new Vector2(1f, 0.15f) : new Vector2(0.5f, 0f);
+            panel.position = isBox
+                ? OnScreen(Camera.main, target + Vector3.left * settings.besideBox, 0f)
+                : OnScreen(Camera.main, target, settings.HeightOf(Shown.Value));
         }
 
         private bool FindPlayer()
@@ -216,15 +216,18 @@ namespace RistoranteRumble
         }
 
         // A target out of view puts the hint on the edge it lies behind, so it still shows the way
-        private Vector3 OnScreen(Camera view, Vector3 target)
+        private Vector3 OnScreen(Camera view, Vector3 target, float height)
         {
-            Vector3 point = view.WorldToViewportPoint(target);
+            bool night = Is(GameState.NightPhase);
+            Vector3 point = view.WorldToViewportPoint(target + Vector3.up * height);
+            // The day camera looks down, so a point high above a station stands over its neighbour on the screen
+            if (!night) point.x = view.WorldToViewportPoint(target + Vector3.up * Mathf.Min(height, 1f)).x;
             if (point.z < 0f)
             {
                 point.x = point.x < 0.5f ? 1f : 0f;
                 point.y = 0.5f;
             }
-            Rect area = Is(GameState.NightPhase) ? settings.nightArea : settings.dayArea;
+            Rect area = night ? settings.nightArea : settings.dayArea;
             point.x = Mathf.Clamp(point.x, area.xMin, area.xMax);
             point.y = Mathf.Clamp(point.y, area.yMin, area.yMax);
             return new Vector3(point.x * Screen.width, point.y * Screen.height, 0f);
