@@ -24,7 +24,7 @@ namespace RistoranteRumble
         [Header("End")]
         [Tooltip("When everyone in a team has left, the other team wins after this many seconds.")]
         [Min(0f)] public float emptyTeamTimeout = 20f;
-        [Tooltip("When everyone in a team has left this many seconds into the first day at the latest, and nobody has served yet, the match waits for players again. A crash in the countdown is only noticed after about 10 seconds.")]
+        [Tooltip("When everyone in a team has left this many seconds into the first day at the latest, nobody has served yet and enough players are left to start, the match waits for players again. A crash in the countdown is only noticed after about 10 seconds.")]
         [Min(0f)] public float restartWithin = 15f;
         [Tooltip("Seconds between the end of the match and the return to the lobby room.")]
         [Min(1f)] public float returnDelay = 10f;

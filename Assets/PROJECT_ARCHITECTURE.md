@@ -41,7 +41,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 - 7 round sonunda maç her durumda biter: önce itibar, eşitse para, o da eşitse berabere
 - Bir takımdaki herkes çıkarsa 20 saniye sonra diğer takım kazanır
 - Maçtan 10 saniye sonra herkes aynı lobi odasına döner, yeni maç aynı odadan başlar. Maçtan erken çıkan ana menüye döner
-- İlk günden önce bir takım boşalırsa ve diğerinde en az iki kişi varsa, son katılanlar karşıya geçer ve takımlar arasında en fazla bir kişi fark kalır. İlk günün ilk 15 saniyesinde bir takım tamamen boşalırsa ve henüz hiç yemek servis edilmediyse maç yeniden beklemeye döner, aynı kural geçerlidir. Daha sonra kimse takım değiştirmez
+- İlk günden önce bir takım boşalırsa ve diğerinde en az iki kişi varsa, son katılanlar karşıya geçer ve takımlar arasında en fazla bir kişi fark kalır. İlk günün ilk 15 saniyesinde bir takım tamamen boşalırsa henüz hiç yemek servis edilmediyse ve en az iki kişi kaldıysa maç yeniden beklemeye döner, aynı kural geçerlidir. Tek kişi kaldıysa 20 saniye kuralı işler. Daha sonra kimse takım değiştirmez
 
 ---
 

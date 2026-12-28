@@ -177,6 +177,22 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator OnlyRivalLeavesInTheFirstSecondsOfTheMatch_TheOtherPlayerWins()
+        {
+            Teams.AssignPlayerToTeam(RIVAL, TeamManager.TEAM_B);
+            GameManager.Instance.DebugForceState(GameState.DayPhase);
+
+            Teams.RemovePlayer(RIVAL);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.That(State, Is.EqualTo(GameState.DayPhase));
+
+            typeof(GameManager).GetField("emptyTeamTime", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(GameManager.Instance, Match.emptyTeamTimeout);
+            yield return WaitUntil(() => State == GameState.GameOver, "the end of the match");
+            Assert.That(GameManager.Instance.Winner.Value, Is.EqualTo(TeamManager.TEAM_A));
+        }
+
+        [UnityTest]
         public IEnumerator TeamLeavesAfterTheMatchReallyBegan_NobodyMoves(
             [Values("later that day", "after an order", "in the second round", "at night")] string moment)
         {

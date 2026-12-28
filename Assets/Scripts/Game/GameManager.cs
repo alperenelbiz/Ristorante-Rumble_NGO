@@ -399,7 +399,7 @@ namespace RistoranteRumble
                 else if (TeamManager.Instance.IsAbandoned(TeamManager.TEAM_B)) empty = TeamManager.TEAM_B;
             }
 
-            if (empty != NO_TEAM && HasJustBegun())
+            if (empty != NO_TEAM && HasJustBegun() && GetLoadedPlayerCount() >= settings.minPlayersToStart)
             {
                 WaitForPlayersAgain();
                 return;
