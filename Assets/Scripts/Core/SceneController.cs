@@ -103,10 +103,10 @@ namespace RistoranteRumble
                 return;
             }
 
-            if (nm.IsServer && !string.IsNullOrEmpty(message))
+            if (nm.IsServer)
                 foreach (ulong clientId in new List<ulong>(nm.ConnectedClientsIds))
                     if (clientId != nm.LocalClientId)
-                        nm.DisconnectClient(clientId, message);
+                        nm.DisconnectClient(clientId, string.IsNullOrEmpty(message) ? "The host left the match." : message);
 
             nm.Shutdown();
         }

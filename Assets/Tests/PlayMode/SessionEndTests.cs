@@ -92,6 +92,17 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator HostLeavesInTheMatch_TheClientReadsWhy()
+        {
+            host.SetSingleton();
+            controller.ReturnToMenu();
+            controller.TakeMenuMessage(); // the host's own copy
+            client.SetSingleton();
+
+            yield return AssertMenuSays("The host left the match.");
+        }
+
+        [UnityTest]
         public IEnumerator OnlyAnEndedMatch_ReturnsToTheRoom_UnlessThePlayerLeaves()
         {
             Assert.That(controller.WillReturnToRoom, Is.False, "in the match");
