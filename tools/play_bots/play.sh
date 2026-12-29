@@ -1,5 +1,5 @@
 #!/bin/zsh
-# play.sh <checkout> <outdir> [players=4] [rounds=2] [NAME=value ...]
+# play.sh <checkout> <outdir> [players=4, up to 10 with GFX=0] [rounds=2] [NAME=value ...]
 # Builds the checkout as a macOS player, lets robots play it over 127.0.0.1 and checks what every computer saw.
 #   SEED=1  DAY=60 NIGHT=30 START=3 TRANS=3 (seconds)   Set.<Asset>.<field>=value changes any settings asset
 #   LATE=1-DayPhase:15          the last player joins 15 s after that phase started ("none": from the start)
@@ -24,7 +24,8 @@ N=4; R=2
 [[ "$1" == <-> ]] && { R=$1; shift }
 typeset -A V; V=(SEED 1 DAY 60 NIGHT 30 START 3 TRANS 3 LATE none LEAVE none REJOIN none HOSTLEAVE none MATCHES 1 MAXTIME 0 LATENCY 0 JITTER 0 LOSS 0 GFX 1 GFX_FPS 60 HEADLESS_FPS 60 WIN 1280x720)
 for a in "$@"; do V[${a%%=*}]=${a#*=}; done
-(( N > 4 )) && { echo "at most 4 players on this computer"; exit 1 }
+(( N > 10 )) && { echo "at most 10 players"; exit 1 }
+(( N > 4 )) && [ "$V[GFX]" != 0 ] && { echo "more than 4 players only without a window: GFX=0"; exit 1 }
 find_unity $W; mkdir -p $O $RR_WORK/builds
 [ -e $O/result.txt ] || [ -e $O/p0.jsonl ] && { echo "$O already has a run"; exit 1 }
 

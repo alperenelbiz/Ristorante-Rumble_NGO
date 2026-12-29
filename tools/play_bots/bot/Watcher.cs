@@ -88,6 +88,11 @@ namespace RRPlay
         private void LateUpdate()
         {
             if (!Session.Human) AudioListener.volume = 0f; // after AudioManager: nobody wants to hear four robots
+            if (!Session.Human && !Session.Graphics) // the game sets its own frame rate when it starts: ten robots at 1000 frames a second fill the computer
+            {
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = Args.I("HEADLESS_FPS", 60);
+            }
             if (shotQueue.Count > 0)
             {
                 ScreenCapture.CaptureScreenshot(Path.Combine(Session.Out, $"{shot++:00}-{shotQueue[0]}.png"));
@@ -99,11 +104,14 @@ namespace RRPlay
             Snap();
         }
 
+        private void OnApplicationFocus(bool front) => Log.Event("focus", $"\"front\":{(front ? 1 : 0)}");
+
         private void FrameTime()
         {
             float dt = Time.unscaledDeltaTime * 1000f;
             if (skipFrames > 0) skipFrames--;
             else { times.Add(dt); }
+            if (dt > 250f) Log.Event("stall", $"\"ms\":{J.F(dt)},\"front\":{(Application.isFocused ? 1 : 0)},\"state\":\"{lastState}\"");
             if (Time.unscaledTime < second) return;
             second = Time.unscaledTime + 2f;
             if (times.Count > 0)

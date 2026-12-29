@@ -1,6 +1,6 @@
 # Play bots
 
-Robots play the real macOS game so that nobody has to click through a match after every change. The scripts build a checkout as a development player, start one host and up to three clients on this Mac over 127.0.0.1, and let bots play full matches through the keyboard and mouse input the game reads. `check.py` then compares what every computer saw and checks the rules: money, stock, orders, seats, thefts, hits, reputation, the winner, the way back to the menu.
+Robots play the real macOS game so that nobody has to click through a match after every change. The scripts build a checkout as a development player, start one host and up to nine clients on this Mac over 127.0.0.1, and let bots play full matches through the keyboard and mouse input the game reads. `check.py` then compares what every computer saw and checks the rules: money, stock, orders, seats, thefts, hits, reputation, the winner, the way back to the menu.
 
 Nothing here is part of the game. Unity never sees this folder: the bots are copied into a disposable copy of the project, and only there they are compiled.
 
@@ -21,7 +21,7 @@ The first argument is any checkout of the game, also one of another branch, the 
 | `RR_PORT` | 17900, and up to 400 above it |
 | `RR_SLOTS`, `RR_QUEUE` | inside `RR_WORK`; set them to share project copies or the queue between work folders |
 
-Runs wait for each other, so never more than four players are open. For one match with your own numbers use `play.sh`; the top of the file lists its options. `Set.<Asset>.<field>=value` changes any settings asset for one run.
+Runs wait for each other, so only one match is open at a time. The scenarios use at most four players; `play.sh` takes up to ten with `GFX=0`. For one match with your own numbers use `play.sh`; the top of the file lists its options. `Set.<Asset>.<field>=value` changes any settings asset for one run.
 
 ## Scenarios of suite.sh
 
