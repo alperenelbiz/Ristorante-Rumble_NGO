@@ -1,6 +1,6 @@
 # Ristorante Rumble - Proje Mimarisi
 
-> Son Güncelleme: 23 Aralık 2026
+> Son Güncelleme: 29 Aralık 2026
 
 **İşaretler:** ✅ kodda var · 🔶 kısmen var · ⬜ hedef tasarım, henüz yazılmadı · **Demodan sonra** ilk demoda yer almaz. ⬜ satırlarındaki sınıf, dosya ve prefab adları öneridir. İşaretsiz oyun kuralları tasarımı anlatır, kodda olduklarını göstermez. Aşama numaraları [yol haritasındaki](Documentation/DEVELOPMENT_ROADMAP.md) aşamalardır.
 
@@ -10,7 +10,7 @@
 
 ### Temel Döngü
 
-Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece ise kamera ve ışık değişir. Alışveriş, upgrade, PvP ve soygun hedef tasarımdır.
+Gündüz ve gece sırayla döner. Pişirme, servis, alışveriş, PvP ve soygun kodda var ✅. Upgrade demodan sonradır.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -32,7 +32,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 ```
 
 ### Kazanma Koşulu
-✅ Kurallar çalışıyor, sonuç ekranı ayrı iş. Sayılar `MatchSettings` asset'inde.
+✅ Kurallar ve sonuç ekranı çalışıyor. Sayılar `MatchSettings` asset'inde.
 
 - Başlangıç: Her takım **%50 itibar** ile başlar
 - Hedef: İtibar oranını **%70-%30** seviyesine getirmek
@@ -71,9 +71,9 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │                                                                  │
 │  ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐  │
 │  │ GameEvents       │ │ ReputationMgr    │ │ EconomyManager   │  │
-│  │ ✅ implemente    │ │ ⬜ Aşama 4       │ │ 🔶 kısmen        │  │
+│  │ ✅ implemente    │ │ ✅ implemente    │ │ ✅ implemente    │  │
 │  │ • Static         │ │ • İtibar         │ │ • Takım parası ✅│  │
-│  │   event bus      │ │   hesaplama      │ │ • Kazanç ⬜      │  │
+│  │   event bus      │ │   hesaplama      │ │ • Kazanç ✅      │  │
 │  │ • GameState      │ │ • Kazanma        │ │ • Kasa ✅        │  │
 │  └──────────────────┘ └──────────────────┘ └──────────────────┘  │
 │                                                                  │
@@ -122,7 +122,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 "Sonra" yazan parçalar demodan sonradır.
 
 - **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. İstasyonda tarif seçilir, malzemeler takım stokundan (`StockManager`) elle taşınır, sonuncusu gelince pişme başlar.
-- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular henüz servis yapamaz (Aşama 1).
+- **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı itibara göre seçer (5.2), oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular yemeği tezgâhtan veya elden servis eder, doğru servis takıma para ve itibar kazandırır.
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
