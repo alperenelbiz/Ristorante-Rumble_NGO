@@ -189,7 +189,8 @@ namespace RistoranteRumble
             Vector3 aimPoint = FindAimPoint();
 
             // Shown at once. The server tells the others, and the shooter if it was a hit.
-            bool hitPlayer = Trace(from, aimPoint - from, settings.range, PositionHistory.PRESENT, out Vector3 to, out PlayerCombat target);
+            bool hitPlayer = Trace(from, aimPoint - from, settings.range, PositionHistory.PRESENT, out Vector3 to, out PlayerCombat target)
+                && !target.health.IsProtected;
             OnShot?.Invoke(from, to, hitPlayer);
 
             if (target == null) target = FindClosestRival(from, aimPoint - from);
@@ -313,6 +314,7 @@ namespace RistoranteRumble
 
             nextAcceptedAt = Math.Max(now, nextAcceptedAt) + settings.fireInterval;
             ammo.Value--;
+            health.EndProtection();
 
             double time = FindTimeOfShot(seenRival, seenAt);
             bool hitPlayer = Trace(from, direction, settings.range, time, out Vector3 to, out PlayerCombat rival)

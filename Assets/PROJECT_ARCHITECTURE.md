@@ -563,7 +563,7 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
 - **Friendly fire YOK** - Takım arkadaşına hasar verilemez, mermi içinden geçer ✅
 - **Tabanca** - Her oyuncuda gece bir tane var. 100 can, atış başı 25 hasar, saniyede yaklaşık 3 atış, 40 m menzil, 8 mermilik şarjör, 1,4 saniye doldurma (R), yedek mermi sınırsız ✅ (sayılar `CombatSettings.asset`, 2.5'te ayarlanır)
-- **Ölüm** - Ölen 4 saniye yerde kalır, sonra kendi tarafında tam canla doğar. Gece bitince herkes tam canla kendi restoranına döner ✅
+- **Ölüm** - Ölen 4 saniye yerde kalır, sonra kendi tarafında tam canla doğar. Doğduktan sonra 1,5 saniye hasar almaz ve yanıp söner; ateş ederse koruma hemen biter. Gece bitince herkes tam canla kendi restoranına döner ✅
 - **Satın alınan silahlar tek gecelik** - Her gece yeniden alınmalı ⬜ demodan sonra
 - **Kasa koruması YOK** - Kilit veya tuzak yok
 

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.CombatSettingsSO
   maxHealth: 100
   respawnDelay: 4
+  respawnProtection: 1.5
   damage: 25
   fireInterval: 0.3
   range: 40
