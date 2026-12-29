@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da13075e7c2d749e5a741792a2584a62, type: 3}
+  m_Name: HintSettings
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.HintSettingsSO
+  height: 2.4
+  heightAboveLabel: 5
+  besideBox: 1.2
+  dayArea:
+    serializedVersion: 2
+    x: 0.14
+    y: 0.18
+    width: 0.72
+    height: 0.52
+  nightArea:
+    serializedVersion: 2
+    x: 0.14
+    y: 0.545
+    width: 0.72
+    height: 0.09
+  hints:
+  - id: 0
+    text: 'A customer is waiting.
+
+      Press E here to cook.'
+  - id: 1
+    text: 'The dish is ready.
+
+      Press E before it burns.'
+  - id: 2
+    text: Press E to serve it here.
+  - id: 3
+    text: 'The rival''s money is here.
+
+      Hold E to take some.'
+  - id: 4
+    text: 'Your own vault.
+
+      Press E to put the money in.'
+  - id: 5
+    text: 'The dish needs this.
+
+      Press E to take one.'
+  - id: 6
+    text: 'Bring it here.
+
+      Press E to put it in.'

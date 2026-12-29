@@ -20,6 +20,8 @@ namespace RistoranteRumble
 
         private int shownTeam = -1;
 
+        private static bool IsDay => GameManager.Instance != null && GameManager.Instance.CurrentState.Value == GameState.DayPhase;
+
         public override void OnNetworkSpawn()
         {
             interaction.CarriedItem.OnValueChanged += OnCarriedItemChanged;
@@ -45,16 +47,19 @@ namespace RistoranteRumble
                 body.SetOutfit(teamOutfits[team]);
             }
 
+            // The end of the day empties the hands just before the state changes, which looks like putting down
+            if (!IsDay && hands.IsHolding && !interaction.IsCarrying)
+                hands.Clear();
+
             body.SetGrounded(Physics.Raycast(transform.position + Vector3.up * RAY_START, Vector3.down,
                 RAY_START + groundDistance, groundLayer));
         }
 
         private void OnCarriedItemChanged(CarriedItemData before, CarriedItemData now)
         {
-            bool day = GameManager.Instance != null && GameManager.Instance.CurrentState.Value == GameState.DayPhase;
             if (!now.IsEmpty)
                 hands.Take(ModelOf(now));
-            else if (day)
+            else if (IsDay)
                 hands.Put();
             else
                 hands.Clear();

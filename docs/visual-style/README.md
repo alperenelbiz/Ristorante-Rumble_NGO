@@ -11,7 +11,7 @@ Yukarıdan bakan gündüz kamerası:
 
 ![Oyun kamerası](day_game.jpg)
 
-Resimler Unity'de, projenin render ayarlarıyla alındı. Modeller kodla üretildi ve deneme amaçlı. Oyuna sadece karakterler girdi (`Assets/Art/Chef`), gerisi hâlâ küp. Kaynağı `prototype/cartoon-look` branch'inde.
+Resimler Unity'de, projenin render ayarlarıyla alındı. Bu resimlerdeki modeller deneme amaçlı, kaynağı `prototype/cartoon-look` branch'inde. Oyundaki karakterler `Assets/Art/Chef`, restoranlar ve yemekler `Assets/Art/Restaurant` ile `Assets/Art/Food` içinde. Restoran modellerinin kaynağı: [models](models/README.md).
 
 ## Şekil kuralları
 
@@ -53,13 +53,32 @@ Resimler Unity'de, projenin render ayarlarıyla alındı. Modeller kodla üretil
 - Fenerler gölge çizmez.
 - Gündüz kamerasını kapatan pergola ve sarmaşık gündüz gizlenir.
 
+### Oyunun kendisi
+
+Yukarıdaki tablo deneme sahnesi. Oyunda yansıma ve fog yok, bir parça tek mesh ve fenerler gölge çizmez. Gerçek build, Apple M5, 1920x1080, vSync kapalı, HUD açık, 4 oyuncu. Eski ve yeni build art arda altışar kez, makine başka işlerle yüklüyken (load 4-35). Bir karenin süresi, altı turun ortancası (parantezde %95'i):
+
+| Görüntü | Kalite | Önce | Şimdi |
+| --- | --- | --- | --- |
+| Gündüz kamerası | High | 4,1 ms (5,8) | 2,7 ms (4,1) |
+| | Medium | 3,2 ms (4,4) | 2,0 ms (2,8) |
+| | Low | 2,9 ms (3,8) | 1,5 ms (2,2) |
+| Gece, meydan | High | 4,2 ms (4,8) | 2,6 ms (3,1) |
+| | Medium | 3,1 ms (3,7) | 1,9 ms (2,6) |
+| | Low | 2,4 ms (3,3) | 1,6 ms (2,3) |
+
+Önceki ve şimdiki ortancaların aralığı hiçbir satırda çakışmıyor, %95 değerleri kaba. Diğer üç oyuncu ayrı client değil, server'ın koyduğu karakterler. Bütünleşik ekran kartlı bir laptop'ta ölçülmedi.
+
+- Ambient occlusion geçişi yok: en pahalı tek işti ve modellere zaten işlenmiş olduğu için fark görünmüyor. Bir renderer özelliği kapalı bırakılmaz, silinir. Kapalı bırakılan ambient occlusion build'de görüntüyü bozdu.
+- Kalite seviyeleri `Assets/Settings/{Low,Medium,PC}_RPAsset.asset`. Alttaki seviye hiçbir ayarda üsttekinden pahalı olmaz, `QualityLevelTests` bunu denetler.
+- Ekran kartı bir görünümü ilk çizdiğinde hazırlar ve oyun o an durur. Gündüz gizli olan silah, atış ve para çantası bu yüzden sahne açılırken üç kare boyunca görünmeyecek kadar küçük çizilir: `FirstUseWarmUp.prefab`. Geceye ya da kavgaya yeni bir efekt eklenince prefab'ı oradaki listeye girer.
+
 ## Renkler
 
 | Yer | Renk |
 | --- | --- |
 | Takım 1 | `#F03E3E` |
 | Takım 2 | `#2F7BFF` |
-| Karo, açık ve koyu | `#FFE9C2`, `#F3A468` |
+| Karo, açık ve koyu | `#AC8058`, `#93583A`. Beyaz şef gündüz kamerasında karodan ayrılsın diye koyu |
 | Duvar | `#FFC98A` |
 | Ahşap kaplama | `#1FA6A0` |
 | Ahşap | `#B5652F`, `#6B3420` |
@@ -80,11 +99,11 @@ Sahnede bugün geçerli olan ölçülerden çıkarıldı. 1 Unity birimi 1 metre
 | --- | --- | --- |
 | Oyuncu | 1,75 m boy, 0,6 m en | Aynı |
 | Müşteri | 1,6 m boy, 0,6 m en | Aynı |
-| Zemin karesi | 1 x 1 m, her şey bu ızgaraya oturur | Kare yok |
-| İstasyon ve malzeme kutusu | 1 x 1 m taban, 0,9 m tezgâh yüksekliği | 0,87 m küp |
-| Masa | 1 x 1 m taban, 0,8 m yükseklik | Aynı |
-| Sandalye | 0,5 x 0,5 m taban, oturma yüksekliği 0,45 m | 0,53 m küp, karakterin oturma animasyonu buna göre |
-| Tezgâh üstü ve elde taşınan eşya | Gerçeğin yaklaşık 1,5 katı | Yok |
+| Zemin karesi | 1 x 1 m, her şey bu ızgaraya oturur | Aynı |
+| İstasyon ve malzeme kutusu | 1 x 1 m taban, 0,9 m tezgâh yüksekliği | 0,87 m |
+| Masa | 1 x 1 m taban, 0,8 m yükseklik | 0,87 m, müşterinin eli buna göre |
+| Sandalye | 0,5 x 0,5 m taban, oturma yüksekliği 0,45 m | 0,53 m, karakterin oturma animasyonu buna göre |
+| Tezgâh üstü ve elde taşınan eşya | Gerçeğin yaklaşık 1,5 katı | Yemekler var |
 | İki eşya arası yol | En az 1 m | Aynı |
 | Kapı ve geçit | En az 1,5 m en, 2,4 m yükseklik | Yok |
 
@@ -92,3 +111,10 @@ Sahnede bugün geçerli olan ölçülerden çıkarıldı. 1 Unity birimi 1 metre
 
 1. **Gündüz kamerası 12 metre yukarıda.** Bir yemek veya malzeme oradan tanınmıyorsa detay eklenmez, büyütülür.
 2. **Çarpışma ölçüsü modelden bağımsızdır.** Model değişince mutfağın oynanışı değişmez.
+
+## Arayüz
+
+- Renkler, yazı boyları ve bildirim süreleri `Assets/Data/Settings/HudStyle.asset` içinde. Yeni bir panel `HudStyled` ile oradan alır.
+- Paneller ve simgeler `uv run tools/make_ui_sprites.py` ile üretilir, `Assets/Art/UI` altına yazılır.
+- Açık krem panel seçim yapılan ekranlarda, koyu yarı saydam panel oyunun üstünde kullanılır.
+- Hiçbir bilgi sadece renkle verilmez: takımın adı, canın sayısı, acele siparişin `!` işareti her zaman yazılıdır.

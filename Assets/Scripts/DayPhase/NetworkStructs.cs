@@ -8,7 +8,9 @@ namespace RistoranteRumble
         Idle = 0,
         Cooking = 1,
         Done = 2,
-        Burned = 3
+        Burned = 3,
+        /// <summary>A recipe is chosen, but not all of its ingredients are here yet.</summary>
+        Waiting = 4
     }
 
     public enum CarriedItemType : byte
@@ -23,6 +25,8 @@ namespace RistoranteRumble
         public ulong CustomerId;
         public int RecipeIndex;
         public double ExpiresAtServerTime;
+        /// <summary>How long the customer waits in total, in seconds.</summary>
+        public float Patience;
 
         public float SecondsLeft(double serverTime) => (float)Math.Max(0, ExpiresAtServerTime - serverTime);
 
@@ -31,13 +35,15 @@ namespace RistoranteRumble
             serializer.SerializeValue(ref CustomerId);
             serializer.SerializeValue(ref RecipeIndex);
             serializer.SerializeValue(ref ExpiresAtServerTime);
+            serializer.SerializeValue(ref Patience);
         }
 
         public bool Equals(OrderData other) =>
             CustomerId == other.CustomerId &&
             RecipeIndex == other.RecipeIndex &&
-            ExpiresAtServerTime == other.ExpiresAtServerTime;
-        public override int GetHashCode() => HashCode.Combine(CustomerId, RecipeIndex, ExpiresAtServerTime);
+            ExpiresAtServerTime == other.ExpiresAtServerTime &&
+            Patience == other.Patience;
+        public override int GetHashCode() => HashCode.Combine(CustomerId, RecipeIndex, ExpiresAtServerTime, Patience);
     }
 
     public struct CookingStationData : INetworkSerializable, IEquatable<CookingStationData>
@@ -48,6 +54,8 @@ namespace RistoranteRumble
         /// <summary>0-1 progress</summary>
         public float CookProgress;
         public CookingStatus Status;
+        /// <summary>One bit for each ingredient that was brought, in the order of RecipeSO.EachIngredient.</summary>
+        public int Delivered;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -57,14 +65,16 @@ namespace RistoranteRumble
             byte status = (byte)Status;
             serializer.SerializeValue(ref status);
             Status = (CookingStatus)status;
+            serializer.SerializeValue(ref Delivered);
         }
 
         public bool Equals(CookingStationData other) =>
             StationId == other.StationId &&
             RecipeIndex == other.RecipeIndex &&
             CookProgress == other.CookProgress &&
-            Status == other.Status;
-        public override int GetHashCode() => HashCode.Combine(StationId, RecipeIndex, CookProgress, Status);
+            Status == other.Status &&
+            Delivered == other.Delivered;
+        public override int GetHashCode() => HashCode.Combine(StationId, RecipeIndex, CookProgress, Status, Delivered);
     }
 
     public struct CarriedItemData : INetworkSerializable, IEquatable<CarriedItemData>

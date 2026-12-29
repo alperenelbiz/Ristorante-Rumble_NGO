@@ -17,6 +17,8 @@ namespace RistoranteRumble
         [Header("Lobby List")]
         [SerializeField] private Transform lobbyListContent;
         [SerializeField] private GameObject lobbyItemPrefab;
+        [Tooltip("Shown while the list is empty.")]
+        [SerializeField] private GameObject emptyListText;
     
         [Header("Buttons")]
         [SerializeField] private Button refreshButton;
@@ -73,7 +75,7 @@ namespace RistoranteRumble
 
             refreshButton.interactable = true;
             if (!success)
-                mainMenu.ShowStatus("Could not load the lobby list.");
+                mainMenu.ShowStatus("Could not load the lobby list. Check your internet connection, then refresh.");
         }
 
         private void UpdateLobbyList(List<Lobby> lobbies)
@@ -83,6 +85,8 @@ namespace RistoranteRumble
                 Destroy(child.gameObject);
             }
         
+            emptyListText.SetActive(lobbies.Count == 0);
+
             foreach (var lobby in lobbies)
             {
                 GameObject item = Instantiate(lobbyItemPrefab, lobbyListContent);
@@ -98,12 +102,12 @@ namespace RistoranteRumble
 
         private async void JoinById(string lobbyId)
         {
-            await mainMenu.RunRequest(LobbyManager.Instance.JoinLobbyById(lobbyId), "Could not join the lobby.");
+            await mainMenu.RunRequest(LobbyManager.Instance.JoinLobbyById(lobbyId), "Could not join. The lobby may be full or closed.");
         }
 
         private async void QuickJoin()
         {
-            await mainMenu.RunRequest(LobbyManager.Instance.QuickJoin(), "No open lobby found.");
+            await mainMenu.RunRequest(LobbyManager.Instance.QuickJoin(), "No open lobby found. You can create one.");
         }
 
         private async void JoinByCode()
@@ -112,7 +116,7 @@ namespace RistoranteRumble
             if (!string.IsNullOrEmpty(code))
             {
                 await mainMenu.RunRequest(
-                    LobbyManager.Instance.JoinLobbyByCode(code), "Could not join. Check the code.");
+                    LobbyManager.Instance.JoinLobbyByCode(code), "Could not join. Check the code. The lobby may also be full, closed or already playing.");
             }
         }
 

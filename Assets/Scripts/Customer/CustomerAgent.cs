@@ -13,6 +13,8 @@ namespace RistoranteRumble
         Leaving,
     }
 
+    // Before CustomerLook and the order bubble, which read the position in the same LateUpdate
+    [DefaultExecutionOrder(-10)]
     [RequireComponent(typeof(NetworkObject))]
     [RequireComponent(typeof(NavMeshAgent))]
     public class CustomerAgent : NetworkBehaviour
@@ -35,6 +37,7 @@ namespace RistoranteRumble
         [SerializeField] private float maxWaitUntilReachedSeconds = 30f;
 
         private const float ENTRY_ARRIVE_THRESHOLD = 1.25f;
+        private const float MOVED = 0.05f;
 
         private NavMeshAgent _agent;
         private SeatAnchor _reservedSeat;
@@ -52,6 +55,10 @@ namespace RistoranteRumble
 
         /// <summary>The seat this customer sat down on, on every computer. Null before that.</summary>
         public SeatAnchor Seat => _seat.Value.TryGet(out SeatAnchor seat) ? seat : null;
+
+        // Clients only
+        private bool _heldAtSeat;
+        private Vector3 _receivedPosition;
 
         private static readonly WaitForSeconds _seatRetryWait = new WaitForSeconds(0.5f);
 
@@ -101,6 +108,27 @@ namespace RistoranteRumble
             }
         }
 
+        // A client that joins can miss the last movement before the customer sat down, and nothing corrects it until the
+        // next one. So clients take the place from the seat until the customer has got up and really moves.
+        // NetworkTransform writes its own position every frame before LateUpdate.
+        private void LateUpdate()
+        {
+            if (!IsSpawned || IsServer) return;
+
+            Vector3 received = transform.position;
+            if (State is CustomerState.Seated or CustomerState.Eating)
+            {
+                _heldAtSeat = true;
+                _receivedPosition = received;
+            }
+            else if (_heldAtSeat && Vector3.Distance(received, _receivedPosition) > MOVED)
+                _heldAtSeat = false;
+
+            var seat = _heldAtSeat ? Seat : null;
+            if (seat != null)
+                transform.SetPositionAndRotation(seat.SitPoint.position, seat.SitPoint.rotation);
+        }
+
         private void StartServerBehavior()
         {
             if (_mainRoutine != null) StopCoroutine(_mainRoutine);
@@ -139,7 +167,7 @@ namespace RistoranteRumble
         }
 
         // Atomic seat selection using Restaurant.TryClaimRandomFreeSeat.
-        // Single-pass with reservoir sampling across all restaurants — no race condition.
+        // Single-pass with weighted reservoir sampling across all restaurants — no race condition.
         private bool TryPickRestaurantWithFreeSeat(out Restaurant restaurant, out SeatAnchor seat)
         {
             restaurant = null;
@@ -149,8 +177,8 @@ namespace RistoranteRumble
             if (all == null || all.Count == 0) return false;
 
             // Single pass: try to atomically claim a seat in each restaurant.
-            // Reservoir sampling across successes to distribute customers evenly.
-            int claimedCount = 0;
+            // The better the reputation of a restaurant, the more likely it keeps the customer.
+            float totalWeight = 0f;
 
             for (int i = 0; i < all.Count; i++)
             {
@@ -160,8 +188,9 @@ namespace RistoranteRumble
                 if (!r.TryClaimRandomFreeSeat(_netObjectId, out var candidateSeat))
                     continue;
 
-                claimedCount++;
-                if (Random.Range(0, claimedCount) == 0)
+                float weight = Attraction(r);
+                totalWeight += weight;
+                if (seat == null || Random.Range(0f, totalWeight) < weight)
                 {
                     // Release previous pick if we had one
                     if (seat != null)
@@ -178,6 +207,15 @@ namespace RistoranteRumble
             }
 
             return seat != null;
+        }
+
+        // Never 0, so a team with no reputation left still gets a customer now and then
+        private float Attraction(Restaurant restaurant)
+        {
+            if (ReputationManager.Instance == null) return 1f;
+
+            const float EQUAL = ReputationManager.TOTAL / 2f;
+            return Mathf.Max(1f, Mathf.Lerp(EQUAL, ReputationManager.Instance.GetReputation(restaurant.TeamId), settings.reputationPull));
         }
 
         private IEnumerator WaitForAnySeatThenMove()
@@ -267,7 +305,8 @@ namespace RistoranteRumble
             if (_reservedSeat == null || RecipeDatabase.Instance == null) yield break;
 
             int recipe = Random.Range(0, RecipeDatabase.Instance.RecipeCount);
-            if (!_targetRestaurant.TryCreateOrder(_netObjectId, recipe, settings.customerPatience)) yield break;
+            float patience = settings.GetPatience(TeamManager.Instance.GetTeamCount(_targetRestaurant.TeamId));
+            if (!_targetRestaurant.TryCreateOrder(_netObjectId, recipe, patience)) yield break;
 
             while (_targetRestaurant.TryGetOrder(_netObjectId, out var order))
             {

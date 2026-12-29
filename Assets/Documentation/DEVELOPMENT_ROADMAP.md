@@ -19,17 +19,26 @@ Oyunun sorusu şu: *Gündüz kazandığın para geceyi, gece çaldığın para e
 
 ## Neredeyiz
 
-**Aşama 1 başlıyor.** Aşama 0'da iki bilgisayarlı deneme eksik.
+**Sıradaki adım birlikte oynamak.** Aşama 1-4'ün kodu ve Aşama 5'in ilk hâli yazıldı, ama hiçbir aşamanın kapısı henüz geçilmedi: kapılar oyunun gerçekten oynanmasını istiyor.
 
 | Aşama | Sonunda elimizde ne olur | Durum |
 | --- | --- | --- |
-| 0. Temel | Lobiden başlayan, test edilen bir proje | 🔶 Son deneme kaldı |
-| 1. Tam gündüz | Para kazandıran bir gündüz | ⬜ Sıradaki |
-| 2. Gece prototipi | "Gece eğlenceli mi?" sorusunun cevabı | ⬜ |
-| 3. Tam round | Gündüz ve gecenin birbirini beslediği bir round | ⬜ |
-| 4. Tam maç | Başı ve sonu olan bir maç, bütün demo özellikleri | ⬜ |
-| 5. Görünüş ve his | Küplerden çıkmış, anlaşılır bir oyun | ⬜ |
-| 6. Demo yayını | Herkesin indirebildiği demo | ⬜ |
+| 0. Temel | Lobiden başlayan, test edilen bir proje | 🎮 Son deneme kaldı |
+| 1. Tam gündüz | Para kazandıran bir gündüz | 🎮 Kod `dev`'de, ayar kaldı |
+| 2. Gece prototipi | "Gece eğlenceli mi?" sorusunun cevabı | 🔶 Kod PR #52'de, cevap oyun testinde |
+| 3. Tam round | Gündüz ve gecenin birbirini beslediği bir round | 🔶 Kod PR #52'de |
+| 4. Tam maç | Başı ve sonu olan bir maç, bütün demo özellikleri | 🔶 Kod PR #52'de, denge kaldı |
+| 5. Görünüş ve his | Küplerden çıkmış, anlaşılır bir oyun | 🔶 İlk hâli PR #52'de |
+| 6. Demo yayını | Herkesin indirebildiği demo | ⬜ Oyun testinden sonra |
+
+| İşlerin durumu | Sayı | İşler |
+| --- | --- | --- |
+| ✅ `dev`'de | 8 | 1.1-1.7, 5.1 |
+| 🔶 PR #52'de, onay bekliyor | 23 | 2.1-2.4, 3.1-3.6, 4.1-4.5, 5.2-5.9 |
+| 🎮 Birlikte oynayınca biter | 4 | 0.1, 1.8, 2.5, 4.6 |
+| ⬜ Başlamadı | 5 | 6.1-6.5 |
+
+**Kapıların istisnası:** Oyun testine vakit bulunamadığı için sonraki aşamaların işleri kapılar beklenmeden yazıldı. Kapılar geçerliliğini koruyor. Oyun testinde çalışmayan bir parça çıkarsa, üstüne kurulan işlerden önce o düzeltilir.
 
 ## Çalışma kuralları
 
@@ -131,7 +140,7 @@ Bu aşamanın sonunda **demo özellikleri tamamdır**. Sonrasında yeni özellik
 
 | # | İş | Kim | Bekler | Kabul kriteri |
 | --- | --- | --- | --- | --- |
-| 4.1 | Takım malzeme stoku | Tuna | Aşama 3 | Pişirmek tarifteki malzemeyi takım stokundan düşer. Stok yoksa pişmez ve sebebi görünür |
+| 4.1 | Takım malzeme stoku | Tuna | Aşama 3 | Pişirmek tarifteki malzemeyi takım stokundan düşer. Stok yoksa pişmez ve sebebi görünür. Malzeme istasyona elle taşınır |
 | 4.2 | Basit dükkân | Alperen | 4.1 | Malzeme ve bir geceliğine geçerli güçlendirme satılır. Yetersiz para ve aynı anda alım sunucuda doğru işlenir |
 | 4.3 | İtibar | Tuna | Aşama 3 | Servis, kaçan müşteri, öldürme ve ölme itibarı GDD'deki yönde değiştirir. İki takımın toplamı hep %100 |
 | 4.4 | Kazanma ve maç sonu | Tuna | 4.3 | %70'e ulaşınca son süre başlar. Rakip toparlanamazsa maç biter, sonuç ekranı gelir, lobiye dönülür |
@@ -154,10 +163,10 @@ Bu aşamanın sonunda **demo özellikleri tamamdır**. Sonrasında yeni özellik
 | 5.3 | Restoran ve mutfak | Alperen | 5.2, Aşama 4 | Küpler kalkar. Her istasyon uzaktan ayırt edilir. Seçilen stil hedef bilgisayarda 60 FPS çalışır |
 | 5.4 | Müşteri, yemek ve silah | Alperen | 5.3 | Yemekler gündüz kamerasından tanınır. Takımlar gece ayırt edilir |
 | 5.5 | Gece haritası | Alperen | 5.3 | Siperler ve yollar Aşama 3'teki ölçüleri korur |
-| 5.6 | Ses altyapısı ve sesler | Tuna | 5.2 | Pişme, servis, para, atış, faz geçişi ve ayak sesi. Üç müzik: menü, gündüz, gece |
+| 5.6 | Ses altyapısı ve sesler | Tuna | 5.2 | Pişme, servis, para, atış, faz geçişi ve ayak sesi. Üç müzik: menü, gündüz, gece. Yapıldı, sesler `tools/make_sounds.py` ile üretildi; kulakla dinleyip ses seviyelerini ayarlamak kaldı |
 | 5.7 | Arayüzün son hâli | Alperen | 5.1 | Bütün ekranlar aynı stilde. Hatalar oyuncuya anlaşılır mesajla görünür |
-| 5.8 | Ayarlar ekranı | Tuna | 5.7 | Ses, görüntü ve fare hassasiyeti kaydedilir |
-| 5.9 | İlk oyun yönlendirmesi | Tuna | 5.7 | Kısa, yerinde ipuçları. Ayrı bir eğitim bölümü yok |
+| 5.8 | Ayarlar ekranı | Tuna | 5.7 | Ses, görüntü ve fare hassasiyeti kaydedilir. Yapıldı, görünüşü 5.7'de |
+| 5.9 | İlk oyun yönlendirmesi | Tuna | 5.7 | Kısa, yerinde ipuçları. Ayrı bir eğitim bölümü yok. Yapıldı, görünüşü 5.7'de |
 
 **Kapı:**
 
@@ -190,10 +199,10 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | Müşteri restoranı nasıl seçer? | 1.2 | Şimdilik eşit şans. İtibar gelince itibara göre |
 | Yanlış yemek verilince ne olur? | 1.4 | Kabul edilmez, yemek elde kalır |
 | Yemek tezgâha uğramadan servis edilebilir mi? | 1.4 | Evet, tezgâh bekletme alanıdır |
-| Öldükten sonra bekleme süresi | 2.3 | Kısa başlayıp 2.5'te ayarlamak |
+| Öldükten sonra bekleme süresi | 2.3 | 4 saniye. 2.5'te ayarlanır |
 | Bir gecede çalınabilecek en fazla pay | 3.2 | Kasanın küçük bir yüzdesi. GDD'deki "servis edilen yemek değerine bağlı" kuralı denendikten sonra eklenir |
 | Çalan oyuncu yavaşlar mı? | 3.3 | Evet, savunmaya şans verir |
-| İtibar değişim miktarları | 4.3 | GDD'de sadece "küçük" ve "büyük" yazıyor, sayıya çevrilmeli |
+| İtibar değişim miktarları | 4.3 | Servis +3, kaçan müşteri -2, öldürme +1, ölme -1. İlk denge geçişinde değişmedi |
 | %70'ten sonraki son sürenin uzunluğu | 4.4 | Bir tam round |
 
 ## Riskler
@@ -207,14 +216,34 @@ Her karar, yanındaki iş başlamadan verilir ve GDD'ye yazılır.
 | 10 oyuncuda yavaşlar | Müşteri, mermi ve oyuncu aynı anda | Aşama 4'te 6 kişi, Aşama 5'te 10 kişi | Aşama 5 |
 | Oyun testine kişi bulunamaz | Kapılar 4, 6 ve 8 kişi istiyor | Aşama 1 sürerken sabit bir test grubu kurmak | Aşama 1 |
 
-**Bilinen denge sorunu:** İki tarif de 5 saniyede pişip 100 kazandırıyor. Malzeme tüketimi gelince pizza 3, burger 2 malzeme isteyecek. Bugünkü fiyatlarla pizza 70, burger 80 kâr bırakır, yani pizza hem daha çok yol hem daha az para demek. 4.6'da çözülecek.
+**Bilinen denge sorunu:** Pizza 3, burger 2 malzeme istiyor ama pizzanın malzemeleri fırına yakın. Yani pizza bir sefer fazla, yol olarak daha kısa. Bir oyuncunun bir yemek için harcadığı iş (sahnedeki yerlerden hesap; oyuncu her noktanın 1,2 m yanında durur, 5 m/sn yürür, her E 0,6 sn sayılır):
+
+| | Malzeme yolu | Servis yolu | E | İş | Fiyat - malzeme | İş saniyesi başına |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pizza | 8,8 m | 7,1 m | 8 | 8,0 sn | 105 - 30 = 75 | 9,4 |
+| Burger | 18,8 m | 6,6 m | 6 | 8,7 sn | 100 - 20 = 80 | 9,2 |
+
+Pizza bu yüzden 100'den 105'e çıktı, pişme süreleri 5 saniyede kaldı. Bu bir öneridir: oyuncu daha uzaktan basarsa pizza öne geçer (2 m'de 12,5'e 11,8), koşarsa burger (11,0'a 11,8). Taşıma kapalıyken burger sipariş başına 5 fazla bırakır. Müşteri rastgele istediği için fiyat, seçimden çok geliri etkiler. 4.6'da gerçek maçlarla ayarlanacak.
+
+**İlk denge geçişi (4.6, hesap):** Sayılar bot verisine göre ayarlanmış küçük bir modelden geliyor, gerçek maçta denenmedi. Restoran ve gün başına:
+
+| | 1'e 1 | 2'ye 2 | 3'e 3 | 5'e 5 |
+| --- | --- | --- | --- | --- |
+| Müşteri aralığı / sınırı | 4 sn / 8 | 2,9 sn / 10 | 2,2 sn / 13 | 1,5 sn / 18 |
+| Sabır | 45 sn | 41 sn | 37 sn | 29 sn |
+| Servis, önce → sonra | 9,6 → 9,2 | 11,2 → 13,2 | 11,3 → 16,0 | 11,3 → 16,8 |
+| Malzemeden sonra kalan | $710 | $1020 | $1240 | $1300 |
+| 2. günden sonra gerideki takım kazanır, önce → sonra | %21 → %23 | %13 → %22 | %13 → %28 | |
+
+- Son satır eşit güçte iki takım içindir. İki masayla bu oranlar %27, %26 ve %31'di: üçüncü masa boş yer açtığı için müşteri yine önde olana gidiyordu. Bu yüzden `reputationPull` 0,5'ten 0,25'e indi.
+- İki güçlendirme $270 yerine $1100: bir günün geliri birine yeter, ikisine zor yeter.
+- Her restoranda üç masa, altı sandalye var. 4'e 4'ten sonra servis artmaz, çünkü tek fırın ve tek ızgara sınır olur (yaklaşık 17 servis).
 
 ## Teknik borç
 
 Oyunu durdurmaz. İlgili dosyaya dokunulduğunda yapılır.
 
 - Müşteri sahnesinin yürüme alanı (NavMesh) kaymış bir noktada duruyor. 1.2'de `Game.unity` için yeniden hazırlanır.
-- Gün sonu temizliği hem gündüz bitince hem round bitince çalışıyor. Şu an zararsız, 3.6'da tek yere alınır.
 - Karakter dokuları repo boyutunun yaklaşık dörtte üçü. 5.4'te küçültülür.
 
 ## Demodan sonra

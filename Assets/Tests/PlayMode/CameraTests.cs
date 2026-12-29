@@ -72,6 +72,27 @@ namespace RistoranteRumble.Tests
         }
 
         [UnityTest]
+        public IEnumerator PhaseChange_JumpsWithoutATiltedBlend()
+        {
+            var brain = Camera.main.GetComponent<Unity.Cinemachine.CinemachineBrain>();
+            var fade = Object.FindObjectsByType<FadingView>(FindObjectsSortMode.None).Single(v => v.name == "CameraFade");
+            yield return LetTheCameraSettle();
+            Assert.That(!fade.IsVisible);
+
+            foreach (var state in new[] { GameState.Transition, GameState.GameOver })
+            {
+                fade.Hide();
+                GameManager.Instance.DebugForceState(state);
+                Assert.That(fade.IsVisible, $"dark for a moment: {state}");
+                for (int i = 0; i < 3; i++)
+                {
+                    yield return null;
+                    Assert.That(!brain.IsBlending, state.ToString());
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Night_FollowsThePlayerAndDayComesBackToTheRestaurant()
         {
             yield return LetTheCameraSettle();

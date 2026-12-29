@@ -511,6 +511,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   ShowTopMostFoldoutHeaderGroup: 1
   settings: {fileID: 11400000, guid: b8c985f704218a94b8a478a0cb27bf10, type: 2}
+  matchSettings: {fileID: 11400000, guid: f8cf974377e1947358dc779a748566be, type: 2}
   CurrentState:
     m_InternalValue: 0
   PhaseTimer:
@@ -996,6 +997,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EconomyManager
   ShowTopMostFoldoutHeaderGroup: 1
   settings: {fileID: 11400000, guid: bbb06bdfacf27c34093dfd6180817f1a, type: 2}
+  nightSettings: {fileID: 11400000, guid: 45797bc27ad24eeb87fca7998ff24e21, type: 2}
   TeamAMoney:
     m_InternalValue: 0
   TeamBMoney:
@@ -1962,6 +1964,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bce6617b3723c96469659ba81e4cec52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CookingProgressUI
+  style: {fileID: 11400000, guid: a4189a1c0f4574b269bc6afa4bb7a553, type: 2}
   station: {fileID: 1558452331}
   progressPanel: {fileID: 753091641}
   progressFill: {fileID: 1236041832}
@@ -3631,6 +3634,8 @@ MonoBehaviour:
   panel: {fileID: 1656551360}
   buttonContainer: {fileID: 1422435309}
   recipeButtonPrefab: {fileID: 4218401218477360975, guid: 7d3c55b36deca0f4bbfee7487698a73a, type: 3}
+  cancelButtonPrefab: {fileID: 6804585512948480867, guid: 6cde57288cba7470bb3408b7433611f4, type: 3}
+  title: {fileID: 0}
 --- !u!114 &2034934549
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -30,7 +30,7 @@ namespace RistoranteRumble
             if (!hasOrder) return;
 
             float left = order.SecondsLeft(customer.NetworkManager.ServerTime.Time);
-            patienceFill.fillAmount = left / settings.customerPatience;
+            patienceFill.fillAmount = left / order.Patience;
 
             int seconds = Mathf.CeilToInt(left);
             if (seconds != shownSeconds)

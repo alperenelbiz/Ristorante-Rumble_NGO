@@ -7,10 +7,12 @@
         "Unity.Services.Core",
         "Unity.Services.Authentication",
         "Unity.Services.Multiplayer",
+        "Unity.AI.Navigation",
         "Unity.InputSystem",
         "Unity.Cinemachine",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
+        "Unity.RenderPipelines.Core.Runtime",
         "ParrelSync"
     ],
     "includePlatforms": [],

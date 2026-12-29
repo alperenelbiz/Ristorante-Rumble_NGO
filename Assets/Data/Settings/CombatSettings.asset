@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a9731c179134a7d953095ff798e0ca2, type: 3}
+  m_Name: CombatSettings
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.CombatSettingsSO
+  maxHealth: 100
+  respawnDelay: 4
+  damage: 25
+  fireInterval: 0.3
+  range: 40
+  magazineSize: 8
+  reloadTime: 1.4
+  muzzleHeight: 1.1
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  originTolerance: 3
+  originHeightTolerance: 1.5
+  fireIntervalGrace: 0.3
+  maxRewind: 0.3

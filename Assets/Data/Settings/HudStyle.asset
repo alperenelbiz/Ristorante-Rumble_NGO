@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ac5018651dae474bb6243f98e379405, type: 3}
+  m_Name: HudStyle
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.HudStyleSO
+  paper: {r: 1, g: 0.9529412, b: 0.8627451, a: 1}
+  ink: {r: 0.2901961, g: 0.14117648, b: 0.09411765, a: 1}
+  wood: {r: 0.21960784, g: 0.105882354, b: 0.07058824, a: 0.92156863}
+  woodLine: {r: 0.41960785, g: 0.20392157, b: 0.1254902, a: 1}
+  cream: {r: 1, g: 0.9529412, b: 0.8627451, a: 1}
+  accent: {r: 0.07058824, g: 0.4509804, b: 0.43137255, a: 1}
+  quiet: {r: 0.9411765, g: 0.8509804, b: 0.68235296, a: 1}
+  money: {r: 1, g: 0.7607843, b: 0.34117648, a: 1}
+  good: {r: 0.30980393, g: 0.72156864, b: 0.2901961, a: 1}
+  danger: {r: 0.8862745, g: 0.23137255, b: 0.18039216, a: 1}
+  teamA: {r: 0.9411765, g: 0.24313726, b: 0.24313726, a: 1}
+  teamB: {r: 0.18431373, g: 0.48235294, b: 1, a: 1}
+  title: 104
+  heading: 52
+  number: 44
+  body: 32
+  small: 26
+  bannerDuration: 4.5
+  hitMarkerDuration: 0.25
+  damageFlashDuration: 0.7
+  cameraFadeDuration: 0.6
+  lowHealth: 0.3

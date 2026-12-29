@@ -1,0 +1,233 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82df4a54bbd3740ed96d812103c82a47, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.AudioLibrarySO
+  menuMusic: {fileID: 8300000, guid: a309da83e73b4479bbafa1694be0ce4e, type: 3}
+  dayMusic: {fileID: 8300000, guid: 17742aed00d2947f4b7be99ce934c558, type: 3}
+  nightMusic: {fileID: 8300000, guid: e19192837ca554ac687916cf4cb2c84f, type: 3}
+  musicVolume: 0.9
+  musicCrossfade: 1.5
+  tickFromSeconds: 10
+  stepLength: 1.9
+  ownStepVolume: 0.4
+  sounds:
+  - id: 0
+    clips:
+    - {fileID: 8300000, guid: 24ac3d6a0119b4f46b498d4762039988, type: 3}
+    volume: 0.35
+    pitchVariation: 0.04
+    is3D: 1
+    fullVolumeDistance: 2
+    silentDistance: 14
+    maxSimultaneous: 8
+  - id: 1
+    clips:
+    - {fileID: 8300000, guid: 8c29ed3eaf18d4e41b67af10aa7531b6, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    is3D: 1
+    fullVolumeDistance: 5
+    silentDistance: 18
+    maxSimultaneous: 2
+  - id: 2
+    clips:
+    - {fileID: 8300000, guid: b64d6c85cfef4431b895187765ecc9f7, type: 3}
+    volume: 0.8
+    pitchVariation: 0.05
+    is3D: 1
+    fullVolumeDistance: 5
+    silentDistance: 18
+    maxSimultaneous: 2
+  - id: 3
+    clips:
+    - {fileID: 8300000, guid: caab330a01df542b686fa6347ee099e9, type: 3}
+    volume: 0.6
+    pitchVariation: 0.06
+    is3D: 1
+    fullVolumeDistance: 2
+    silentDistance: 12
+    maxSimultaneous: 3
+  - id: 4
+    clips:
+    - {fileID: 8300000, guid: 4a293e94032294127902b4220dcba952, type: 3}
+    volume: 0.6
+    pitchVariation: 0.06
+    is3D: 1
+    fullVolumeDistance: 2
+    silentDistance: 12
+    maxSimultaneous: 3
+  - id: 5
+    clips:
+    - {fileID: 8300000, guid: 9b736f7ff270b48f0b3b8a8f91f1e791, type: 3}
+    volume: 0.7
+    pitchVariation: 0.03
+    is3D: 1
+    fullVolumeDistance: 4
+    silentDistance: 18
+    maxSimultaneous: 2
+  - id: 6
+    clips:
+    - {fileID: 8300000, guid: df0e108892fc14f389ce019dd1d4a0fe, type: 3}
+    volume: 0.6
+    pitchVariation: 0.03
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 2
+  - id: 7
+    clips:
+    - {fileID: 8300000, guid: 5741c0524b1144e0f949ec9b10337d74, type: 3}
+    volume: 0.7
+    pitchVariation: 0.08
+    is3D: 1
+    fullVolumeDistance: 4
+    silentDistance: 18
+    maxSimultaneous: 2
+  - id: 8
+    clips:
+    - {fileID: 8300000, guid: 2c3ab3f1fdf1a457ab385d6843387a8a, type: 3}
+    volume: 0.5
+    pitchVariation: 0.03
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 1
+  - id: 9
+    clips:
+    - {fileID: 8300000, guid: e506e1b906cf54e11b0bd2636f4bcad0, type: 3}
+    volume: 0.9
+    pitchVariation: 0.05
+    is3D: 1
+    fullVolumeDistance: 5
+    silentDistance: 60
+    maxSimultaneous: 6
+  - id: 10
+    clips:
+    - {fileID: 8300000, guid: 8b0e8a7d386b3456eb3e9621151baec0, type: 3}
+    volume: 0.6
+    pitchVariation: 0.03
+    is3D: 1
+    fullVolumeDistance: 2
+    silentDistance: 12
+    maxSimultaneous: 2
+  - id: 11
+    clips:
+    - {fileID: 8300000, guid: ec8959ef5bf204ed9ac03de3b0c389de, type: 3}
+    volume: 0.8
+    pitchVariation: 0.08
+    is3D: 1
+    fullVolumeDistance: 4
+    silentDistance: 30
+    maxSimultaneous: 4
+  - id: 12
+    clips:
+    - {fileID: 8300000, guid: 02f1a2a7517cc44b5a164586a5c42e0f, type: 3}
+    volume: 0.6
+    pitchVariation: 0.03
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 2
+  - id: 13
+    clips:
+    - {fileID: 8300000, guid: 0f599c2ea8fd649fc9ae13c55be27061, type: 3}
+    volume: 0.9
+    pitchVariation: 0.04
+    is3D: 1
+    fullVolumeDistance: 5
+    silentDistance: 40
+    maxSimultaneous: 3
+  - id: 14
+    clips:
+    - {fileID: 8300000, guid: 8a2de18501dd5469d815f30e1ee5cee8, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    is3D: 1
+    fullVolumeDistance: 3
+    silentDistance: 18
+    maxSimultaneous: 2
+  - id: 15
+    clips:
+    - {fileID: 8300000, guid: 166f204c3c1184e5e838b3c52834db46, type: 3}
+    volume: 0.8
+    pitchVariation: 0.04
+    is3D: 1
+    fullVolumeDistance: 4
+    silentDistance: 25
+    maxSimultaneous: 2
+  - id: 16
+    clips:
+    - {fileID: 8300000, guid: f34f982f8f1674ec786f11b2ab82c7b5, type: 3}
+    - {fileID: 8300000, guid: 57424ea8466654ab2b4880f9aaa43a15, type: 3}
+    - {fileID: 8300000, guid: 54c6de43e2baf4302b5695e7d587223c, type: 3}
+    - {fileID: 8300000, guid: 3fb1b50e0f877497db3a1db9b79438d9, type: 3}
+    volume: 0.45
+    pitchVariation: 0.08
+    is3D: 1
+    fullVolumeDistance: 1.5
+    silentDistance: 14
+    maxSimultaneous: 5
+  - id: 17
+    clips:
+    - {fileID: 8300000, guid: 14f618ba35f984ef78e79912933f870b, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 1
+  - id: 18
+    clips:
+    - {fileID: 8300000, guid: bd4387cb7861243e697aed333e8c8525, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 1
+  - id: 19
+    clips:
+    - {fileID: 8300000, guid: 29dadbcf57f1c44538f9731ce523d679, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 1
+  - id: 20
+    clips:
+    - {fileID: 8300000, guid: 4e6c8f11cd7c24736bfca39861cdf375, type: 3}
+    volume: 0.5
+    pitchVariation: 0.03
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 2
+  - id: 21
+    clips:
+    - {fileID: 8300000, guid: df6a88c24352d4cc4bc62a9399cb467d, type: 3}
+    volume: 1
+    pitchVariation: 0
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 1
+  - id: 22
+    clips:
+    - {fileID: 8300000, guid: 369d9c18611db415c8df3a38f287aac5, type: 3}
+    volume: 1
+    pitchVariation: 0
+    is3D: 0
+    fullVolumeDistance: 4
+    silentDistance: 20
+    maxSimultaneous: 1

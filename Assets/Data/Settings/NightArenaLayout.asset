@@ -1,0 +1,343 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 758108d11c9a6bb7c51de94cab5fb68a, type: 3}
+  m_Name: NightArenaLayout
+  m_EditorClassIdentifier: RistoranteRumble::RistoranteRumble.ArenaLayoutSO
+  surface: {fileID: 13400000, guid: cfe17232186d571b58377114119b75ae, type: 2}
+  blocks:
+  - name: FrontWall_Inner
+    min: {x: 6.15, y: 0, z: 9.85}
+    max: {x: 10.6, y: 3, z: 10.15}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: FrontWall_Outer
+    min: {x: 13.4, y: 0, z: 9.85}
+    max: {x: 19, y: 3, z: 10.15}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: FrontDoor_Lintel
+    min: {x: 10.6, y: 2.4, z: 9.85}
+    max: {x: 13.4, y: 3, z: 10.15}
+    material: {fileID: 2100000, guid: 501742fcb0cc5dc10bcba702f6b61b3e, type: 2}
+    mirroredMaterial: {fileID: 2100000, guid: dc9f901aea9b81d00e47124994b307bf, type: 2}
+    mirrored: 1
+    lamp: 0
+  - name: SideWall_South
+    min: {x: 5.85, y: 0, z: -5.15}
+    max: {x: 6.15, y: 3, z: 2.9}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: SideWall_North
+    min: {x: 5.85, y: 0, z: 5.1}
+    max: {x: 6.15, y: 3, z: 10.15}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: SideDoor_Lintel
+    min: {x: 5.85, y: 2.4, z: 2.9}
+    max: {x: 6.15, y: 3, z: 5.1}
+    material: {fileID: 2100000, guid: 501742fcb0cc5dc10bcba702f6b61b3e, type: 2}
+    mirroredMaterial: {fileID: 2100000, guid: dc9f901aea9b81d00e47124994b307bf, type: 2}
+    mirrored: 1
+    lamp: 0
+  - name: BackWall_Inner
+    min: {x: 6.15, y: 0, z: -5.15}
+    max: {x: 7.8, y: 3, z: -4.85}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: BackWall_Outer
+    min: {x: 10, y: 0, z: -5.15}
+    max: {x: 19, y: 3, z: -4.85}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: BackDoor_Lintel
+    min: {x: 7.8, y: 2.4, z: -5.15}
+    max: {x: 10, y: 3, z: -4.85}
+    material: {fileID: 2100000, guid: 501742fcb0cc5dc10bcba702f6b61b3e, type: 2}
+    mirroredMaterial: {fileID: 2100000, guid: dc9f901aea9b81d00e47124994b307bf, type: 2}
+    mirrored: 1
+    lamp: 0
+  - name: VaultScreen
+    min: {x: 11.2, y: 0, z: -4.85}
+    max: {x: 11.5, y: 2.4, z: -3.3}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: FrontLantern_Inner
+    min: {x: 10, y: 2.4, z: 10.15}
+    max: {x: 10.3, y: 2.75, z: 10.4}
+    material: {fileID: 2100000, guid: 3ba49a1f7c69248f04d6a84090c6febc, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 3.5
+  - name: FrontLantern_Outer
+    min: {x: 13.7, y: 2.4, z: 10.15}
+    max: {x: 14, y: 2.75, z: 10.4}
+    material: {fileID: 2100000, guid: 3ba49a1f7c69248f04d6a84090c6febc, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 3.5
+  - name: SideLantern
+    min: {x: 5.6, y: 2.4, z: 2.3}
+    max: {x: 5.85, y: 2.75, z: 2.6}
+    material: {fileID: 2100000, guid: 3ba49a1f7c69248f04d6a84090c6febc, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 3.5
+  - name: BackLantern
+    min: {x: 7.2, y: 2.4, z: -5.4}
+    max: {x: 7.5, y: 2.75, z: -5.15}
+    material: {fileID: 2100000, guid: 3ba49a1f7c69248f04d6a84090c6febc, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 3.5
+  - name: EdgeHouse_South
+    min: {x: 19, y: 0, z: -14}
+    max: {x: 25, y: 4.6, z: 2}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: EdgeRoof_South
+    min: {x: 18.8, y: 4.6, z: -14}
+    max: {x: 25, y: 4.9, z: 2}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: EdgeHouse_Middle
+    min: {x: 19, y: 0, z: 2}
+    max: {x: 25, y: 5.4, z: 12}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: EdgeRoof_Middle
+    min: {x: 18.8, y: 5.4, z: 2}
+    max: {x: 25, y: 5.7, z: 12}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: EdgeHouse_North
+    min: {x: 19, y: 0, z: 12}
+    max: {x: 25, y: 4.8, z: 25}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: EdgeRoof_North
+    min: {x: 18.8, y: 4.8, z: 12}
+    max: {x: 25, y: 5.1, z: 25}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: YardHouse
+    min: {x: 12, y: 0, z: -14}
+    max: {x: 19, y: 4, z: -5.15}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: YardRoof
+    min: {x: 11.8, y: 4, z: -14}
+    max: {x: 18.8, y: 4.3, z: -5.15}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: SouthHouse
+    min: {x: -12, y: 0, z: -14}
+    max: {x: 12, y: 4.4, z: -12}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: SouthRoof
+    min: {x: -11.8, y: 4.4, z: -14}
+    max: {x: 11.8, y: 4.7, z: -11.8}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: NorthHouse
+    min: {x: -19, y: 0, z: 24.2}
+    max: {x: 19, y: 4.4, z: 25}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: NorthRoof
+    min: {x: -18.8, y: 4.4, z: 24}
+    max: {x: 18.8, y: 4.7, z: 25}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: YardStack
+    min: {x: 3.2, y: 0, z: -7.2}
+    max: {x: 4.6, y: 2.4, z: -4.6}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: YardShed
+    min: {x: -1.6, y: 0, z: -12}
+    max: {x: 1.6, y: 2.6, z: -8.6}
+    material: {fileID: 2100000, guid: 8897b06705dff079ced05f716f3aade5, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: YardShedRoof
+    min: {x: -1.9, y: 2.6, z: -11.8}
+    max: {x: 1.9, y: 2.8, z: -8.3}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: YardCrates
+    min: {x: 7.6, y: 0, z: -8.8}
+    max: {x: 9.2, y: 1.1, z: -7.8}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: YardCorner
+    min: {x: 10.8, y: 0, z: -12}
+    max: {x: 12, y: 1.1, z: -10.8}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: StreetPlanter
+    min: {x: 2.9, y: 0, z: -0.8}
+    max: {x: 3.8, y: 1.1, z: 1.6}
+    material: {fileID: 2100000, guid: 8897b06705dff079ced05f716f3aade5, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: StreetCrates
+    min: {x: 4.9, y: 0, z: -2.6}
+    max: {x: 5.85, y: 1.1, z: -1.4}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: Fountain
+    min: {x: -1.2, y: 0, z: 9.2}
+    max: {x: 1.2, y: 1.1, z: 11.2}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: StreetHedge
+    min: {x: 4.5, y: 0, z: 6.8}
+    max: {x: 5.85, y: 2.2, z: 8}
+    material: {fileID: 2100000, guid: ad17abdec8f7881802decbd453d21af2, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: Kiosk
+    min: {x: -1.6, y: 0, z: 2.3}
+    max: {x: 1.6, y: 2.6, z: 7.5}
+    material: {fileID: 2100000, guid: 8897b06705dff079ced05f716f3aade5, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: KioskRoof
+    min: {x: -1.9, y: 2.6, z: 2}
+    max: {x: 1.9, y: 2.8, z: 7.8}
+    material: {fileID: 2100000, guid: 1787b40e81fa5060be6c5331e85aeb43, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: FrontHedge
+    min: {x: 7.5, y: 0, z: 12}
+    max: {x: 14.4, y: 2.2, z: 12.8}
+    material: {fileID: 2100000, guid: ad17abdec8f7881802decbd453d21af2, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: PlazaPlanter_Inner
+    min: {x: 4.2, y: 0, z: 11.4}
+    max: {x: 5.2, y: 1.1, z: 13.2}
+    material: {fileID: 2100000, guid: 8897b06705dff079ced05f716f3aade5, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: PlazaPlanter_Outer
+    min: {x: 16.2, y: 0, z: 12.6}
+    max: {x: 18, y: 1.1, z: 13.4}
+    material: {fileID: 2100000, guid: 8897b06705dff079ced05f716f3aade5, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: PlazaBench
+    min: {x: 3.6, y: 0, z: 15.6}
+    max: {x: 6, y: 1.1, z: 16.5}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: Statue
+    min: {x: -1, y: 0, z: 13.4}
+    max: {x: 1, y: 2.6, z: 15.4}
+    material: {fileID: 2100000, guid: db8bc423515dfdf3fe65cb86b5fb6e0d, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 0
+    lamp: 0
+  - name: MarketStall
+    min: {x: 7.4, y: 0, z: 17.6}
+    max: {x: 10, y: 2.4, z: 18.6}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: PlazaCrates
+    min: {x: 13.6, y: 0, z: 17.4}
+    max: {x: 15.4, y: 1.1, z: 18.4}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: NorthCrates
+    min: {x: 9, y: 0, z: 21.4}
+    max: {x: 11, y: 1.1, z: 22.2}
+    material: {fileID: 2100000, guid: 131fdc07d9d456ce5b483b2dac31b7f7, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  - name: CornerTree
+    min: {x: 17.4, y: 0, z: 21}
+    max: {x: 19, y: 2.2, z: 22.6}
+    material: {fileID: 2100000, guid: ad17abdec8f7881802decbd453d21af2, type: 2}
+    mirroredMaterial: {fileID: 0}
+    mirrored: 1
+    lamp: 0
+  blueProps: {fileID: 2100000, guid: 0df3bf949b52545df82ae472885f0123, type: 2}
+  redProps: {fileID: 2100000, guid: bb546130f14f84a5ea221a23df097952, type: 2}
+  neutralProps: {fileID: 2100000, guid: 1e48af28b595941e5bd196b5777bd5c6, type: 2}
+  lampColor: {r: 1, g: 0.69, b: 0.31, a: 1}
+  lampRange: 8

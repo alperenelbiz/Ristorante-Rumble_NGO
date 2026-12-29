@@ -17,6 +17,8 @@ namespace RistoranteRumble
         private const float TELEPORT_SPEED = 25f;
 
         private static readonly int SPEED = Animator.StringToHash("Speed");
+        private static readonly int MOVE_X = Animator.StringToHash("MoveX");
+        private static readonly int MOVE_Z = Animator.StringToHash("MoveZ");
         private static readonly int GROUNDED = Animator.StringToHash("Grounded");
 
         private Vector3 lastPosition;
@@ -39,8 +41,13 @@ namespace RistoranteRumble
             lastPosition = transform.position;
             step.y = 0f;
             float speed = step.magnitude / Time.deltaTime;
-            if (speed < TELEPORT_SPEED)
-                Animator.SetFloat(SPEED, speed, blendTime, Time.deltaTime);
+            if (speed >= TELEPORT_SPEED) return;
+
+            Animator.SetFloat(SPEED, speed, blendTime, Time.deltaTime);
+            // At night the body looks where it aims and walks another way
+            Vector3 velocity = transform.InverseTransformDirection(step) / Time.deltaTime;
+            Animator.SetFloat(MOVE_X, velocity.x, blendTime, Time.deltaTime);
+            Animator.SetFloat(MOVE_Z, velocity.z, blendTime, Time.deltaTime);
         }
 
         public void SetGrounded(bool grounded) => Animator.SetBool(GROUNDED, grounded);

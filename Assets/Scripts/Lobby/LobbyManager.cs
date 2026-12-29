@@ -14,6 +14,8 @@ namespace RistoranteRumble
     {
         public static LobbyManager Instance { get; private set; }
 
+        [SerializeField] private LobbySettingsSO settings;
+
         public event Action<Lobby> OnLobbyJoined;
         public event Action<Lobby> OnLobbyUpdated;
         public event Action<string> OnLobbyLeft; // reason to show, null when the player chose to leave
@@ -21,24 +23,32 @@ namespace RistoranteRumble
         public event Action OnGameStarting;
 
         private Lobby joinedLobby;
-        private float heartbeatTimer = HEARTBEAT_INTERVAL;
-        private float pollTimer;
+        private readonly LobbyWatch watch = new();
+        private int playedMatch; // number of the last match in this lobby
+        // In real time: deltaTime counts only a third of it while the window is hidden, and the others would miss the host
+        private float nextHeartbeatAt;
+        private float nextPollAt;
         private bool gameStarted;
         private bool isHeartbeating;
         private bool isPolling;
         private string pendingRelayCode;
+        private string lastRelayCode; // of a client that is joining or playing; null cancels the join
+        private int connectionTry;
+        private float joiningSince;
         private Task<bool> initTask;
 
-        private const string KEY_RELAY_CODE = "RelayJoinCode";
-        private const float HEARTBEAT_INTERVAL = 15f;
-        private const float POLL_INTERVAL = 1.5f;
         private const int JOIN_ATTEMPTS = 3;
         private const int JOIN_RETRY_DELAY_MS = 3000;
+        private const int QUIT_WAIT_MS = 2000;
 
         public Lobby JoinedLobby => joinedLobby;
         // The Lobby service promotes another member when the host leaves, so never cache this
         public bool IsHost => joinedLobby != null && joinedLobby.HostId == PlayerId;
         public bool IsInLobby => joinedLobby != null;
+        /// <summary>False for a moment after a match, until the host has opened the room again and knows that this player is back.</summary>
+        public bool CanGetReady => IsPlayerInRoom(PlayerId);
+        private bool IsRoomOpen => joinedLobby != null && LobbyRoom.GetMatch(joinedLobby) > playedMatch;
+        private string Version => LobbyRoom.DescribeVersion(Application.version, settings.maxPacketSize);
         public string PlayerId => AuthenticationService.Instance?.PlayerId;
         /// <summary>Lobby members when the match started; 0 when no match was started from a lobby.</summary>
         public int MatchPlayerCount => gameStarted && joinedLobby != null ? joinedLobby.Players.Count : 0;
@@ -49,11 +59,17 @@ namespace RistoranteRumble
             {
                 Instance = this;
                 DontDestroyOnLoad(gameObject);
+                Application.wantsToQuit += OnWantsToQuit;
             }
             else
             {
                 Destroy(gameObject);
             }
+        }
+
+        private void OnDestroy()
+        {
+            Application.wantsToQuit -= OnWantsToQuit;
         }
 
         private async void Start()
@@ -105,7 +121,7 @@ namespace RistoranteRumble
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 }
 
-                Debug.Log($"[LobbyManager] Signed in as: {AuthenticationService.Instance.PlayerId}");
+                Debug.Log("[LobbyManager] Signed in");
                 return true;
             }
             catch (Exception e)
@@ -121,12 +137,12 @@ namespace RistoranteRumble
 
         private async void HandleHeartbeat()
         {
-            if (!IsHost || gameStarted || isHeartbeating) return;
+            // Also during a match: the service gives up a lobby without it, and everyone returns to it afterwards
+            if (!IsHost || isHeartbeating) return;
 
-            heartbeatTimer -= Time.deltaTime;
-            if (heartbeatTimer <= 0f)
+            if (Time.realtimeSinceStartup >= nextHeartbeatAt)
             {
-                heartbeatTimer = HEARTBEAT_INTERVAL;
+                nextHeartbeatAt = Time.realtimeSinceStartup + settings.heartbeatInterval;
                 isHeartbeating = true;
                 try
                 {
@@ -147,10 +163,9 @@ namespace RistoranteRumble
         {
             if (joinedLobby == null || gameStarted || isPolling) return;
 
-            pollTimer -= Time.deltaTime;
-            if (pollTimer <= 0f)
+            if (Time.realtimeSinceStartup >= nextPollAt)
             {
-                pollTimer = POLL_INTERVAL;
+                nextPollAt = Time.realtimeSinceStartup + settings.pollInterval;
                 isPolling = true;
                 string lobbyId = joinedLobby.Id;
                 try
@@ -158,17 +173,26 @@ namespace RistoranteRumble
                     Lobby lobby = await LobbyService.Instance.GetLobbyAsync(lobbyId);
 
                     // The player left, changed lobby or started the game while the request was running
-                    if (gameStarted || !IsCurrentLobby(lobbyId)) return;
+                    if (gameStarted || !TakeAnswer(lobby)) return;
 
-                    joinedLobby = lobby;
-                    OnLobbyUpdated?.Invoke(joinedLobby);
-
-                    if (joinedLobby.Data != null &&
-                        joinedLobby.Data.TryGetValue(KEY_RELAY_CODE, out var relayData) &&
-                        !string.IsNullOrEmpty(relayData.Value))
+                    switch (LobbyRoom.GetNextStep(lobby, PlayerId, playedMatch))
                     {
-                        gameStarted = true;
-                        await JoinGame(relayData.Value);
+                        case RoomStep.OpenRoom:
+                            await OpenRoom(lobbyId);
+                            break;
+                        case RoomStep.MarkBack:
+                            await SetPlayerReady(false);
+                            break;
+                        case RoomStep.JoinMatch:
+                            gameStarted = true;
+                            lastRelayCode = LobbyRoom.GetRelayCode(lobby);
+                            connectionTry = 1;
+                            joiningSince = Time.realtimeSinceStartup;
+                            _ = JoinGame("Joining the game...");
+                            break;
+                        default:
+                            await CheckForLostMembers(lobby);
+                            break;
                     }
                 }
                 catch (LobbyServiceException e)
@@ -191,6 +215,16 @@ namespace RistoranteRumble
 
         private bool IsCurrentLobby(string lobbyId) => joinedLobby != null && joinedLobby.Id == lobbyId;
 
+        // Answers can overtake each other
+        private bool TakeAnswer(Lobby lobby)
+        {
+            if (!IsCurrentLobby(lobby.Id) || LobbyRoom.IsOutdated(lobby, joinedLobby)) return false;
+
+            joinedLobby = lobby;
+            OnLobbyUpdated?.Invoke(joinedLobby);
+            return true;
+        }
+
         private static bool IsLobbyGone(LobbyExceptionReason reason) =>
             reason is LobbyExceptionReason.LobbyNotFound
                 or LobbyExceptionReason.EntityNotFound
@@ -207,12 +241,13 @@ namespace RistoranteRumble
                     IsPrivate = false,
                     Data = new Dictionary<string, DataObject>
                     {
-                        { KEY_RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, "") }
+                        { LobbyRoom.RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, "") },
+                        { LobbyRoom.VERSION, new DataObject(DataObject.VisibilityOptions.Member, Version) }
                     }
                 };
 
                 joinedLobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, maxPlayers, options);
-                Debug.Log($"[LobbyManager] Lobby created: {joinedLobby.Name} | Code: {joinedLobby.LobbyCode}");
+                Debug.Log($"[LobbyManager] Lobby created: {joinedLobby.Name}");
 
                 return true;
             }
@@ -261,7 +296,20 @@ namespace RistoranteRumble
             JoinLobby(() => LobbyService.Instance.JoinLobbyByIdAsync(lobbyId));
 
         public Task<bool> JoinLobbyByCode(string lobbyCode) =>
-            JoinLobby(() => LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode));
+            JoinLobby(async () =>
+            {
+                try
+                {
+                    return await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode);
+                }
+                catch (LobbyServiceException e) when (e.Reason == LobbyExceptionReason.LobbyConflict)
+                {
+                    // After a crash the service still counts this player as a member. The SDK solves that only for a join by id.
+                    foreach (string lobbyId in await LobbyService.Instance.GetJoinedLobbiesAsync())
+                        await LobbyService.Instance.RemovePlayerAsync(lobbyId, PlayerId);
+                    return await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode);
+                }
+            });
 
         public Task<bool> QuickJoin() =>
             JoinLobby(() => LobbyService.Instance.QuickJoinLobbyAsync());
@@ -275,6 +323,8 @@ namespace RistoranteRumble
                 joinedLobby = await request();
                 Debug.Log($"[LobbyManager] Joined lobby: {joinedLobby.Name}");
                 OnLobbyJoined?.Invoke(joinedLobby);
+                if (!LobbyRoom.HasVersion(joinedLobby, Version))
+                    await LeaveLobby("Your game version is different from the host's. Everyone needs the same one to play together.");
                 return true;
             }
             catch (Exception e)
@@ -309,8 +359,77 @@ namespace RistoranteRumble
         {
             joinedLobby = null;
             pendingRelayCode = null;
+            lastRelayCode = null;
             gameStarted = false;
+            playedMatch = 0;
+            watch.Reset();
             OnLobbyLeft?.Invoke(reason);
+        }
+
+        #endregion
+
+        #region Next Match
+
+        /// <summary>The match is over and everyone stays in the lobby. The next look at the lobby does the rest.</summary>
+        public void ReturnToRoom()
+        {
+            if (joinedLobby == null) return;
+
+            playedMatch = LobbyRoom.GetMatch(joinedLobby);
+            gameStarted = false;
+            pendingRelayCode = null;
+            lastRelayCode = null;
+            nextPollAt = 0f;
+            watch.Reset();
+        }
+
+        // Whoever is the host now: the one of the match may have left
+        private async Task OpenRoom(string lobbyId)
+        {
+            try
+            {
+                Lobby lobby = await LobbyService.Instance.UpdateLobbyAsync(lobbyId, new UpdateLobbyOptions
+                {
+                    IsLocked = false,
+                    Data = new Dictionary<string, DataObject>
+                    {
+                        { LobbyRoom.RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, "") },
+                        { LobbyRoom.MATCH, new DataObject(DataObject.VisibilityOptions.Member, (playedMatch + 1).ToString()) }
+                    }
+                });
+                if (!IsCurrentLobby(lobbyId)) return;
+
+                TakeAnswer(lobby);
+                Debug.Log($"[LobbyManager] Room open for match {playedMatch + 1}");
+                await SetPlayerReady(false);
+            }
+            catch (LobbyServiceException e)
+            {
+                Debug.LogWarning($"[LobbyManager] Opening the room failed, trying again: {e.Message}");
+            }
+        }
+
+        private async Task CheckForLostMembers(Lobby lobby)
+        {
+            if (!IsHost)
+            {
+                if (watch.IsHostSilent(lobby, Time.realtimeSinceStartup, settings.hostSilenceTimeout))
+                    await LeaveLobby("The host is gone, so the lobby was closed. Join another one or create your own.");
+                return;
+            }
+
+            string missing = watch.FindMissingPlayer(lobby, Time.realtimeSinceStartup, settings.memberReturnTimeout);
+            if (missing == null) return;
+
+            try
+            {
+                await LobbyService.Instance.RemovePlayerAsync(lobby.Id, missing);
+                Debug.Log("[LobbyManager] Removed a member who did not come back");
+            }
+            catch (LobbyServiceException e)
+            {
+                Debug.LogWarning($"[LobbyManager] Removing a member failed, trying again: {e.Message}");
+            }
         }
 
         #endregion
@@ -380,13 +499,12 @@ namespace RistoranteRumble
                     IsLocked = true,
                     Data = new Dictionary<string, DataObject>
                     {
-                        { KEY_RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, relayCode) }
+                        { LobbyRoom.RELAY_CODE, new DataObject(DataObject.VisibilityOptions.Member, relayCode) }
                     }
                 });
 
                 // Final member list of the match, see MatchPlayerCount
-                if (IsCurrentLobby(lobbyId))
-                    joinedLobby = lobby;
+                TakeAnswer(lobby);
             }
             catch (Exception e)
             {
@@ -396,19 +514,38 @@ namespace RistoranteRumble
             }
         }
 
-        private async Task JoinGame(string relayCode)
+        /// <summary>
+        /// For a client whose connection failed before it reached the game: the lobby is locked, so there is no other
+        /// way back in.
+        /// </summary>
+        public bool TryJoinGameAgain()
         {
-            LoadingScreenUI.Instance?.Show("Joining the game...");
+            if (joinedLobby == null || lastRelayCode == null
+                || !settings.AllowsTry(connectionTry + 1, Time.realtimeSinceStartup - joiningSince)) return false;
+
+            connectionTry++;
+            Debug.LogWarning($"[LobbyManager] Connecting to the host failed, try {connectionTry} of {settings.connectionTries}");
+            _ = JoinGame($"Trying again ({connectionTry} of {settings.connectionTries})...");
+            return true;
+        }
+
+        private async Task JoinGame(string status)
+        {
+            string relayCode = lastRelayCode;
+            bool IsWanted() => lastRelayCode == relayCode;
+            LoadingScreenUI.Instance?.Show(status, CancelJoin);
 
             try
             {
                 // The lobby is locked by now, so leaving after one relay error would end the match for this player
-                bool joined = await RelayManager.Instance.JoinRelay(relayCode);
-                for (int attempt = 1; attempt < JOIN_ATTEMPTS && !joined; attempt++)
+                bool joined = await RelayManager.Instance.JoinRelay(relayCode, IsWanted);
+                for (int attempt = 1; attempt < JOIN_ATTEMPTS && !joined && IsWanted()
+                                      && Time.realtimeSinceStartup - joiningSince < settings.connectionTimeLimit; attempt++)
                 {
                     await Task.Delay(JOIN_RETRY_DELAY_MS);
-                    joined = await RelayManager.Instance.JoinRelay(relayCode);
+                    joined = IsWanted() && await RelayManager.Instance.JoinRelay(relayCode, IsWanted);
                 }
+                if (!IsWanted()) return;
 
                 // True only means the transport started. A failed connection ends in SceneController.OnSessionStopped.
                 if (joined && NetworkManager.Singleton.StartClient())
@@ -424,9 +561,16 @@ namespace RistoranteRumble
                 Debug.LogException(e);
             }
 
+            if (!IsWanted()) return;
+
             Debug.LogError("[LobbyManager] Join game failed");
-            LoadingScreenUI.Instance?.Hide();
-            await LeaveLobby("Could not join the game.");
+            SceneController.Instance.ReturnToMenu("Could not join the game.");
+        }
+
+        private void CancelJoin()
+        {
+            lastRelayCode = null;
+            SceneController.Instance.ReturnToMenu();
         }
 
         #endregion
@@ -438,23 +582,20 @@ namespace RistoranteRumble
             if (joinedLobby == null) return false;
 
             string lobbyId = joinedLobby.Id;
+            string match = LobbyRoom.GetMatch(joinedLobby).ToString();
             try
             {
                 var options = new UpdatePlayerOptions
                 {
                     Data = new Dictionary<string, PlayerDataObject>
                     {
-                        { "ready", new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, isReady ? "1" : "0") }
+                        { LobbyRoom.READY, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, isReady ? match : "0") },
+                        { LobbyRoom.IN_ROOM, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Member, match) }
                     }
                 };
 
                 Lobby lobby = await LobbyService.Instance.UpdatePlayerAsync(lobbyId, PlayerId, options);
-                if (IsCurrentLobby(lobbyId))
-                {
-                    joinedLobby = lobby;
-                    OnLobbyUpdated?.Invoke(joinedLobby);
-                }
-
+                TakeAnswer(lobby);
                 Debug.Log($"[LobbyManager] Player ready: {isReady}");
                 return true;
             }
@@ -465,44 +606,37 @@ namespace RistoranteRumble
             }
         }
 
-        public bool AreAllPlayersReady()
-        {
-            if (joinedLobby == null) return false;
-            if (joinedLobby.Players.Count < 2) return false;
+        public bool AreAllPlayersReady() =>
+            IsRoomOpen && joinedLobby.Players.Count >= 2 && joinedLobby.Players.TrueForAll(p => LobbyRoom.IsReady(joinedLobby, p));
 
-            foreach (var player in joinedLobby.Players)
-            {
-                if (player.Data == null ||
-                    !player.Data.TryGetValue("ready", out var readyData) ||
-                    readyData.Value != "1")
-                {
-                    return false;
-                }
-            }
+        public bool IsPlayerReady(string playerId) =>
+            IsRoomOpen && FindPlayer(playerId) is { } player && LobbyRoom.IsReady(joinedLobby, player);
 
-            return true;
-        }
+        /// <summary>False for a member who is still on the way back from the last match.</summary>
+        public bool IsPlayerInRoom(string playerId) =>
+            IsRoomOpen && FindPlayer(playerId) is { } player && LobbyRoom.IsInRoom(joinedLobby, player);
 
-        public bool IsPlayerReady(string playerId)
-        {
-            if (joinedLobby == null) return false;
-
-            foreach (var player in joinedLobby.Players)
-            {
-                if (player.Id == playerId)
-                {
-                    return player.Data != null &&
-                           player.Data.TryGetValue("ready", out var readyData) &&
-                           readyData.Value == "1";
-                }
-            }
-
-            return false;
-        }
+        private Player FindPlayer(string playerId) => joinedLobby?.Players.Find(p => p.Id == playerId);
 
         #endregion
 
         #region Cleanup
+
+        // A request that starts while the game closes is never sent, and the others would wait for a player who is gone.
+        // Unity asks again after Quit, and then there is no lobby any more. The editor does not ask.
+        private bool OnWantsToQuit()
+        {
+            if (joinedLobby == null) return true;
+
+            LeaveAndQuit();
+            return false;
+        }
+
+        private async void LeaveAndQuit()
+        {
+            await Task.WhenAny(LeaveLobby(), Task.Delay(QUIT_WAIT_MS));
+            Application.Quit();
+        }
 
         private void OnApplicationQuit()
         {

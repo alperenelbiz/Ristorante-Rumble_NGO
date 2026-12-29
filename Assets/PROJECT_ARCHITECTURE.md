@@ -32,12 +32,16 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 ```
 
 ### Kazanma Koşulu
-⬜ Hedef tasarım (Aşama 4).
+✅ Kurallar çalışıyor, sonuç ekranı ayrı iş. Sayılar `MatchSettings` asset'inde.
 
 - Başlangıç: Her takım **%50 itibar** ile başlar
 - Hedef: İtibar oranını **%70-%30** seviyesine getirmek
-- %70'e ulaşan takım için son zamanlayıcı başlar
-- Kaybeden takım toparlamazsa oyun biter
+- Bir takım %70'e ulaşınca rakibin son şansı başlar: o round'un kalanı ve bir sonraki round'un tamamı
+- Rakip bu sürede onu %65'in altına çekerse son şans iptal olur, çekemezse maç biter. %65-%70 arasında gidip gelmek son şansı bitirmez, süresini de değiştirmez
+- 7 round sonunda maç her durumda biter: önce itibar, eşitse para, o da eşitse berabere
+- Bir takımdaki herkes çıkarsa 20 saniye sonra diğer takım kazanır
+- Maçtan 10 saniye sonra herkes aynı lobi odasına döner, yeni maç aynı odadan başlar. Maçtan erken çıkan ana menüye döner
+- İlk günden önce bir takım boşalırsa ve diğerinde en az iki kişi varsa, son katılanlar karşıya geçer ve takımlar arasında en fazla bir kişi fark kalır. İlk günün ilk 15 saniyesinde bir takım tamamen boşalırsa henüz hiç yemek servis edilmediyse ve en az iki kişi kaldıysa maç yeniden beklemeye döner, aynı kural geçerlidir. Tek kişi kaldıysa 20 saniye kuralı işler. Daha sonra kimse takım değiştirmez
 
 ---
 
@@ -70,13 +74,13 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ ✅ implemente    │ │ ⬜ Aşama 4       │ │ 🔶 kısmen        │  │
 │  │ • Static         │ │ • İtibar         │ │ • Takım parası ✅│  │
 │  │   event bus      │ │   hesaplama      │ │ • Kazanç ⬜      │  │
-│  │ • GameState      │ │ • Kazanma        │ │ • Kasa ⬜        │  │
+│  │ • GameState      │ │ • Kazanma        │ │ • Kasa ✅        │  │
 │  └──────────────────┘ └──────────────────┘ └──────────────────┘  │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- `EconomyManager` takım parasını tutar ve senkronlar. Teslim edilen sipariş, tarifin fiyatını takıma ekler. Henüz hiçbir şey para harcatmaz.
+- `EconomyManager` takım parasını tutar ve senkronlar. Teslim edilen sipariş, tarifin fiyatını takıma ekler; maç sonu ekranı için bu kazanç ayrıca sayılır. Dükkan para harcatır.
 - Lobi `LobbyManager`, Relay bağlantısı `RelayManager` içindedir. İkisi de ✅.
 
 ### 2.2 Day Phase Systems (Gündüz Fazı Sistemleri)
@@ -93,22 +97,22 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ • Malzeme alma ✅       │  │ • Koltuk ✅             │        │
 │  │ • İstasyonlar ✅        │  │ • Sipariş ✅            │        │
 │  │ • Tarifler ✅           │  │ • Sabır süresi ✅       │        │
-│  │ • Malzeme tüketimi ⬜   │  │ • Sahte müşteri: sonra  │        │
+│  │ • Malzeme tüketimi ✅   │  │ • Sahte müşteri: sonra  │        │
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
 │  ┌─────────────────────────┐  ┌─────────────────────────┐        │
 │  │ ShopManager             │  │ UpgradeManager          │        │
-│  │ ⬜ Aşama 4              │  │ ⬜ Demodan sonra        │        │
-│  │ • Malzeme dükkanı       │  │ • Mutfak upgrade        │        │
+│  │ ✅                      │  │ ⬜ Demodan sonra        │        │
+│  │ • Malzeme + tek gece    │  │ • Mutfak upgrade        │        │
 │  │ • Silah dükkanı: sonra  │  │ • Lounge upgrade        │        │
 │  │ • Upgrade dükkanı: sonra│  │ • Sandalye ekleme       │        │
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
 │  ┌─────────────────────────┐                                     │
-│  │ InventorySystem         │                                     │
-│  │ ⬜ Aşama 4              │                                     │
-│  │ • Buzdolabı             │                                     │
-│  │ • Malzeme stok          │                                     │
+│  │ StockManager            │                                     │
+│  │ 🔶 kısmen               │                                     │
+│  │ • Buzdolabı ⬜          │                                     │
+│  │ • Malzeme stok ✅       │                                     │
 │  │ • Silah envanteri: sonra│                                     │
 │  └─────────────────────────┘                                     │
 │                                                                  │
@@ -117,12 +121,12 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 "Sonra" yazan parçalar demodan sonradır.
 
-- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. Pişirmek henüz malzeme harcamaz.
+- **Mutfak:** `CookingStation`, `ServingCounter`, `IngredientSource` ve `RecipeDatabase`. İstasyonda tarif seçilir, malzemeler takım stokundan (`StockManager`) elle taşınır, sonuncusu gelince pişme başlar.
 - **Müşteriler:** `CustomerSpawner` ve `CustomerAgent` ile müşteri gündüz `Game.unity`'ye gelir, boş koltuğu olan bir restoranı eşit şansla seçer, oturur ve gider. Gün bitince herkes kalkar. Oturunca rastgele bir tarif ister. Oyuncular henüz servis yapamaz (Aşama 1).
 
 ### 2.3 Night Phase Systems (Gece Fazı Sistemleri)
 
-⬜ Tamamı hedef tasarımdır. Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'u ve mutfak etkileşimi kapanır. "Sonra" yazan parçalar demodan sonradır.
+Bugün gece fazında kamera, ışık ve cursor kilidi değişir, gündüz HUD'unun yerini gece HUD'u alır, mutfak etkileşimi kapanır, oyuncular tabancayla savaşır, rakip kasa soyulabilir (kurallar 4.3'te). Kalanı ⬜ hedef tasarımdır. "Sonra" yazan parçalar demodan sonradır.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -130,16 +134,16 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 ├──────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  ┌─────────────────────────┐  ┌─────────────────────────┐        │
-│  │ CombatManager           │  │ WeaponSystem            │        │
-│  │ ⬜ Aşama 2-3            │  │ ⬜ Aşama 2-3            │        │
+│  │ PlayerHealth            │  │ PlayerCombat            │        │
+│  │ ✅                      │  │ ✅                      │        │
 │  │ • Hasar hesap           │  │ • Varsayılan tabanca    │        │
 │  │ • Ölüm/Respawn          │  │ • Tek gecelik           │        │
 │  │ • Friendly fire (yok)   │  │ • Silah türleri: sonra  │        │
 │  └─────────────────────────┘  └─────────────────────────┘        │
 │                                                                  │
 │  ┌─────────────────────────┐  ┌─────────────────────────┐        │
-│  │ HeistManager            │  │ SafeSystem              │        │
-│  │ ⬜ Aşama 2-3            │  │ ⬜ Aşama 2-3            │        │
+│  │ PlayerHeist             │  │ EconomyManager          │        │
+│  │ ✅                      │  │ ✅                      │        │
 │  │ • Para çalma            │  │ • Kasa içeriği          │        │
 │  │ • Para taşıma           │  │ • Çalınabilir miktar    │        │
 │  │ • Para düşürme          │  │                         │        │
@@ -149,7 +153,7 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 │  │ SpectatorSystem         │                                     │
 │  │ ⬜ Demodan sonra        │                                     │
 │  │ • Ölüm sonrası izleme   │                                     │
-│  │ • Respawn timer: Aşama 2│                                     │
+│  │ • Respawn timer ✅      │                                     │
 │  └─────────────────────────┘                                     │
 │                                                                  │
 └──────────────────────────────────────────────────────────────────┘
@@ -194,26 +198,34 @@ Gündüz ve gece sırayla döner. Bugün gündüz sadece yemek pişirilir, gece 
 
 ## 4. Ekonomi Sistemi
 
-Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettings.asset`). Aşağıdaki kaynaklar, harcamalar ve kasa ⬜ hedef tasarımdır.
+Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettings.asset`). Kasa ve soygun ✅, kalan kaynaklar ve harcamalar aşağıdaki tablolarda.
 
 ### 4.1 Para Kaynakları
 | Kaynak | Açıklama | Durum |
 |--------|----------|-------|
-| Müşteri siparişi | Başarılı teslimat = para + itibar | 🔶 Para ✅, itibar Aşama 4 |
-| Çalınan para | Gece fazında düşman kasasından | ⬜ Aşama 3 |
-| Düşman ölümü | Direkt para yok, sadece itibar etkisi | ⬜ Aşama 4 |
+| Müşteri siparişi | Başarılı teslimat = para + itibar | ✅ |
+| Çalınan para | Gece fazında düşman kasasından | ✅ |
+| Düşman ölümü | Direkt para yok, sadece itibar etkisi | ✅ |
 
 ### 4.2 Harcama Alanları
 | Alan | Açıklama | Durum |
 |------|----------|-------|
-| Malzeme Dükkanı | Yemek yapmak için malzeme | ⬜ Aşama 4 |
+| Malzeme Dükkanı | Paketle malzeme ve bir geceliğine takım güçlendirmesi (fazladan can, hızlı ayakkabı). Sadece gündüz, takımın kendi dükkanında açılır | ✅ |
 | Upgrade Dükkanı | Mutfak ve lounge geliştirmeleri | ⬜ Demodan sonra |
 | Silah Dükkanı | Gece savaşı için silahlar | ⬜ Demodan sonra (demoda tek silah var) |
 | Sahte Müşteri | Düşmana sabotaj | ⬜ Demodan sonra |
 
 ### 4.3 Kasa Sistemi
 
-⬜ Hedef tasarım (Aşama 3).
+✅ Sayılar `NightPhaseSettings.asset` içindedir.
+
+- **Gecelik sınır:** Bir takım gecede en fazla, gece başlarken kasasında olanın %30'unu kaybeder. Bir seferde bu sınırın yarısı alınır. Geri gelen para yeniden çalınabilir, çünkü sınır takımın kaybı içindir.
+- **Alma:** Rakip kasada E 2 saniye basılı tutulur. Bırakmak, uzaklaşmak, vurulmak veya ölmek iptal eder. E basılı kaldıkça alma baştan başlar. Kendi kasana koymak anlıktır.
+- **Taşıma:** Para taşıyan %70 hızla gider.
+- **Düşen para:** Ölen veya oyundan çıkan hırsızın çantası yere düşer. Paranın sahibi takımdan biri üstünden geçerse para hemen kasaya döner, rakip geçerse taşımaya devam eder.
+- **Gece sonu:** Yerine ulaşmamış para çalındığı takıma döner. Toplam para soygunla artmaz veya azalmaz.
+- **Bildirim:** Soyulan takım paranın çalındığını hemen görür (`stealAlarm` ile kapanır) ve geri dönünce haber alır. Hırsızın takımı para kasaya girince haber alır.
+- Miktarın servis edilen yemek değerine bağlanması ⬜, denemelerden sonra.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -236,19 +248,21 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 
 ## 5. İtibar (Reputation) Sistemi
 
-⬜ Hedef tasarım (Aşama 4). Tariflerde `reputationGain` alanı var, ama henüz hiçbir kod kullanmıyor.
+✅ `ReputationManager`. İki takım 100 puanı paylaşır, birinin kazandığını diğeri kaybeder. Sahte müşteri demodan sonra.
 
 ### 5.1 İtibar Değişimleri
 | Eylem | Etki |
 |-------|------|
-| Başarılı sipariş teslimi | + İtibar |
-| Başarısız/gecikmeli sipariş | - İtibar |
-| Gece fazında öldürme | + İtibar (küçük) |
-| Gece fazında ölme | - İtibar (küçük) |
+| Başarılı sipariş teslimi | +3 (tarifteki `reputationGain`) |
+| Sabrı biten müşteri | -2 (gün bitince giden müşteri sayılmaz) |
+| Gece fazında öldürme | +1 |
+| Gece fazında ölme | -1 (yani bir öldürme toplam 2 puan kaydırır) |
 | Sahte müşteri (başarılı servis), demodan sonra | - İtibar (küçük) |
 | Sahte müşteri (başarısız servis), demodan sonra | - İtibar (büyük) |
 
 ### 5.2 İtibar Etkileri
+Yeni müşteri restoranı itibara göre seçer, ama itibarın etkisi yumuşatılmıştır (`reputationPull` 0,25): %70 itibarlı takıma 100 müşteriden yaklaşık 55'i gelir, geride kalan toparlanabilsin diye. Restoran doluysa diğerine gider.
+
 ```
 İTİBAR YÜKSEK (%60+)
     │
@@ -306,11 +320,11 @@ Takım bakiyesi `EconomyManager` içinde ✅ (başlangıç $200, `DayPhaseSettin
 | Sistem | Sync Tipi | Öncelik | Durum |
 |--------|-----------|---------|-------|
 | Oyuncu pozisyonu | Real-time | Yüksek | ✅ |
-| Sağlık/Hasar | Real-time | Yüksek | ⬜ |
-| Para/İtibar | Server-authoritative | Yüksek | 🔶 Para var, itibar yok |
+| Sağlık/Hasar | Server-authoritative | Yüksek | ✅ |
+| Para/İtibar | Server-authoritative | Yüksek | ✅ |
 | Faz geçişleri | Server-authoritative | Yüksek | ✅ |
 | Sipariş durumu | Server-authoritative | Orta | ✅ `Restaurant` açık siparişleri tutar. Oyuncu servisi Aşama 1 |
-| Envanter | Server-authoritative | Orta | 🔶 Eldeki tek eşya var, stok yok |
+| Envanter | Server-authoritative | Orta | ✅ Eldeki tek eşya ve takım malzeme stoku |
 | Müşteri spawn | Server-authoritative | Orta | ✅ |
 
 ### 7.2 Network Objeler
@@ -384,24 +398,26 @@ Scenes/
 │   │       ├── DayCamera (CinemachineCamera — top down, oyuncuyu takip eder)
 │   │       └── NightCamera (CinemachineCamera — 3rd person, gündüz düşük priority)
 │   ├── RecipeDatabase
-│   ├── Directional Light        # Gündüz/gece rengi ve şiddeti LightingManager ile değişir
+│   ├── Directional Light        # Yönü, rengi ve şiddeti LightingManager ile değişir (LightingSettings.asset)
 │   ├── Environment
 │   │   ├── Ground
-│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, 2 masa
+│   │   ├── Restaurant_TeamA     # Fırın, ızgara, 4 malzeme kaynağı, servis tezgahı, dükkan, 3 masa, kasa
 │   │   ├── Restaurant_TeamB     # Aynı yapı
-│   │   ├── ⬜ Shops
-│   │   └── ⬜ NightArena
+│   │   ├── NightArena           # Duvarlar, evler, siperler (prefab, yerleşimi `NightArenaLayout.asset`, modelleri `Assets/Art/Arena`)
+│   │   ├── Terrace_TeamA/B      # Restoranların zemini, fenerleri ve saksıları, çarpışması yok
+│   │   └── Street               # Sokak taşları ve fenerler, çarpışması yok
 │   ├── SpawnPoints
-│   │   ├── TeamA (TeamA_Spawn0-4)
-│   │   ├── TeamB (TeamB_Spawn0-4)
-│   │   └── ⬜ Geceye özel spawn noktaları
+│   │   ├── TeamA (TeamA_Spawn0-4)   # Kendi restoranının içinde, iki fazda da aynı
+│   │   └── TeamB (TeamB_Spawn0-4)
 │   ├── EventSystem
-│   └── GameCanvas (DayPhaseHUD, tarif seçim paneli)
+│   └── GameCanvas (DayPhaseHUD, tarif seçim paneli, MatchHud, NightHud, MatchEndScreen)
 │
 └── Tests/                       # Tek kişilik test sahneleri, build'de yok
 ```
 
-Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı `Environment` üzerindeki NavMeshSurface'tir. Mutfak veya masalar taşınınca yeniden bake edilir.
+Her masanın iki koltuğu (`SeatAnchor`) vardır. Müşterilerin yürüme alanı `Environment` üzerindeki NavMeshSurface'tir. Mutfak, masalar veya harita değişince yeniden bake edilir (Tools > Night Arena > Bake NavMesh).
+
+**Gece haritası:** Her restoranın üç kapısı vardır: ön (meydana, 2,8 m), yan (sokağa, 2,2 m) ve arka (kasaya en yakın, 2,2 m). Kapılar arasında sokak, meydan ve arka avlu bulunur. Bloklar sadece mavi yarı için `Assets/Data/Settings/NightArenaLayout.asset` içinde yazılır, kırmızı yarı aynadan üretilir (Tools > Night Arena > Build Prefab). Siper 1,1 m, görüşü kesen blok en az 2,2 m, restoran duvarı 3 m yüksektir. Bloklar `Default` layer'ındadır: `Ground` olsalardı oyuncu siperin üstünden tekrar zıplayıp duvarları aşabilirdi.
 
 ---
 
@@ -424,12 +440,21 @@ Prefabs/
 │   ├── Customer.prefab            # Müşteri (NavMesh), Interactable layer'ında
 │   └── DestroyCustomer.prefab     # Eski müşteri çıkış noktası, kullanılmıyor
 │
+├── Kitchen/
+│   └── StationNeeds.prefab        # Bekleyen istasyonların üstündeki resimli malzeme listesi
+│
 ├── Restaurants/
 │   └── Seat.prefab                # Müşteri koltuğu (SeatAnchor)
+│
+├── Restaurant/                    # İstasyon, masa, kasa, para çantası, zemin ve süs modelleri. Script'li nesnelerin `Visual` çocuğu olarak durur
+│                                  # Kaynağı docs/visual-style/models, takım rengi PropsTeamA / PropsTeamB malzemesi
 │
 └── UI/
     ├── LobbyItem.prefab           # Lobi listesi item
     ├── PlayerItem.prefab          # Lobi oda player item
+    ├── MatchHud.prefab            # Faz, round, itibar çubuğu, son şans, faz başı duyurusu
+    ├── NightHud.prefab            # Nişangâh, can, mermi, para, kasa ipucu, ölüm ekranı
+    ├── MatchEndScreen.prefab      # Maç sonucu
     └── RecipeButton.prefab        # Tarif seçim butonu
 ```
 
@@ -449,11 +474,9 @@ Prefabs/
 │   └── FakeCustomer.prefab        # Sahte müşteri — demodan sonra
 │
 ├── Combat/
-│   ├── Projectile.prefab          # NetworkObject — mermi
 │   └── DroppedMoney.prefab        # NetworkObject — düşürülen para
 │
 └── UI/
-    ├── OrderBubble.prefab         # World-space sipariş baloncuğu
     └── DamageNumber.prefab        # World-space hasar UI
 ```
 
@@ -470,6 +493,7 @@ Assets/Scripts/Data/
 ├── IngredientSO.cs                # Malzeme: ad, ikon, alış fiyatı
 ├── PlayerSettingsSO.cs            # Hareket, zıplama, etkileşim mesafesi
 ├── PhaseSettingsSO.cs             # Faz süreleri, min player
+├── CombatSettingsSO.cs            # Can, hasar, menzil, şarjör, respawn süresi
 └── DayPhaseSettingsSO.cs          # Başlangıç parası, yanma süresi, müşteri sayısı, aralığı, sabır ve yeme süresi
 
 Assets/Data/
@@ -483,6 +507,7 @@ Assets/Data/
 │   └── Tomato.asset
 └── Settings/
     ├── PhaseSettings.asset
+    ├── CombatSettings.asset
     ├── DayPhaseSettings.asset
     └── PlayerSettings.asset
 ```
@@ -493,7 +518,6 @@ Assets/Scripts/Data/
 ├── WeaponSO.cs                    # Silah
 ├── EconomySettingsSO.cs           # Fiyatlar, kazanç çarpanları
 ├── ReputationSettingsSO.cs        # İtibar formülleri
-├── CombatSettingsSO.cs            # Hasar çarpanları, respawn süresi
 ├── RestaurantLayoutSO.cs          # Başlangıç layout tanımı — demodan sonra
 ├── PlaceableItemSO.cs             # Yerleştirilebilir obje — demodan sonra
 └── UpgradeSO.cs                   # Upgrade — demodan sonra
@@ -523,21 +547,24 @@ Yapılacak işler, sıraları ve bitiş kriterleri: [DEVELOPMENT_ROADMAP.md](Doc
 ## 12. Notlar ve Kısıtlamalar
 
 ### Oyun Kuralları
-- **Etkileşim tuşu E** - Gündüz ve gece aynı. Space iki fazda da zıplama ✅
+- **Etkileşim tuşu E** - Gündüz ve gece aynı. Gündüz sadece kendi restoranında çalışır, birden çok şey yakınsa oyuncunun baktığı seçilir. Space iki fazda da zıplama ✅
 - **Gündüz kamerası sabit** - Her takım kendi restoranının tamamını görür, kamera oyuncuyu takip etmez ✅
 - **Başlangıç ekipmanı** - Her restoran bir fırın ve bir ızgarayla başlar ✅
 - **Tek eşya** - Oyuncu aynı anda tek malzeme veya tek yemek taşır ✅
 - **Yanma** - Pişen yemek 15 saniye içinde alınmazsa yanar ✅ (süre Aşama 1'de ayarlanır)
 - **Servis tezgahı** - En fazla 3 yemek bekler ✅ (sayı Aşama 1'de ayarlanır). Boş elle E, sabrı en az kalan müşterinin yemeğini verir, istenen yemek yoksa en eskisini
-- **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅
+- **Servis** - Yemek müşteriye E ile verilir, tezgahtan geçmesi şart değildir. Yanlış yemek kabul edilmez, oyuncunun elinde kalır ✅ E, yakındaki müşterilerden elindeki yemeği isteyeni seçer
 - **Sipariş** - Her müşteri tek sipariş verir. Sadece istediği yemek kabul edilir ve sipariş bir kez teslim edilir 🔶 Aşama 1
 - **Yemek yeme** - Yemeği alan müşteri önce yer, bitirince kalkar ✅ (6 saniye, Aşama 1'de ayarlanır)
-- **Sabır** - Yemeği 45 saniyede gelmeyen müşteri ödemeden kalkar. Süre bütün müşterilerde aynıdır ✅ (Aşama 1'de ayarlanır)
-- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ⬜ Aşama 4 (tarif miktarları ve taşıma sayısı o zaman ayarlanır)
+- **Sabır** - Yemeği zamanında gelmeyen müşteri ödemeden kalkar. Tek kişilik takımda 45 saniye bekler, takımdaki her ek oyuncu için 4 saniye az ✅
+- **Müşteri sayısı** - 1'e 1 maçta 4 saniyede bir gelir, aynı anda en fazla 8. Her ek oyuncu müşterileri %20 sıklaştırır, sınırı %15 artırır ✅
+- **Malzeme taşıma** - Malzeme takım stokundan istasyona elle taşınır ✅ Kutudan almak stoktan bir eksiltir; kutuya geri koymak, Q ile bırakmak, tarifi iptal etmek, günün bitmesi ve oyuncunun çıkması geri verir. Pişmeye başlayan malzeme geri gelmez. Çıkan oyuncunun elindeki yemek takımın tezgahına konur, tezgah doluysa malzemeleri stoka döner. `ShopSettings.carryIngredients` kapatılırsa pişirmek malzemeyi doğrudan stoktan alır
 - **Gündüzden geceye geçiş 3 saniye** ✅
 - **AI oyuncu YOK** - Takımlar mevcut oyuncu sayısıyla oynar
-- **Friendly fire YOK** - Takım arkadaşına hasar verilemez
-- **Silahlar tek gecelik** - Her gece yeniden alınmalı
+- **Friendly fire YOK** - Takım arkadaşına hasar verilemez, mermi içinden geçer ✅
+- **Tabanca** - Her oyuncuda gece bir tane var. 100 can, atış başı 25 hasar, saniyede yaklaşık 3 atış, 40 m menzil, 8 mermilik şarjör, 1,4 saniye doldurma (R), yedek mermi sınırsız ✅ (sayılar `CombatSettings.asset`, 2.5'te ayarlanır)
+- **Ölüm** - Ölen 4 saniye yerde kalır, sonra kendi tarafında tam canla doğar. Gece bitince herkes tam canla kendi restoranına döner ✅
+- **Satın alınan silahlar tek gecelik** - Her gece yeniden alınmalı ⬜ demodan sonra
 - **Kasa koruması YOK** - Kilit veya tuzak yok
 
 ### Teknik Kısıtlamalar

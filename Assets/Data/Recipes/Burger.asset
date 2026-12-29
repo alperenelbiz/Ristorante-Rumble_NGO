@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Burger
   m_EditorClassIdentifier: Assembly-CSharp::RecipeSO
   recipeName: Burger
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7d12373e0e42a4240bcc415f15b9fe40, type: 3}
   model: {fileID: 3399172882748888326, guid: ca5899052530d4dc4b810be51a1419a1, type: 3}
   requiredIngredients:
   - ingredient: {fileID: 11400000, guid: fdb1495f8c521a348b158861be206053, type: 2}
@@ -23,4 +23,4 @@ MonoBehaviour:
   cookingTime: 5
   requiredStation: 1
   sellPrice: 100
-  reputationGain: 0.05
+  reputationGain: 0.03

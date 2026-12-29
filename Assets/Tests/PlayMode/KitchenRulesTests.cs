@@ -54,10 +54,10 @@ namespace RistoranteRumble.Tests
             };
 
         [UnityTest]
-        public IEnumerator Cook_OwnStationInRange_Starts()
+        public IEnumerator Cook_OwnStationInRange_WaitsForTheIngredients()
         {
             Send("StartCookingRpc", oven.NetworkObjectId, recipe);
-            Assert.That(oven.IsCooking);
+            Assert.That(oven.IsWaiting);
             yield break;
         }
 
